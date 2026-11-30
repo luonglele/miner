@@ -36,7 +36,7 @@
 .plan-layout .plan-rack-name{color:#e9f0ff}
 .plan-layout .plan-miners{margin:8px 0 0;padding-left:24px}
 .plan-layout .plan-miner{margin:5px 0;line-height:1.6;color:#bdd0eb;white-space:normal;overflow-wrap:anywhere}
-</style></head><body>
+</style><style id="plan-access-style">.plan-lock{margin:16px 0;padding:16px;border:1px solid #435a7d;border-radius:10px;background:#0e1b33}.plan-lock p{margin:8px 0}.plan-lock form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.plan-lock label{flex:1;min-width:180px;max-width:360px}.plan-lock input{margin-top:6px}.plan-lock button{min-height:42px}.plan-access-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#8fe0bb}.plan-access-bar button{padding:6px 10px;font-size:13px}</style></head><body>
 <header><h1>Optimizing RollerCoin · Tối ưu Miner + Rack</h1><h2>Liên hệ tác giả qua Telegram: @canhtam286</h2><p> Tối ưu Power cho bạn</p></header><div class="layout"><div>
 <section class="panel" id="rc-gallery"><h2>Thư viện ảnh Miner / Rack</h2><p class="help">Kéo ảnh để đổi thứ tự. Nhấp đúp vào tên thư mục hoặc tên ảnh để đổi tên; bấm ra ngoài để lưu.</p><div class="rg-toolbar"><button id="rg-new" type="button">+ Tạo thư mục</button><button id="rg-delete-folder" class="danger" type="button">Xóa thư mục</button><button id="rg-export" class="secondary" type="button">Sao lưu JSON</button><button id="rg-import" class="secondary" type="button">Khôi phục JSON</button><input type="file" id="rg-import-file" accept="application/json,.json" hidden></div><div id="rg-folders" class="rg-folders"></div><div id="rg-drop" class="rg-drop" tabindex="0">Bấm vào đây rồi Ctrl+V để dán ảnh, hoặc kéo ảnh vào / chọn tệp.<div class="actions" style="justify-content:center"><button id="rg-pick" type="button">Chọn ảnh</button><input type="file" id="rg-files" accept="image/*" multiple hidden></div></div><p id="rg-status" class="rg-info" aria-live="polite"></p><div id="rg-grid" class="rg-grid"></div><div id="rg-preview" class="rg-preview"><button type="button" id="rg-preview-close">Đóng ×</button><img alt="Ảnh phóng to"></div></section>
 <section class="panel" id="rc-power-converter">
@@ -4444,7 +4444,75 @@ function runSolve(inp,onProgress){
 function searchError(e){busy(false,e.name==='AbortError'?'Đã dừng tìm kiếm. Xem trạng thái xác nhận của phương án đang hiển thị.':'Lỗi tối ưu: '+e.message)}
 function stopOptimization(){cancelSolvers();busy(false,'Đã dừng tìm kiếm. Xem trạng thái xác nhận của phương án đang hiển thị.')}
 
+/* Front-end-only access gate. The optimizer still runs on the visitor's device. */
+const PLAN_ACCESS_CONFIG={sheetId:'12gNpKGHG4IzbDkI1FMVHOKafh5xEKkMiqnzbqUBIrfg',column:'A',ownerHash:'732a05a7b8fb5c5edc55221fbc96b73c11349fa1fe1827d964a71ff3ca3b248d'};
+const planAccess=(()=>{
+ const OWNER_KEY='rc_plan_owner_v1',CODE_KEY='rc_plan_code_v1';
+ let owner=false,code='',expires=0,revision=0,sequence=0,lastHtml='',message='',checking=false,interval=null;
+ const storageGet=(storage,key)=>{try{return storage.getItem(key)||''}catch(e){return ''}};
+ const storageSet=(storage,key,value)=>{try{value?storage.setItem(key,value):storage.removeItem(key)}catch(e){}};
+ function canView(){return owner||!!code&&Date.now()<expires}
+ function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Bạn vẫn xem được toàn bộ chỉ số power và bonus. Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="password" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
+ function render(){
+  const result=$('result');if(!result)return;
+  const previousInput=result.querySelector('[data-plan-code]'),draft=previousInput?.value||'',focused=!!previousInput&&document.activeElement===previousInput,start=previousInput?.selectionStart,end=previousInput?.selectionEnd;
+  const template=document.createElement('template');template.innerHTML=lastHtml;
+  for(const section of template.content.querySelectorAll('[data-plan-private]')){
+   if(!canView())section.innerHTML=lockCard();
+   else section.insertAdjacentHTML('afterbegin','<div class="plan-access-bar"><span>'+(owner?'Thiết bị chủ trang':'Đã mở khóa bố trí')+'</span><button type="button" class="secondary" data-plan-lock>Khóa bố trí</button></div>');
+  }
+  result.replaceChildren(template.content);
+  const input=result.querySelector('[data-plan-code]');if(input&&draft){input.value=draft;if(focused){input.focus({preventScroll:true});if(start!==null&&start!==undefined)input.setSelectionRange(start,end)}}
+ }
+ function setHtml(html){lastHtml=html;render()}
+ function readCodes(){return new Promise((resolve,reject)=>{
+  const callback='rcSheetAccess_'+Date.now()+'_'+(++sequence),script=document.createElement('script');let done=false;
+  const finish=(err,data)=>{if(done)return;done=true;clearTimeout(timer);script.remove();delete window[callback];err?reject(err):resolve(data)};
+  const timer=setTimeout(()=>finish(Error('Không đọc được danh sách mã. Vui lòng thử lại sau.')),15000);
+  window[callback]=response=>{
+   if(response?.status!=='ok'||!Array.isArray(response.table?.rows)){finish(Error('Chưa đọc được Sheet. Chủ trang cần bật quyền xem qua liên kết.'));return}
+   const values=response.table.rows.map(row=>{const cell=row.c?.[0];return cell?String(cell.f??cell.v??'').trim():''}).filter(Boolean);
+   finish(null,new Set(values));
+  };
+  script.onerror=()=>finish(Error('Không đọc được danh sách mã. Vui lòng kiểm tra kết nối hoặc thử lại sau.'));
+  const url=new URL('https://docs.google.com/spreadsheets/d/'+PLAN_ACCESS_CONFIG.sheetId+'/gviz/tq');
+  url.searchParams.set('headers','0');url.searchParams.set('range',PLAN_ACCESS_CONFIG.column+':'+PLAN_ACCESS_CONFIG.column);url.searchParams.set('tq','select '+PLAN_ACCESS_CONFIG.column);url.searchParams.set('tqx','out:json;responseHandler:'+callback);url.searchParams.set('_',Date.now());
+  script.src=url.href;document.head.append(script);
+ })}
+ async function verify(input,silent=false){
+  const candidate=String(input||'').trim();if(!candidate)return;
+  const attempt=++revision;checking=true;if(!silent){message='Đang kiểm tra mã…';render()}
+  try{
+   const codes=await readCodes();if(attempt!==revision||owner)return;
+   if(!codes.has(candidate)){code='';expires=0;storageSet(sessionStorage,CODE_KEY,'');message='Mã không đúng hoặc đã ngừng sử dụng.';return}
+   code=candidate;expires=Date.now()+75000;storageSet(sessionStorage,CODE_KEY,code);message='';
+  }catch(e){if(attempt!==revision||owner)return;code='';expires=0;message=e.message}
+  finally{if(attempt===revision){checking=false;render()}}
+ }
+ function lock(){revision++;owner=false;code='';expires=0;checking=false;message='';storageSet(localStorage,OWNER_KEY,'');storageSet(sessionStorage,CODE_KEY,'');render()}
+ async function validOwner(token){
+  if(!token||!crypto.subtle)return false;
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')===PLAN_ACCESS_CONFIG.ownerHash;
+ }
+ async function init(){
+  const result=$('result');result.addEventListener('submit',e=>{const form=e.target.closest('[data-plan-unlock]');if(!form)return;e.preventDefault();verify(form.querySelector('[data-plan-code]').value)});
+  result.addEventListener('click',e=>{if(e.target.closest('[data-plan-lock]'))lock()});
+  const params=new URLSearchParams(location.hash.slice(1)),fromLink=params.get('rc_owner');
+  if(fromLink){params.delete('rc_owner');try{history.replaceState(null,'',location.pathname+location.search+(params.toString()?'#'+params.toString():''))}catch(e){}}
+  try{
+   const token=fromLink||storageGet(localStorage,OWNER_KEY);
+   if(await validOwner(token)){owner=true;revision++;storageSet(localStorage,OWNER_KEY,token);render();if(fromLink)toast('Đã ghi nhớ quyền chủ trang trên trình duyệt này.');}
+   else{if(fromLink){message='Link chủ trang không hợp lệ.';render()}const stored=storageGet(sessionStorage,CODE_KEY);if(stored)await verify(stored,true)}
+  }catch(e){message='Không thể xác minh quyền mở khóa trên trình duyệt này.';render()}
+  interval=setInterval(()=>{if(!owner&&code)verify(code,true)},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!owner&&code)verify(code,true)});
+ }
+ return {init,canView,setHtml,render};
+})();
+
 function downloadPlanTxt(event){
+ if(!planAccess.canView()){planAccess.render();return}
  const button=event.target.closest('[data-download-plan-txt]');if(!button||button.disabled)return;
  const scope=button.closest('.result')||$('result');const layout=scope.querySelector('.plan-layout');if(!layout)return;
  const clean=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
@@ -4461,7 +4529,7 @@ function downloadPlanTxt(event){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bo-tri-de-xuat.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 $('result').addEventListener('click',downloadPlanTxt);
-function output(html){$('result').innerHTML=html}
+function output(html){planAccess.setHtml(html)}
 function showPlan(res,label,ms,rs,ceilRank){
   if(!res||res.error)return `<div class="result warn">Lỗi tối ưu: ${esc(res&&res.error||'không rõ')}</div>`;
   if(!res.found)return `<div class="result warn"><b>${esc(label)}:</b> Không có bố trí nào dưới giới hạn (kiểm tra khoảng đệm).</div>`;
@@ -4478,9 +4546,9 @@ function showPlan(res,label,ms,rs,ceilRank){
   <p><b>Power thường / xét Rank: ${showP(v.rankPower)}</b> · Hamster cộng: <b>+${showP(v.hamsterPower)}</b> · Tổng đào: <b>${showP(v.power)}</b></p><p class="help">Remote Power: +${showP(v.remotePower)} · Remote Bonus: +${showP(v.remoteBonusPower)}. Khi hamster hết hiệu lực, còn ${showP(v.rankPower)}.</p><p>Power gốc <b>${showP(v.base)}</b> · Bonus Miner <b>+${fmt(v.mb)}%</b> · Power từ Bonus Rack <b>${showP(v.rackPower)}</b></p>
   ${Number.isFinite(res.ceiling)?`<p>Giới hạn power thường: <b>${unitRank(res.ceiling)}</b> · Còn trống: <b>${showP(Math.max(0,res.ceiling-v.rankPower))}</b></p>`:''}${below}
   ${hamsterSnapshot.length?'<p class="help">Hamster có hiệu lực: '+hamsterSnapshot.join(' · ')+'</p>':''}
-  <h3>Bố trí đề xuất</h3><button type="button" class="secondary" data-download-plan-txt${groups.length?'':' disabled'}>Tải bố trí</button><div class="plan-layout">${groups.map(g=>`<div class="plan-rack" data-rack-bonus="${g.r.bonus}"><div class="plan-rack-heading"><b class="plan-rack-name">${esc(g.r.name+' #'+g.r.instance)}</b> <span class="muted">(<span class="plan-rack-capacity">${g.used}/${g.r.slots} Cells</span>${g.r.bonus?' | Bonus +'+fmt(g.r.bonus)+'%':''})</span></div><ul class="plan-miners">${[...g.list].map(([k,c])=>'<li class="plan-miner">'+(c>1?c+'× ':'')+item(k)+'</li>').join('')}</ul></div>`).join('')||'<p>Chưa lắp máy nào.</p>'}</div>
+  <div data-plan-private><h3>Bố trí đề xuất</h3><button type="button" class="secondary" data-download-plan-txt${groups.length?'':' disabled'}>Tải bố trí</button><div class="plan-layout">${groups.map(g=>`<div class="plan-rack" data-rack-bonus="${g.r.bonus}"><div class="plan-rack-heading"><b class="plan-rack-name">${esc(g.r.name+' #'+g.r.instance)}</b> <span class="muted">(<span class="plan-rack-capacity">${g.used}/${g.r.slots} Cells</span>${g.r.bonus?' | Bonus +'+fmt(g.r.bonus)+'%':''})</span></div><ul class="plan-miners">${[...g.list].map(([k,c])=>'<li class="plan-miner">'+(c>1?c+'× ':'')+item(k)+'</li>').join('')}</ul></div>`).join('')||'<p>Chưa lắp máy nào.</p>'}</div>
   <p><b>Không sử dụng (${res.assign.filter(a=>a<0).length} máy / ${unusedR} Rack):</b> ${[...ex].map(([k,c])=>(c>1?c+'× ':'')+esc(k)).join(', ')||'Không có máy dư'}${unusedR?` · ${unusedR} Rack để trống`:''}</p>
-  <p>Bonus hiệu dụng Miner + Rack: <b>+${fmt(v.base>0?(v.rankPower/v.base-1)*100:0)}%</b></p><small>${res.objective==='raw'?'Ưu tiên power gốc → bonus thấp · ':'Ưu tiên tổng power đào · '}${v.ok?'✓ Đã kiểm tra lại sức chứa Rack và công thức':'⚠ Lỗi kiểm tra sức chứa'} · ${res.exact?'Đã xác nhận tối ưu bằng nhánh-cận':'Phương án hiện tại — chưa xác nhận tối ưu'} · ${(res.nodes||0).toLocaleString()} nhánh đã xét · ${res.elapsed} ms</small></div>`}
+  </div><p>Bonus hiệu dụng Miner + Rack: <b>+${fmt(v.base>0?(v.rankPower/v.base-1)*100:0)}%</b></p><small>${res.objective==='raw'?'Ưu tiên power gốc → bonus thấp · ':'Ưu tiên tổng power đào · '}${v.ok?'✓ Đã kiểm tra lại sức chứa Rack và công thức':'⚠ Lỗi kiểm tra sức chứa'} · ${res.exact?'Đã xác nhận tối ưu bằng nhánh-cận':'Phương án hiện tại — chưa xác nhận tối ưu'} · ${(res.nodes||0).toLocaleString()} nhánh đã xét · ${res.elapsed} ms</small></div>`}
 function prepareRun(){const ms=expandMiners(),rs=expandRacks();if(!ms.length||!rs.length){output('<p class="warn">Cần ít nhất một Miner (power &gt; 0) và một Rack.</p>');return null}return {ms,rs,buffer:Math.max(0,Number($('buffer').value)||0)}}
 const ceilFor=(idx,buffer)=>RANKS[idx][2]===Infinity?Infinity:RANKS[idx][2]-buffer;
 function busy(on,msg){if(on&&!$('optimize').disabled){cancelSolvers();clearTimeout(refreshTimer);refreshRevision++}$('stop-optimize').hidden=!on;document.querySelectorAll('#hamster-panel input,#hamster-panel select,#hamster-panel button,#miners input,#miners select,#miners button,#racks input,#racks button,#targetRank,#buffer,#addMiner,#addRack,#clearMiners,#clearRacks,#rc-parse-text,#rc-import-text').forEach(e=>e.disabled=on);if(!on&&!$('hamster-pick').options.length)$('hamster-add').disabled=true;for(const id of ['optimize','maximize','optimize-total'])$(id).disabled=on;$('status').textContent=msg||''}
@@ -4610,7 +4678,7 @@ function applyOcr(replace){const rows=reviewRows.filter(r=>r.checked&&r.name.tri
   $('ocrStatus').textContent=msg;toast(msg)}
 
 /* ---------- Khởi động ---------- */
-initRanks();initHamsters();
+planAccess.init();initRanks();initHamsters();
 try{for(const k of [STORE,LIB,'rc_optimizer_current','rc_optimizer_compare','rc_optimizer_target'])localStorage.removeItem(k)}catch(e){}
 miners=[];racks=[]; // Mỗi lần mở trang đều bắt đầu với danh sách trống.
 render();
