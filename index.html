@@ -4433,10 +4433,10 @@ function cancelSolvers(){for(const job of pending.values()){job.worker.terminate
 function runSolve(inp,onProgress){
  inp={...inp,objective:inp.objective||'raw',hamster:inp.hamster||hamsterConfig()};
  return new Promise((resolve,reject)=>{
-  let w,url;const id=++jobId;
-  const finish=(res,error)=>{pending.delete(id);if(w)w.terminate();if(url)URL.revokeObjectURL(url);error?reject(error):resolve(res)};
+  let w,url,settled=false;const id=++jobId;
+  const finish=(res,error)=>{if(settled)return;settled=true;pending.delete(id);if(w){w.onmessage=null;w.onerror=null;w.terminate()}if(url)URL.revokeObjectURL(url);error?reject(error):resolve(res)};
   try{const src=$('solver-src').textContent+'\nonmessage=e=>{const {id,inp}=e.data;try{const res=solve(inp,res=>postMessage({id,progress:true,res}));postMessage({id,res})}catch(err){postMessage({id,error:String(err&&err.message||err)})}}';url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));w=new Worker(url);pending.set(id,{worker:w,reject:error=>finish(null,error)});
-   w.onmessage=e=>{const d=e.data;if(d.progress){if(onProgress)onProgress(d.res);return}if(d.error)finish(null,Error(d.error));else finish(d.res)};
+   w.onmessage=e=>{if(settled||!pending.has(id))return;const d=e.data;if(d.progress){if(onProgress)onProgress(d.res);return}if(d.error)finish(null,Error(d.error));else finish(d.res)};
    w.onerror=e=>finish(null,Error(e.message||'Không chạy được bộ tìm kiếm.'));w.postMessage({id,inp});
   }catch(e){finish(null,Error('Không khởi chạy được Web Worker để tìm kiếm. Hãy mở bằng trình duyệt hỗ trợ Web Worker.'))}
  });
@@ -4452,17 +4452,23 @@ const planAccess=(()=>{
  const storageGet=(storage,key)=>{try{return storage.getItem(key)||''}catch(e){return ''}};
  const storageSet=(storage,key,value)=>{try{value?storage.setItem(key,value):storage.removeItem(key)}catch(e){}};
  function canView(){return owner||!!code&&Date.now()<expires}
- function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Bạn vẫn xem được toàn bộ chỉ số power và bonus. Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="password" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
+ function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="password" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
  function render(){
   const result=$('result');if(!result)return;
   const previousInput=result.querySelector('[data-plan-code]'),draft=previousInput?.value||'',focused=!!previousInput&&document.activeElement===previousInput,start=previousInput?.selectionStart,end=previousInput?.selectionEnd;
+  const retainedLocks=canView()?[]:Array.from(result.querySelectorAll('.plan-lock'));
   const template=document.createElement('template');template.innerHTML=lastHtml;
+  let lockIndex=0;
   for(const section of template.content.querySelectorAll('[data-plan-private]')){
-   if(!canView())section.innerHTML=lockCard();
+   if(!canView()){
+    const retained=retainedLocks[lockIndex++];
+    if(retained){section.replaceChildren(retained);const status=retained.querySelector('[data-plan-access-status]');if(status)status.textContent=message;const submit=retained.querySelector('button[type="submit"]');if(submit){submit.disabled=checking;submit.textContent=checking?'Đang kiểm tra…':'Mở khóa bố trí'}}
+    else section.innerHTML=lockCard();
+   }
    else section.insertAdjacentHTML('afterbegin','<div class="plan-access-bar"><span>'+(owner?'Thiết bị chủ trang':'Đã mở khóa bố trí')+'</span><button type="button" class="secondary" data-plan-lock>Khóa bố trí</button></div>');
   }
   result.replaceChildren(template.content);
-  const input=result.querySelector('[data-plan-code]');if(input&&draft){input.value=draft;if(focused){input.focus({preventScroll:true});if(start!==null&&start!==undefined)input.setSelectionRange(start,end)}}
+  const input=result.querySelector('[data-plan-code]');if(input){input.disabled=false;input.value=draft;if(focused){input.focus({preventScroll:true});if(start!==null&&start!==undefined)input.setSelectionRange(start,end)}}
  }
  function setHtml(html){lastHtml=html;render()}
  function readCodes(){return new Promise((resolve,reject)=>{
@@ -4542,8 +4548,8 @@ function showPlan(res,label,ms,rs,ceilRank){
   const unusedR=rs.length-groups.length;
   const item=k=>{const [n,p,s]=k.split('|');return `${esc(n||'Miner')} (${esc(p)}, ${s} Cells)`};
   const below=v.rankPower<floor?`<p class="warn">Power thường thấp hơn ngưỡng dưới của ${esc(RANKS[ceilRank][0])} (${unitRank(floor)}): Mức power thường tương ứng ${esc(RANKS[rankOf(v.rankPower)][0])}.</p>`:'';
-  return `<div class="result" data-plan-base="${esc(showP(v.base))}" data-plan-miner-bonus="${fmt(v.mb)}" data-plan-rack-bonus="${esc(showP(v.rackPower))}" data-plan-hamster-bonus="${esc(showP(v.hamsterPower))}" data-plan-total="${esc(showP(v.power))}"><h3>${esc(label)} · ${res.objective==='raw'?'Power gốc '+showP(v.base):showP(v.power)}${Number.isFinite(ceil)?' · '+fmt(pct,3)+'% trần Rank (power thường)':''}</h3>${Number.isFinite(ceil)?`<div class="progress"><div style="width:${pct}%"></div></div>`:''}
-  <p><b>Power thường / xét Rank: ${showP(v.rankPower)}</b> · Hamster cộng: <b>+${showP(v.hamsterPower)}</b> · Tổng đào: <b>${showP(v.power)}</b></p><p class="help">Remote Power: +${showP(v.remotePower)} · Remote Bonus: +${showP(v.remoteBonusPower)}. Khi hamster hết hiệu lực, còn ${showP(v.rankPower)}.</p><p>Power gốc <b>${showP(v.base)}</b> · Bonus Miner <b>+${fmt(v.mb)}%</b> · Power từ Bonus Rack <b>${showP(v.rackPower)}</b></p>
+  return `<div class="result" data-plan-base="${esc(showP(v.base))}" data-plan-miner-bonus="${fmt(v.mb)}" data-plan-rack-bonus="${esc(showP(v.rackPower))}" data-plan-hamster-bonus="${esc(showP(v.hamsterPower))}" data-plan-total="${esc(showP(v.power))}"><h3>${esc(label)} · ${res.objective==='raw'?'Power gốc '+showP(v.base):showP(v.power)}${Number.isFinite(ceil)?' · '+fmt(pct,3)+'% đỉnh Rank':''}</h3>${Number.isFinite(ceil)?`<div class="progress"><div style="width:${pct}%"></div></div>`:''}
+  <p>Hamster cộng: <b>+${showP(v.hamsterPower)}</b> · Tổng đào: <b>${showP(v.power)}</b></p><p class="help">Remote Power: +${showP(v.remotePower)} · Remote Bonus: +${showP(v.remoteBonusPower)}. Khi hamster hết hiệu lực, còn ${showP(v.rankPower)}.</p><p>Power gốc <b>${showP(v.base)}</b> · Bonus Miner <b>+${fmt(v.mb)}%</b> · Power từ Bonus Rack <b>${showP(v.rackPower)}</b></p>
   ${Number.isFinite(res.ceiling)?`<p>Giới hạn power thường: <b>${unitRank(res.ceiling)}</b> · Còn trống: <b>${showP(Math.max(0,res.ceiling-v.rankPower))}</b></p>`:''}${below}
   ${hamsterSnapshot.length?'<p class="help">Hamster có hiệu lực: '+hamsterSnapshot.join(' · ')+'</p>':''}
   <div data-plan-private><h3>Bố trí đề xuất</h3><button type="button" class="secondary" data-download-plan-txt${groups.length?'':' disabled'}>Tải bố trí</button><div class="plan-layout">${groups.map(g=>`<div class="plan-rack" data-rack-bonus="${g.r.bonus}"><div class="plan-rack-heading"><b class="plan-rack-name">${esc(g.r.name+' #'+g.r.instance)}</b> <span class="muted">(<span class="plan-rack-capacity">${g.used}/${g.r.slots} Cells</span>${g.r.bonus?' | Bonus +'+fmt(g.r.bonus)+'%':''})</span></div><ul class="plan-miners">${[...g.list].map(([k,c])=>'<li class="plan-miner">'+(c>1?c+'× ':'')+item(k)+'</li>').join('')}</ul></div>`).join('')||'<p>Chưa lắp máy nào.</p>'}</div>
