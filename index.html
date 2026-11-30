@@ -4445,6 +4445,12 @@ function searchError(e){busy(false,e.name==='AbortError'?'Đã dừng tìm kiế
 function stopOptimization(){cancelSolvers();busy(false,'Đã dừng tìm kiếm. Xem trạng thái xác nhận của phương án đang hiển thị.')}
 
 /* Front-end-only access gate. The optimizer still runs on the visitor's device. */
+function togglePlanCodeVisibility(button){
+ const input=button.closest('[data-plan-unlock]')?.querySelector('[data-plan-code]');if(!input)return;
+ const show=input.type==='password',start=input.selectionStart,end=input.selectionEnd;
+ input.type=show?'text':'password';button.textContent=show?'Ẩn mã':'Hiện mã';button.setAttribute('aria-pressed',String(show));button.setAttribute('aria-label',show?'Ẩn mã đã nhập':'Hiện mã đã nhập');
+ input.focus({preventScroll:true});if(start!==null&&start!==undefined)input.setSelectionRange(start,end);
+}
 const PLAN_ACCESS_CONFIG={sheetId:'12gNpKGHG4IzbDkI1FMVHOKafh5xEKkMiqnzbqUBIrfg',column:'A',ownerHash:'732a05a7b8fb5c5edc55221fbc96b73c11349fa1fe1827d964a71ff3ca3b248d'};
 const planAccess=(()=>{
  const OWNER_KEY='rc_plan_owner_v1',CODE_KEY='rc_plan_code_v1';
@@ -4452,7 +4458,7 @@ const planAccess=(()=>{
  const storageGet=(storage,key)=>{try{return storage.getItem(key)||''}catch(e){return ''}};
  const storageSet=(storage,key,value)=>{try{value?storage.setItem(key,value):storage.removeItem(key)}catch(e){}};
  function canView(){return owner||!!code&&Date.now()<expires}
- function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="password" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
+ function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="password" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="button" class="secondary" data-plan-toggle-code aria-label="Hiện mã đã nhập" aria-pressed="false">Hiện mã</button><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
  function render(){
   const result=$('result');if(!result)return;
   const previousInput=result.querySelector('[data-plan-code]'),draft=previousInput?.value||'',focused=!!previousInput&&document.activeElement===previousInput,start=previousInput?.selectionStart,end=previousInput?.selectionEnd;
@@ -4503,7 +4509,7 @@ const planAccess=(()=>{
  }
  async function init(){
   const result=$('result');result.addEventListener('submit',e=>{const form=e.target.closest('[data-plan-unlock]');if(!form)return;e.preventDefault();verify(form.querySelector('[data-plan-code]').value)});
-  result.addEventListener('click',e=>{if(e.target.closest('[data-plan-lock]'))lock()});
+  result.addEventListener('click',e=>{const toggle=e.target.closest('[data-plan-toggle-code]');if(toggle){togglePlanCodeVisibility(toggle);return}if(e.target.closest('[data-plan-lock]'))lock()});
   const params=new URLSearchParams(location.hash.slice(1)),fromLink=params.get('rc_owner');
   if(fromLink){params.delete('rc_owner');try{history.replaceState(null,'',location.pathname+location.search+(params.toString()?'#'+params.toString():''))}catch(e){}}
   try{
