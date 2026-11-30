@@ -77,7 +77,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 <div class="grid2"><div><label>Rank mục tiêu</label><select id="targetRank"></select></div><div><label>Khoảng đệm an toàn (EH/s)</label><input id="buffer" type="number" min="0" step="any" value="0.001"></div></div>
 
 <div class="actions"><button id="optimize">Tối ưu power gốc</button><button id="maximize" class="secondary">Tối đa power (không giới hạn)</button><button class="secondary" id="optimize-total">Tối ưu tổng đào</button><button id="stop-optimize" class="danger" hidden>Dừng tìm</button></div>
-<p class="help" id="status"></p><div id="result"></div></section>
+<p class="help" id="status"></p><div id="plan-access-controls"></div><div id="result"></div></section>
 </div><aside><section class="panel"><h2>Bảng sức mạnh các Rank</h2><p class="help">Rank mục tiêu có viền xanh; Mức Rank tương ứng power thường của phương án tối đa được tô nền. Giảm power không làm tài khoản đã lên Rank tự hạ Rank.</p><div class="scroll"><table><thead><tr><th>Rank</th><th>Từ</th><th>Đến</th></tr></thead><tbody id="ranks"></tbody></table></div></section>
 <section class="panel"><h2>Quy tắc tính (theo RollerCoin FAQ)</h2><p class="help"><b>Power</b> = Power gốc các Miner <b>được lắp</b> × (1 + Bonus Miner) + Σ (Bonus Rack × Power gốc các máy nằm trên Rack đó).</p><p class="help">Bonus Miner: mỗi loại máy (cùng tên + cùng bonus) chỉ cộng một lần. Bonus Rack: mỗi Rack tăng riêng cho máy đặt trên nó, Rack trùng tên vẫn được tính riêng.</p><p class="help">Bộ tối ưu chọn subset Miner + Rack (không bắt buộc lắp hết) để power cao nhất dưới trần Rank: tham lam → nhánh-cận (chính xác với ≤ 60 máy nếu kịp thời gian) → simulated annealing nhiều lần khởi động lại → tinh chỉnh thêm/đổi/chuyển. Chạy nền trong Web Worker nên trang không bị treo.</p></section>
 </aside></div>
@@ -4460,26 +4460,28 @@ const planAccess=(()=>{
  const storageSet=(storage,key,value)=>{try{value?storage.setItem(key,value):storage.removeItem(key)}catch(e){}};
  function canView(){return owner===true||guestVerified===true&&!!code&&Date.now()<expires}
  function protect(html){const id='plan_'+(++layoutSequence);privateBlocks.set(id,html);return '<div data-plan-private="'+id+'"></div>'}
- function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="password" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="button" class="secondary" data-plan-toggle-code aria-label="Hiện mã đã nhập" aria-pressed="false">Hiện mã</button><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
+ function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="text" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="button" class="secondary" data-plan-toggle-code aria-label="Ẩn mã đã nhập" aria-pressed="true">Ẩn mã</button><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
  function render(){
-  const result=$('result');if(!result)return;
-  const previousInput=result.querySelector('[data-plan-code]'),draft=previousInput?.value||'',focused=!!previousInput&&document.activeElement===previousInput,start=previousInput?.selectionStart,end=previousInput?.selectionEnd;
-  const retainedLocks=canView()?[]:Array.from(result.querySelectorAll('.plan-lock'));
+  const result=$('result'),controls=$('plan-access-controls');if(!result||!controls)return;
+  if(canView())controls.replaceChildren();
+  else{
+   // This form lives outside result updates, so typing/clicking remains stable during search.
+   if(!controls.querySelector('.plan-lock'))controls.innerHTML=lockCard();
+   const status=controls.querySelector('[data-plan-access-status]');if(status)status.textContent=message;
+   const input=controls.querySelector('[data-plan-code]');if(input)input.disabled=false;
+   const submit=controls.querySelector('button[type="submit"]');if(submit){submit.disabled=checking;submit.textContent=checking?'Đang kiểm tra…':'Mở khóa bố trí'}
+  }
   const template=document.createElement('template');template.innerHTML=lastHtml;
-  let lockIndex=0;const usedIds=new Set();
+  const usedIds=new Set();
   for(const section of template.content.querySelectorAll('[data-plan-private]')){
    const id=section.getAttribute('data-plan-private');usedIds.add(id);
-   if(!canView()||!privateBlocks.has(id)){
-    const retained=retainedLocks[lockIndex++];
-    if(retained){section.replaceChildren(retained);const status=retained.querySelector('[data-plan-access-status]');if(status)status.textContent=message;const submit=retained.querySelector('button[type="submit"]');if(submit){submit.disabled=checking;submit.textContent=checking?'Đang kiểm tra…':'Mở khóa bố trí'}}
-    else section.innerHTML=lockCard();
-   }
+   if(!canView()||!privateBlocks.has(id))section.innerHTML='<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã ở ô phía trên để xem bố trí và tải bố trí.</p></div>';
    else{section.innerHTML=privateBlocks.get(id);section.insertAdjacentHTML('afterbegin','<div class="plan-access-bar"><span>'+(owner?'Thiết bị chủ trang':'Đã mở khóa bố trí')+'</span><button type="button" class="secondary" data-plan-lock>Khóa bố trí</button></div>');}
   }
   for(const id of privateBlocks.keys())if(!usedIds.has(id))privateBlocks.delete(id);
   result.replaceChildren(template.content);
-  const input=result.querySelector('[data-plan-code]');if(input){input.disabled=false;input.value=draft;if(focused){input.focus({preventScroll:true});if(start!==null&&start!==undefined)input.setSelectionRange(start,end)}}
  }
+
  function setHtml(html){lastHtml=html;render()}
  function readCodes(){return new Promise((resolve,reject)=>{
   const callback='rcSheetAccess_'+Date.now()+'_'+(++sequence),script=document.createElement('script');let done=false;
@@ -4513,8 +4515,11 @@ const planAccess=(()=>{
  }
  async function init(){
   owner=false;guestVerified=false;code='';expires=0;storageSet(sessionStorage,CODE_KEY,'');
-  const result=$('result');result.addEventListener('submit',e=>{const form=e.target.closest('[data-plan-unlock]');if(!form)return;e.preventDefault();verify(form.querySelector('[data-plan-code]').value)});
-  result.addEventListener('click',e=>{const toggle=e.target.closest('[data-plan-toggle-code]');if(toggle){togglePlanCodeVisibility(toggle);return}if(e.target.closest('[data-plan-lock]'))lock()});
+  const result=$('result'),controls=$('plan-access-controls');
+  controls.addEventListener('submit',e=>{const form=e.target.closest('[data-plan-unlock]');if(!form)return;e.preventDefault();verify(form.querySelector('[data-plan-code]').value)});
+  controls.addEventListener('click',e=>{const toggle=e.target.closest('[data-plan-toggle-code]');if(toggle)togglePlanCodeVisibility(toggle)});
+  result.addEventListener('click',e=>{if(e.target.closest('[data-plan-lock]'))lock()});
+  render();
   const params=new URLSearchParams(location.hash.slice(1)),fromLink=params.get('rc_owner');
   if(fromLink){params.delete('rc_owner');try{history.replaceState(null,'',location.pathname+location.search+(params.toString()?'#'+params.toString():''))}catch(e){}}
   try{
