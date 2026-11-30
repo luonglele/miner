@@ -4453,26 +4453,30 @@ function togglePlanCodeVisibility(button){
 }
 const PLAN_ACCESS_CONFIG={sheetId:'12gNpKGHG4IzbDkI1FMVHOKafh5xEKkMiqnzbqUBIrfg',column:'A',ownerHash:'732a05a7b8fb5c5edc55221fbc96b73c11349fa1fe1827d964a71ff3ca3b248d'};
 const planAccess=(()=>{
- const OWNER_KEY='rc_plan_owner_v1',CODE_KEY='rc_plan_code_v1';
- let owner=false,code='',expires=0,revision=0,sequence=0,lastHtml='',message='',checking=false,interval=null;
+ const OWNER_KEY='rc_plan_owner_v2',CODE_KEY='rc_plan_code_v1';
+ let owner=false,guestVerified=false,code='',expires=0,revision=0,sequence=0,lastHtml='',message='',checking=false,interval=null,layoutSequence=0;
+ const privateBlocks=new Map();
  const storageGet=(storage,key)=>{try{return storage.getItem(key)||''}catch(e){return ''}};
  const storageSet=(storage,key,value)=>{try{value?storage.setItem(key,value):storage.removeItem(key)}catch(e){}};
- function canView(){return owner||!!code&&Date.now()<expires}
+ function canView(){return owner===true||guestVerified===true&&!!code&&Date.now()<expires}
+ function protect(html){const id='plan_'+(++layoutSequence);privateBlocks.set(id,html);return '<div data-plan-private="'+id+'"></div>'}
  function lockCard(){return '<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã được cấp để xem bố trí rack/miner và tải bố trí.</p><form data-plan-unlock><label>Mã mở khóa<input data-plan-code type="password" autocomplete="off" placeholder="Nhập mã được cấp" aria-label="Mã mở khóa" required></label><button type="button" class="secondary" data-plan-toggle-code aria-label="Hiện mã đã nhập" aria-pressed="false">Hiện mã</button><button type="submit"'+(checking?' disabled':'')+'>'+(checking?'Đang kiểm tra…':'Mở khóa bố trí')+'</button></form><p class="help" data-plan-access-status role="status" aria-live="polite">'+esc(message)+'</p></div>'}
  function render(){
   const result=$('result');if(!result)return;
   const previousInput=result.querySelector('[data-plan-code]'),draft=previousInput?.value||'',focused=!!previousInput&&document.activeElement===previousInput,start=previousInput?.selectionStart,end=previousInput?.selectionEnd;
   const retainedLocks=canView()?[]:Array.from(result.querySelectorAll('.plan-lock'));
   const template=document.createElement('template');template.innerHTML=lastHtml;
-  let lockIndex=0;
+  let lockIndex=0;const usedIds=new Set();
   for(const section of template.content.querySelectorAll('[data-plan-private]')){
-   if(!canView()){
+   const id=section.getAttribute('data-plan-private');usedIds.add(id);
+   if(!canView()||!privateBlocks.has(id)){
     const retained=retainedLocks[lockIndex++];
     if(retained){section.replaceChildren(retained);const status=retained.querySelector('[data-plan-access-status]');if(status)status.textContent=message;const submit=retained.querySelector('button[type="submit"]');if(submit){submit.disabled=checking;submit.textContent=checking?'Đang kiểm tra…':'Mở khóa bố trí'}}
     else section.innerHTML=lockCard();
    }
-   else section.insertAdjacentHTML('afterbegin','<div class="plan-access-bar"><span>'+(owner?'Thiết bị chủ trang':'Đã mở khóa bố trí')+'</span><button type="button" class="secondary" data-plan-lock>Khóa bố trí</button></div>');
+   else{section.innerHTML=privateBlocks.get(id);section.insertAdjacentHTML('afterbegin','<div class="plan-access-bar"><span>'+(owner?'Thiết bị chủ trang':'Đã mở khóa bố trí')+'</span><button type="button" class="secondary" data-plan-lock>Khóa bố trí</button></div>');}
   }
+  for(const id of privateBlocks.keys())if(!usedIds.has(id))privateBlocks.delete(id);
   result.replaceChildren(template.content);
   const input=result.querySelector('[data-plan-code]');if(input){input.disabled=false;input.value=draft;if(focused){input.focus({preventScroll:true});if(start!==null&&start!==undefined)input.setSelectionRange(start,end)}}
  }
@@ -4496,18 +4500,19 @@ const planAccess=(()=>{
   const attempt=++revision;checking=true;if(!silent){message='Đang kiểm tra mã…';render()}
   try{
    const codes=await readCodes();if(attempt!==revision||owner)return;
-   if(!codes.has(candidate)){code='';expires=0;storageSet(sessionStorage,CODE_KEY,'');message='Mã không đúng hoặc đã ngừng sử dụng.';return}
-   code=candidate;expires=Date.now()+75000;storageSet(sessionStorage,CODE_KEY,code);message='';
-  }catch(e){if(attempt!==revision||owner)return;code='';expires=0;message=e.message}
+   if(!codes.has(candidate)){guestVerified=false;code='';expires=0;storageSet(sessionStorage,CODE_KEY,'');message='Mã không đúng hoặc đã ngừng sử dụng.';return}
+   guestVerified=true;code=candidate;expires=Date.now()+75000;message='';
+  }catch(e){if(attempt!==revision||owner)return;guestVerified=false;code='';expires=0;message=e.message}
   finally{if(attempt===revision){checking=false;render()}}
  }
- function lock(){revision++;owner=false;code='';expires=0;checking=false;message='';storageSet(localStorage,OWNER_KEY,'');storageSet(sessionStorage,CODE_KEY,'');render()}
+ function lock(){revision++;owner=false;guestVerified=false;code='';expires=0;checking=false;message='';storageSet(localStorage,OWNER_KEY,'');storageSet(sessionStorage,CODE_KEY,'');render()}
  async function validOwner(token){
   if(!token||!crypto.subtle)return false;
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')===PLAN_ACCESS_CONFIG.ownerHash;
  }
  async function init(){
+  owner=false;guestVerified=false;code='';expires=0;storageSet(sessionStorage,CODE_KEY,'');
   const result=$('result');result.addEventListener('submit',e=>{const form=e.target.closest('[data-plan-unlock]');if(!form)return;e.preventDefault();verify(form.querySelector('[data-plan-code]').value)});
   result.addEventListener('click',e=>{const toggle=e.target.closest('[data-plan-toggle-code]');if(toggle){togglePlanCodeVisibility(toggle);return}if(e.target.closest('[data-plan-lock]'))lock()});
   const params=new URLSearchParams(location.hash.slice(1)),fromLink=params.get('rc_owner');
@@ -4515,12 +4520,12 @@ const planAccess=(()=>{
   try{
    const token=fromLink||storageGet(localStorage,OWNER_KEY);
    if(await validOwner(token)){owner=true;revision++;storageSet(localStorage,OWNER_KEY,token);render();if(fromLink)toast('Đã ghi nhớ quyền chủ trang trên trình duyệt này.');}
-   else{if(fromLink){message='Link chủ trang không hợp lệ.';render()}const stored=storageGet(sessionStorage,CODE_KEY);if(stored)await verify(stored,true)}
+   else{if(fromLink)message='Link chủ trang không hợp lệ.';render()}
   }catch(e){message='Không thể xác minh quyền mở khóa trên trình duyệt này.';render()}
   interval=setInterval(()=>{if(!owner&&code)verify(code,true)},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!owner&&code)verify(code,true)});
  }
- return {init,canView,setHtml,render};
+ return {init,canView,setHtml,render,protect};
 })();
 
 function downloadPlanTxt(event){
@@ -4558,9 +4563,9 @@ function showPlan(res,label,ms,rs,ceilRank){
   <p>Hamster cộng: <b>+${showP(v.hamsterPower)}</b> · Tổng đào: <b>${showP(v.power)}</b></p><p class="help">Remote Power: +${showP(v.remotePower)} · Remote Bonus: +${showP(v.remoteBonusPower)}. Khi hamster hết hiệu lực, còn ${showP(v.rankPower)}.</p><p>Power gốc <b>${showP(v.base)}</b> · Bonus Miner <b>+${fmt(v.mb)}%</b> · Power từ Bonus Rack <b>${showP(v.rackPower)}</b></p>
   ${Number.isFinite(res.ceiling)?`<p>Giới hạn power thường: <b>${unitRank(res.ceiling)}</b> · Còn trống: <b>${showP(Math.max(0,res.ceiling-v.rankPower))}</b></p>`:''}${below}
   ${hamsterSnapshot.length?'<p class="help">Hamster có hiệu lực: '+hamsterSnapshot.join(' · ')+'</p>':''}
-  <div data-plan-private><h3>Bố trí đề xuất</h3><button type="button" class="secondary" data-download-plan-txt${groups.length?'':' disabled'}>Tải bố trí</button><div class="plan-layout">${groups.map(g=>`<div class="plan-rack" data-rack-bonus="${g.r.bonus}"><div class="plan-rack-heading"><b class="plan-rack-name">${esc(g.r.name+' #'+g.r.instance)}</b> <span class="muted">(<span class="plan-rack-capacity">${g.used}/${g.r.slots} Cells</span>${g.r.bonus?' | Bonus +'+fmt(g.r.bonus)+'%':''})</span></div><ul class="plan-miners">${[...g.list].map(([k,c])=>'<li class="plan-miner">'+(c>1?c+'× ':'')+item(k)+'</li>').join('')}</ul></div>`).join('')||'<p>Chưa lắp máy nào.</p>'}</div>
-  <p><b>Không sử dụng (${res.assign.filter(a=>a<0).length} máy / ${unusedR} Rack):</b> ${[...ex].map(([k,c])=>(c>1?c+'× ':'')+esc(k)).join(', ')||'Không có máy dư'}${unusedR?` · ${unusedR} Rack để trống`:''}</p>
-  </div><p>Bonus hiệu dụng Miner + Rack: <b>+${fmt(v.base>0?(v.rankPower/v.base-1)*100:0)}%</b></p><small>${res.objective==='raw'?'Ưu tiên power gốc → bonus thấp · ':'Ưu tiên tổng power đào · '}${v.ok?'✓ Đã kiểm tra lại sức chứa Rack và công thức':'⚠ Lỗi kiểm tra sức chứa'} · ${res.exact?'Đã xác nhận tối ưu bằng nhánh-cận':'Phương án hiện tại — chưa xác nhận tối ưu'} · ${(res.nodes||0).toLocaleString()} nhánh đã xét · ${res.elapsed} ms</small></div>`}
+  ${planAccess.protect(`<h3>Bố trí đề xuất</h3><button type="button" class="secondary" data-download-plan-txt${groups.length?'':' disabled'}>Tải bố trí</button><div class="plan-layout">${groups.map(g=>`<div class="plan-rack" data-rack-bonus="${g.r.bonus}"><div class="plan-rack-heading"><b class="plan-rack-name">${esc(g.r.name+' #'+g.r.instance)}</b> <span class="muted">(<span class="plan-rack-capacity">${g.used}/${g.r.slots} Cells</span>${g.r.bonus?' | Bonus +'+fmt(g.r.bonus)+'%':''})</span></div><ul class="plan-miners">${[...g.list].map(([k,c])=>'<li class="plan-miner">'+(c>1?c+'× ':'')+item(k)+'</li>').join('')}</ul></div>`).join('')||'<p>Chưa lắp máy nào.</p>'}</div>
+  <p><b>Không sử dụng (${res.assign.filter(a=>a<0).length} máy / ${unusedR} Rack):</b> ${[...ex].map(([k,c])=>(c>1?c+'× ':'')+esc(k)).join(', ')||'Không có máy dư'}${unusedR?` · ${unusedR} Rack để trống`:''}</p>`)}
+<p>Bonus hiệu dụng Miner + Rack: <b>+${fmt(v.base>0?(v.rankPower/v.base-1)*100:0)}%</b></p><small>${res.objective==='raw'?'Ưu tiên power gốc → bonus thấp · ':'Ưu tiên tổng power đào · '}${v.ok?'✓ Đã kiểm tra lại sức chứa Rack và công thức':'⚠ Lỗi kiểm tra sức chứa'} · ${res.exact?'Đã xác nhận tối ưu bằng nhánh-cận':'Phương án hiện tại — chưa xác nhận tối ưu'} · ${(res.nodes||0).toLocaleString()} nhánh đã xét · ${res.elapsed} ms</small></div>`}
 function prepareRun(){const ms=expandMiners(),rs=expandRacks();if(!ms.length||!rs.length){output('<p class="warn">Cần ít nhất một Miner (power &gt; 0) và một Rack.</p>');return null}return {ms,rs,buffer:Math.max(0,Number($('buffer').value)||0)}}
 const ceilFor=(idx,buffer)=>RANKS[idx][2]===Infinity?Infinity:RANKS[idx][2]-buffer;
 function busy(on,msg){if(on&&!$('optimize').disabled){cancelSolvers();clearTimeout(refreshTimer);refreshRevision++}$('stop-optimize').hidden=!on;document.querySelectorAll('#hamster-panel input,#hamster-panel select,#hamster-panel button,#miners input,#miners select,#miners button,#racks input,#racks button,#targetRank,#buffer,#addMiner,#addRack,#clearMiners,#clearRacks,#rc-parse-text,#rc-import-text').forEach(e=>e.disabled=on);if(!on&&!$('hamster-pick').options.length)$('hamster-add').disabled=true;for(const id of ['optimize','maximize','optimize-total'])$(id).disabled=on;$('status').textContent=msg||''}
