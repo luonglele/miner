@@ -4451,11 +4451,29 @@ function togglePlanCodeVisibility(button){
  input.type=show?'text':'password';button.textContent=show?'Ẩn mã':'Hiện mã';button.setAttribute('aria-pressed',String(show));button.setAttribute('aria-label',show?'Ẩn mã đã nhập':'Hiện mã đã nhập');
  input.focus({preventScroll:true});if(start!==null&&start!==undefined)input.setSelectionRange(start,end);
 }
-const PLAN_ACCESS_CONFIG={sheetId:'12gNpKGHG4IzbDkI1FMVHOKafh5xEKkMiqnzbqUBIrfg',column:'A',ownerHash:'732a05a7b8fb5c5edc55221fbc96b73c11349fa1fe1827d964a71ff3ca3b248d'};
+const PLAN_ACCESS_CONFIG={sheetId:'12gNpKGHG4IzbDkI1FMVHOKafh5xEKkMiqnzbqUBIrfg',apiUrl:'https://script.google.com/macros/s/AKfycbyM0JrPAPXfSb9IOgun3Yl5pIGgEfJvSSlmXmo2hx-GZSdBIt2NMIsYjYAoJjXFVMfwWA/exec',ownerHash:'732a05a7b8fb5c5edc55221fbc96b73c11349fa1fe1827d964a71ff3ca3b248d'};
+function quotaRandomId(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('')}
+function isQuotaReplyOrigin(origin){try{const url=new URL(origin);return url.protocol==='https:'&&(url.hostname==='script.google.com'||url.hostname==='script.googleusercontent.com'||/^[a-z0-9-]+-script\.googleusercontent\.com$/.test(url.hostname))}catch(e){return false}}
+function quotaRequest(payload){return new Promise((resolve,reject)=>{
+ let endpoint;try{endpoint=new URL(PLAN_ACCESS_CONFIG.apiUrl)}catch(e){reject(Error('Chủ trang chưa kết nối dịch vụ mã khóa theo lượt.'));return}
+ if(endpoint.origin!=='https://script.google.com'||!/^\/macros\/s\/[^/]+\/exec$/.test(endpoint.pathname)){reject(Error('Địa chỉ dịch vụ mã khóa chưa hợp lệ.'));return}
+ if(location.protocol!=='https:'){reject(Error('Hãy mở bản web HTTPS để dùng mã khóa theo lượt.'));return}
+ const nonce=quotaRandomId(),frame=document.createElement('iframe'),form=document.createElement('form');let finished=false;
+ frame.name='rcQuota_'+nonce;frame.hidden=true;frame.setAttribute('aria-hidden','true');frame.referrerPolicy='no-referrer';
+ form.hidden=true;form.method='POST';form.action=endpoint.href;form.target=frame.name;
+ const fields={...payload,nonce,origin:location.origin};
+ for(const [name,value] of Object.entries(fields)){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=String(value??'');form.append(input)}
+ const finish=(error,data)=>{if(finished)return;finished=true;clearTimeout(timer);window.removeEventListener('message',receive);form.remove();frame.remove();error?reject(error):resolve(data)};
+ const receive=event=>{const data=event.data;if(!isQuotaReplyOrigin(event.origin)||data?.channel!=='rc-key-quota-v1'||data.nonce!==nonce||data.requestId!==payload.requestId)return;if(!data.result||typeof data.result.ok!=='boolean'){finish(Error('Dịch vụ trả về dữ liệu không hợp lệ.'));return}finish(null,data.result)};
+ const timer=setTimeout(()=>finish(Error('Chưa nhận được phản hồi. Vui lòng bấm mở khóa lại; yêu cầu này sẽ không bị trừ hai lần.')),45000);
+ window.addEventListener('message',receive);
+ try{document.body.append(frame,form);form.submit()}catch(e){finish(Error('Không gửi được yêu cầu mở khóa. Vui lòng thử lại.'))}
+})}
+
 const planAccess=(()=>{
  const OWNER_KEY='rc_plan_owner_v2',CODE_KEY='rc_plan_code_v1';
  let owner=false,guestVerified=false,code='',expires=0,revision=0,sequence=0,lastHtml='',message='',checking=false,interval=null,layoutSequence=0;
- const privateBlocks=new Map();
+ const privateBlocks=new Map();let sessionToken='',remainingUses=null,pendingRedeem=null;
  const storageGet=(storage,key)=>{try{return storage.getItem(key)||''}catch(e){return ''}};
  const storageSet=(storage,key,value)=>{try{value?storage.setItem(key,value):storage.removeItem(key)}catch(e){}};
  function canView(){return owner===true||guestVerified===true&&!!code&&Date.now()<expires}
@@ -4476,45 +4494,41 @@ const planAccess=(()=>{
   for(const section of template.content.querySelectorAll('[data-plan-private]')){
    const id=section.getAttribute('data-plan-private');usedIds.add(id);
    if(!canView()||!privateBlocks.has(id))section.innerHTML='<div class="plan-lock"><h3>Bố trí đề xuất đang khóa</h3><p>Nhập mã ở ô phía trên để xem bố trí và tải bố trí.</p></div>';
-   else{section.innerHTML=privateBlocks.get(id);section.insertAdjacentHTML('afterbegin','<div class="plan-access-bar"><span>'+(owner?'Thiết bị chủ trang':'Đã mở khóa bố trí')+'</span><button type="button" class="secondary" data-plan-lock>Khóa bố trí</button></div>');}
+   else{section.innerHTML=privateBlocks.get(id);section.insertAdjacentHTML('afterbegin','<div class="plan-access-bar"><span>'+(owner?'Thiết bị chủ trang':'Đã mở khóa bố trí'+(remainingUses!==null?' · Còn '+remainingUses+' lượt':''))+'</span><button type="button" class="secondary" data-plan-lock>Khóa bố trí</button></div>');}
   }
   for(const id of privateBlocks.keys())if(!usedIds.has(id))privateBlocks.delete(id);
   result.replaceChildren(template.content);
  }
 
  function setHtml(html){lastHtml=html;render()}
- function readCodes(){return new Promise((resolve,reject)=>{
-  const callback='rcSheetAccess_'+Date.now()+'_'+(++sequence),script=document.createElement('script');let done=false;
-  const finish=(err,data)=>{if(done)return;done=true;clearTimeout(timer);script.remove();delete window[callback];err?reject(err):resolve(data)};
-  const timer=setTimeout(()=>finish(Error('Không đọc được danh sách mã. Vui lòng thử lại sau.')),15000);
-  window[callback]=response=>{
-   if(response?.status!=='ok'||!Array.isArray(response.table?.rows)){finish(Error('Chưa đọc được Sheet. Chủ trang cần bật quyền xem qua liên kết.'));return}
-   const values=response.table.rows.map(row=>{const cell=row.c?.[0];return cell?String(cell.f??cell.v??'').trim():''}).filter(Boolean);
-   finish(null,new Set(values));
-  };
-  script.onerror=()=>finish(Error('Không đọc được danh sách mã. Vui lòng kiểm tra kết nối hoặc thử lại sau.'));
-  const url=new URL('https://docs.google.com/spreadsheets/d/'+PLAN_ACCESS_CONFIG.sheetId+'/gviz/tq');
-  url.searchParams.set('headers','0');url.searchParams.set('range',PLAN_ACCESS_CONFIG.column+':'+PLAN_ACCESS_CONFIG.column);url.searchParams.set('tq','select '+PLAN_ACCESS_CONFIG.column);url.searchParams.set('tqx','out:json;responseHandler:'+callback);url.searchParams.set('_',Date.now());
-  script.src=url.href;document.head.append(script);
- })}
  async function verify(input,silent=false){
-  const candidate=String(input||'').trim();if(!candidate)return;
+  const candidate=String(input||'').normalize('NFC').trim();if(!candidate||checking||owner)return;
   const attempt=++revision;checking=true;if(!silent){message='Đang kiểm tra mã…';render()}
+  const reuseSession=!!sessionToken&&code===candidate;
+  if(!reuseSession&&(!pendingRedeem||pendingRedeem.key!==candidate))pendingRedeem={key:candidate,requestId:quotaRandomId()};
+  const payload=reuseSession?{action:'check',key:candidate,token:sessionToken,requestId:quotaRandomId()}:{action:'redeem',key:candidate,requestId:pendingRedeem.requestId};
   try{
-   const codes=await readCodes();if(attempt!==revision||owner)return;
-   if(!codes.has(candidate)){guestVerified=false;code='';expires=0;storageSet(sessionStorage,CODE_KEY,'');message='Mã không đúng hoặc đã ngừng sử dụng.';return}
-   guestVerified=true;code=candidate;expires=Date.now()+75000;message='';
-  }catch(e){if(attempt!==revision||owner)return;guestVerified=false;code='';expires=0;message=e.message}
+   const result=await quotaRequest(payload);if(attempt!==revision||owner)return;
+   if(!result.ok){
+    guestVerified=false;expires=0;message=result.message||'Chưa mở khóa được bố trí.';
+    if(!['BUSY','SERVER_ERROR'].includes(result.code)){sessionToken='';code='';pendingRedeem=null;remainingUses=null}
+    return;
+   }
+   const until=Number(result.sessionExpiresAt),remaining=Number(result.remaining);
+   if(!Number.isFinite(until)||until<=Date.now()||!Number.isSafeInteger(remaining)||remaining<0||(!reuseSession&&!result.token))throw Error('Dịch vụ trả về dữ liệu phiên không hợp lệ.');
+   sessionToken=result.token||sessionToken;code=candidate;guestVerified=true;expires=Math.min(Date.now()+120000,until);remainingUses=remaining;message='';pendingRedeem=null;
+  }catch(e){if(attempt!==revision||owner)return;guestVerified=false;expires=0;message=e.message}
   finally{if(attempt===revision){checking=false;render()}}
  }
- function lock(){revision++;owner=false;guestVerified=false;code='';expires=0;checking=false;message='';storageSet(localStorage,OWNER_KEY,'');storageSet(sessionStorage,CODE_KEY,'');render()}
+
+ function lock(){revision++;owner=false;guestVerified=false;code='';expires=0;sessionToken='';remainingUses=null;pendingRedeem=null;checking=false;message='';storageSet(localStorage,OWNER_KEY,'');storageSet(sessionStorage,CODE_KEY,'');render()}
  async function validOwner(token){
   if(!token||!crypto.subtle)return false;
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')===PLAN_ACCESS_CONFIG.ownerHash;
  }
  async function init(){
-  owner=false;guestVerified=false;code='';expires=0;storageSet(sessionStorage,CODE_KEY,'');
+  owner=false;guestVerified=false;code='';expires=0;sessionToken='';remainingUses=null;pendingRedeem=null;storageSet(sessionStorage,CODE_KEY,'');
   const result=$('result'),controls=$('plan-access-controls');
   controls.addEventListener('submit',e=>{const form=e.target.closest('[data-plan-unlock]');if(!form)return;e.preventDefault();verify(form.querySelector('[data-plan-code]').value)});
   controls.addEventListener('click',e=>{const toggle=e.target.closest('[data-plan-toggle-code]');if(toggle)togglePlanCodeVisibility(toggle)});
@@ -4527,8 +4541,8 @@ const planAccess=(()=>{
    if(await validOwner(token)){owner=true;revision++;storageSet(localStorage,OWNER_KEY,token);render();if(fromLink)toast('Đã ghi nhớ quyền chủ trang trên trình duyệt này.');}
    else{if(fromLink)message='Link chủ trang không hợp lệ.';render()}
   }catch(e){message='Không thể xác minh quyền mở khóa trên trình duyệt này.';render()}
-  interval=setInterval(()=>{if(!owner&&code)verify(code,true)},60000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!owner&&code)verify(code,true)});
+  interval=setInterval(()=>{if(!owner&&code&&sessionToken)verify(code,true)},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!owner&&code&&sessionToken)verify(code,true)});
  }
  return {init,canView,setHtml,render,protect};
 })();
