@@ -4091,7 +4091,7 @@ function updateInventoryFilter(kind){
   input.placeholder=mode==='power'?'Ví dụ: 100':mode==='cells'?'Ví dụ: 6':kind==='miner'?'Ví dụ: 8':'Ví dụ: 5';
   input.value='';
   if(kind==='miner')$('minerFilterUnitField').hidden=mode!=='power';
-  $(kind+'FilterStatus').textContent='Bỏ toàn bộ số lượng của các dòng khớp điều kiện.';
+  $(kind+'FilterStatus').textContent='';
 }
 function applyInventoryFilter(kind){
   if($('optimize').disabled)return;
