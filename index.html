@@ -182,9 +182,8 @@
 </style>
 <style id="guild-event-style">
 #guild-event{max-width:1300px}
-.event-heading,.event-card-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-.event-heading h1{font-size:clamp(27px,4vw,38px);margin:0}
-.event-heading a,.event-link{color:#7ee4d7;text-underline-offset:3px}
+.event-card-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#guild-event-title{font-size:clamp(27px,4vw,38px);margin:0}
 #event-status{margin:12px 0 16px;font-size:14px}
 .event-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
 .event-card{min-width:0;overflow:hidden;border:1px solid #37536e;border-radius:12px;background:#15213a}
@@ -194,7 +193,7 @@
 .event-badge{border-radius:5px;padding:4px 7px;background:#16433f;color:#a1f5db}
 .event-badge.event-date-only{background:#40331f;color:#ffe0a6}
 .event-body h2{margin:10px 0 6px;font-size:19px;overflow-wrap:anywhere}
-.event-date{margin:0 0 12px;font-size:13px}
+.event-date{margin:0;font-size:13px}
 </style>
 </head><body>
 
@@ -376,10 +375,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       <div id="exp-results" class="exp-results"></div>
     </section>
     <section id="guild-event" class="guild-content" data-guild-page aria-labelledby="guild-event-title" hidden>
-      <div class="event-heading">
-        <h1 id="guild-event-title" tabindex="-1">Event</h1>
-        <a href="https://minaryganar.com/rollercoin/event-history?lang=vi" target="_blank" rel="noopener">Lịch trên Minar y Ganar ↗</a>
-      </div>
+      <h1 id="guild-event-title" tabindex="-1">Event</h1>
       <p id="event-status" role="status">Đang tải lịch sự kiện…</p>
       <div id="event-list" class="event-grid"></div>
       <template id="event-card">
@@ -389,7 +385,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             <div class="event-card-meta"><span class="event-type"></span><span class="event-badge"></span></div>
             <h2></h2>
             <p class="event-date"></p>
-            <a class="event-link" target="_blank" rel="noopener">Xem sự kiện ↗</a>
           </div>
         </article>
       </template>
@@ -5860,7 +5855,6 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
   card.querySelector('.event-type').textContent = event.category;
   card.querySelector('.event-date').textContent =
    '22:00 ' + [event.start,event.end].map(day => day.split('-').reverse().join('/')).join(' – ');
-  card.querySelector('.event-link').href = event.url;
 
   const image = allowedUrl(event.image, ['api.minaryganar.com','minaryganar.com'], '/assets/rollercoin/events/');
   if (image) {
@@ -5896,12 +5890,11 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
    if (!Array.isArray(file.events)) throw new Error('Invalid event data');
    const events = [];
    for (const event of file.events) {
-    const url = allowedUrl(event?.url, ['minaryganar.com'], '/rollercoin/events/');
-    if (!url || typeof event.name !== 'string' || typeof event.category !== 'string' ||
+    if (typeof event?.name !== 'string' || typeof event.category !== 'string' ||
         !dayPattern.test(event.start) || !dayPattern.test(event.end) || event.start > event.end) {
      throw new Error('Invalid event entry');
     }
-    events.push({...event,url});
+    events.push(event);
    }
    data = {events,updatedAt:file.updatedAt};
    failed = false;
@@ -5909,7 +5902,7 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
   } catch {
    failed = true;
    if (data) render();
-   else status.textContent = 'Chưa tải được dữ liệu. Bạn có thể mở lịch trực tiếp trên Minar y Ganar.';
+   else status.textContent = 'Chưa tải được dữ liệu sự kiện.';
   } finally {
    pending = false;
   }
