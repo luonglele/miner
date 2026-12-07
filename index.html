@@ -312,8 +312,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 
 <div class="actions"><button id="optimize">Tối ưu power gốc</button><button id="maximize" class="secondary">Tối đa power (không giới hạn)</button><button class="secondary" id="optimize-total">Tối ưu tổng đào</button><button id="stop-optimize" class="danger" hidden>Dừng tìm</button></div>
 <p class="help" id="status"></p><div id="plan-access-controls"></div><div id="result"></div></section>
-</div><aside><section class="panel"><h2>Bảng sức mạnh các Rank</h2><p class="help">Rank mục tiêu có viền xanh; Mức Rank tương ứng power thường của phương án tối đa được tô nền. Giảm power không làm tài khoản đã lên Rank tự hạ Rank.</p><div class="scroll"><table><thead><tr><th>Rank</th><th>Từ</th><th>Đến</th></tr></thead><tbody id="ranks"></tbody></table></div></section>
-<section class="panel"><h2>Quy tắc tính (theo RollerCoin FAQ)</h2><p class="help"><b>Power</b> = Power gốc các Miner <b>được lắp</b> × (1 + Bonus Miner) + Σ (Bonus Rack × Power gốc các máy nằm trên Rack đó).</p><p class="help">Bonus Miner: mỗi loại máy (cùng tên + cùng bonus) chỉ cộng một lần. Bonus Rack: mỗi Rack tăng riêng cho máy đặt trên nó, Rack trùng tên vẫn được tính riêng.</p><p class="help">Bộ tối ưu chọn subset Miner + Rack (không bắt buộc lắp hết) để power cao nhất dưới trần Rank: tham lam → nhánh-cận (chính xác với ≤ 60 máy nếu kịp thời gian) → simulated annealing nhiều lần khởi động lại → tinh chỉnh thêm/đổi/chuyển. Chạy nền trong Web Worker nên trang không bị treo.</p></section>
+</div><aside><section class="panel"><h2>Bảng sức mạnh các Rank</h2><div class="scroll"><table><thead><tr><th>Rank</th><th>Từ</th><th>Đến</th></tr></thead><tbody id="ranks"></tbody></table></div></section>
 </aside></div>
 
 <div id="rc-video-float" aria-label="Video YouTube nổi">
