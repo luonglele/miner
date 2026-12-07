@@ -29,8 +29,12 @@
 <style id="rc-gallery-css">
 #rc-gallery .rg-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#rc-gallery .rg-folders{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}#rc-gallery .rg-folder{background:#293b5c}#rc-gallery .rg-folder.active{background:#167d84;outline:2px solid #4fe0d3}#rc-gallery .rg-drop{border:2px dashed #55759e;border-radius:12px;padding:18px;text-align:center;margin:12px 0;outline:none}#rc-gallery .rg-drop:focus,#rc-gallery .rg-drop.over{border-color:#4fe0d3;background:#193950}#rc-gallery .rg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}#rc-gallery .rg-card{background:#0e1b33;border:1px solid #34496a;border-radius:10px;padding:9px;min-width:0}#rc-gallery .rg-card.dragging{opacity:.4}#rc-gallery .rg-card img{width:100%;height:180px;object-fit:contain;background:#0a1224;border-radius:6px;cursor:zoom-in}#rc-gallery .rg-card .rg-title{overflow-wrap:anywhere;margin:6px 0;min-height:26px}.rg-editable{cursor:text}.rg-inline-name{width:100%;min-width:0;padding:5px 7px;font:inherit}#rc-gallery .rg-card .rg-buttons{display:flex;gap:5px}#rc-gallery .rg-card button{font-size:12px;padding:6px 8px}#rc-gallery .rg-info{font-size:12px;color:#a9bedc}#rc-gallery .rg-preview{position:fixed;inset:0;background:#000e;z-index:10010;display:none;align-items:center;justify-content:center;padding:30px}#rc-gallery .rg-preview.show{display:flex}#rc-gallery .rg-preview img{max-width:95vw;max-height:88vh;object-fit:contain}#rc-gallery .rg-preview button{position:absolute;right:20px;top:15px}
 </style>
-<style>.hamster-picker{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.5fr) auto auto;gap:8px;margin:12px 0}.hamster-fields>div[hidden]{display:none}.hamster-fields>div{min-width:0}.hamster-fields select{max-width:100%;text-overflow:ellipsis}.hamster-heading label{display:flex;align-items:center;gap:5px;font-size:13px}.hamster-row{border-color:#3c5373}.hamster-power{color:#8fe0bb;font-size:14px;margin:12px 0}.hamster-set{border:1px solid #304364;border-radius:9px;padding:12px;margin-top:9px}.hamster-set.is-active{border-color:#3ec5a7;background:#12302f}.hamster-set p{margin:6px 0}.hamster-row details{margin-bottom:0}#hamster-data-status{color:#7dd5d1}@media(max-width:690px){.hamster-picker{grid-template-columns:1fr 1fr}.hamster-picker input,.hamster-picker select{grid-column:1/-1}.hamster-fields{grid-template-columns:1fr}.hamster-heading strong{flex-basis:100%}.hamster-row{padding:10px}}</style><style>.hl-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hl-heading{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.hl-ability{border:1px solid #304364;border-radius:9px;padding:12px;margin:8px 0}.hl-ability p{font-size:13px;margin:7px 0;overflow-wrap:anywhere}.hl-members{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.hl-member{padding:6px 9px;font-size:13px}#hl-details h3{margin-top:20px}#hl-details h4{margin:14px 0 7px}#hl-details .scroll{max-width:100%}#hl-details table{font-size:12px}@media(max-width:690px){.hl-controls{grid-template-columns:1fr}.hl-stats{grid-template-columns:repeat(2,1fr)}}</style><style id="plan-layout-style">
+<style>.hamster-actions{align-items:center}.hamster-fields>div[hidden]{display:none}.hamster-fields>div{min-width:0}.hamster-fields select{max-width:100%;text-overflow:ellipsis}.hamster-heading label{display:flex;align-items:center;gap:5px;font-size:13px}.hamster-row{border-color:#3c5373}.hamster-power{color:#8fe0bb;font-size:14px;margin:12px 0}.hamster-set{border:1px solid #304364;border-radius:9px;padding:12px;margin-top:9px}.hamster-set.is-active{border-color:#3ec5a7;background:#12302f}.hamster-set p{margin:6px 0}.hamster-row details{margin-bottom:0}#hamster-data-status{color:#7dd5d1}@media(max-width:690px){.hamster-fields{grid-template-columns:1fr}.hamster-heading strong{flex-basis:100%}.hamster-row{padding:10px}}</style><style>.hl-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hl-heading{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.hl-ability{border:1px solid #304364;border-radius:9px;padding:12px;margin:8px 0}.hl-ability p{font-size:13px;margin:7px 0;overflow-wrap:anywhere}.hl-members{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.hl-member{padding:6px 9px;font-size:13px}#hl-details h3{margin-top:20px}#hl-details h4{margin:14px 0 7px}#hl-details .scroll{max-width:100%}#hl-details table{font-size:12px}@media(max-width:690px){.hl-controls{grid-template-columns:1fr}.hl-stats{grid-template-columns:repeat(2,1fr)}}</style><style id="plan-layout-style">
+.optimizer-settings{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.optimizer-settings{grid-template-columns:1fr}}
 .plan-layout{margin-top:12px}
+.plan-room{margin:16px 0}
+.plan-room h4{margin:0}
 .plan-layout .plan-rack{margin:12px 0;padding:14px 16px;border:1px solid #304364;border-radius:10px;background:#0e1b33}
 .plan-layout .plan-rack-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 9px;line-height:1.6;overflow-wrap:anywhere}
 .plan-layout .plan-rack-name{color:#e9f0ff}
@@ -300,17 +304,12 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 
 <section class="panel" id="hamster-panel"><h2>5. Hamster và set sở hữu</h2>
 <p class="help" id="hamster-data-status" aria-live="polite"></p>
-<p class="help">Thêm các hamster bạn sở hữu để nhận diện set. Bật “Có hiệu lực” khi hiệu ứng Expedition đang hoạt động; bật thêm “Ultimate” nếu kỹ năng đó cần kích hoạt. Có thể thêm nhiều bản cùng loại.</p>
-<div class="hamster-picker"><input type="search" id="hamster-search" placeholder="Tìm tên hamster…" aria-label="Tìm hamster"><select id="hamster-pick" aria-label="Loại hamster"></select><button type="button" id="hamster-add">+ Thêm</button><button type="button" id="hamster-clear" class="secondary">Tắt hiệu ứng</button></div>
+<div class="actions hamster-actions"><a href="?page=hamsters" data-guild-route="hamsters">Quản lý sở hữu ở trang Hamsters</a><button type="button" id="hamster-clear" class="secondary">Tắt hiệu ứng</button></div>
 <div id="hamster-rows"></div><p id="hamster-summary" class="help" aria-live="polite"></p>
-<details><summary>7 bộ set — tự nhận diện theo các loại sở hữu</summary><p class="help">Các bản trùng loại chỉ tính một thành viên của set. XP, loot, hồi nghỉ và tỷ lệ sống được hiển thị riêng; không quy đổi thành power đào.</p><div id="hamster-sets"></div></details>
-<details><summary>Công thức và cách dùng chỉ số</summary>
-<p class="help">M = power gốc miner được lắp; P = M × (1 + Bonus Miner/100) + Power Bonus Rack.<br><b>Tổng power đào = P + M × (Remote Power + Remote Bonus/100).</b> Power hamster là tạm thời, không nhân tiếp với bonus miner/rack và không tính vào trần Rank.</p>
-<p class="help">Remote Bonus phụ thuộc tổng Health + Strength + Luck hiện tại. Mặc định dùng chỉ số gốc trong ảnh; nhập tổng thực tế nếu hamster đã nâng cấp hoặc có thêm điểm. Cấp dùng để tra hệ số kỹ năng Builder ở mốc BASIC / 10 / 20 / 30 / 40 / 50, không tự cộng điểm chỉ số.</p>
-<p class="help">Đây là tối ưu power khi các hiệu ứng bạn chọn đang hoạt động. Lịch Expedition, tỷ lệ sống, nghỉ, Games Boost, phần thưởng RLT và Freon chưa được mô phỏng vào mục tiêu power.</p></details>
+<details><summary id="hamster-set-summary">Bộ set sở hữu</summary><p class="help">Các bản trùng loại chỉ tính một thành viên của set. XP, loot, hồi nghỉ và tỷ lệ sống được hiển thị riêng; không quy đổi thành power đào.</p><div id="hamster-sets"></div></details>
 </section>
-<section class="panel"><h2>6. Tính tổng và tối ưu bố trí</h2><div class="stats"><div class="stat">Power gốc (tất cả Miner)<strong id="basePower">—</strong></div><div class="stat">Bonus Miner (tất cả loại)<strong id="allBonus">—</strong></div><div class="stat">Cells cần / Cells có<strong id="cells">—</strong></div><div class="stat">Tổng power đào tối đa<strong id="maxPower">—</strong><small id="maxRank"></small><small id="hamsterPowerRank" hidden></small></div></div>
-<div class="grid2"><div><label>Rank mục tiêu</label><select id="targetRank"></select></div><div><label>Khoảng đệm an toàn (EH/s)</label><input id="buffer" type="number" min="0" step="any" value="0.001"></div></div>
+<section class="panel"><h2>6. Tính tổng và tối ưu bố trí</h2><div class="stats"><div class="stat">Power gốc (tất cả Miner)<strong id="basePower">—</strong></div><div class="stat">Bonus Miner (tất cả loại)<strong id="allBonus">—</strong></div><div class="stat">Cells cần / Tối đa theo Room<strong id="cells">—</strong></div><div class="stat">Power đào ước tính theo Room<strong id="maxPower">—</strong><small id="maxRank"></small><small id="hamsterPowerRank" hidden></small></div></div>
+<div class="grid2 optimizer-settings"><div><label for="targetRank">Rank mục tiêu</label><select id="targetRank"></select></div><div><label for="buffer">Khoảng đệm an toàn (EH/s)</label><input id="buffer" type="number" min="0" step="any" value="0.001"></div><div><label for="roomCount">Số Room</label><select id="roomCount" aria-describedby="roomCapacity"></select><small id="roomCapacity" class="muted"></small></div></div>
 
 <div class="actions"><button id="optimize">Tối ưu power gốc</button><button id="maximize" class="secondary">Tối đa power (không giới hạn)</button><button class="secondary" id="optimize-total">Tối ưu tổng đào</button><button id="stop-optimize" class="danger" hidden>Dừng tìm</button></div>
 <p class="help" id="status"></p><div id="plan-access-controls"></div><div id="result"></div></section>
@@ -4283,10 +4282,11 @@ function evaluateLayout(miners,racks,assign,opt){
   const used=new Array(racks.length).fill(0);let base=0,rackPower=0;const keys=new Map();
   for(let i=0;i<assign.length;i++){const j=assign[i];if(j<0)continue;const m=miners[i];used[j]+=m.slots;base+=m.eh;rackPower+=m.eh*racks[j].bonus/100;if(m.key&&!keys.has(m.key))keys.set(m.key,m.bonus)}
   let mb=0;for(const v of keys.values())mb+=v;
-  const ok=used.every((u,j)=>u<=racks[j].slots);
+  const rackCount=used.filter(u=>u>0).length;
+  const ok=rackCount<=(opt.maxRacks??Infinity)&&used.every((u,j)=>u<=racks[j].slots);
   const rankPower=base*(1+mb/100)+rackPower,h=opt.hamster||{};
   const remotePower=base*Math.max(0,Number(h.flat)||0),remoteBonusPower=base*Math.max(0,Number(h.bonus)||0)/100;
-  return {power:rankPower+remotePower+remoteBonusPower,rankPower,remotePower,remoteBonusPower,hamsterPower:remotePower+remoteBonusPower,base,mb,rackPower,ok,used};
+  return {power:rankPower+remotePower+remoteBonusPower,rankPower,remotePower,remoteBonusPower,hamsterPower:remotePower+remoteBonusPower,base,mb,rackPower,ok,used,rackCount};
 }
 
 /* objective: raw => maximize raw power then minimize effective miner+rack bonus; power => maximize total mining power. Full search has no work/time limit; quick is reserved for sidebar previews. */
@@ -4299,13 +4299,15 @@ function solve(inp,notify){
   for(let i=0;i<n;i++){eh[i]=M[i].eh;sl[i]=M[i].slots;const key=M[i].key||('__anon'+i);let k=keyMap.get(key);if(k===undefined){k=kb.length;keyMap.set(key,k);kb.push(M[i].key?M[i].bonus/100:0)}mk[i]=k}
   const rb=new Float64Array(r),cap=new Int32Array(r);for(let j=0;j<r;j++){rb[j]=R[j].bonus/100;cap[j]=R[j].slots}
   const asg=new Int32Array(n).fill(-1),free=Int32Array.from(cap),kc=new Int32Array(kb.length);
-  let base=0,rsum=0,B=0;
+  const rackLimit=Math.min(r,inp.maxRacks??r);
+  let base=0,rsum=0,B=0,usedRackCount=0;
+  const canPlace=(i,j)=>free[j]>=sl[i]&&(free[j]<cap[j]||usedRackCount<rackLimit);
   const placed=new Int32Array(n),pos=new Int32Array(n);let np=0;
   const unp=new Int32Array(n),upos=new Int32Array(n);let nu=n;
   for(let i=0;i<n;i++){unp[i]=i;upos[i]=i}
-  function place(i,j){asg[i]=j;free[j]-=sl[i];base+=eh[i];rsum+=eh[i]*rb[j];if(kc[mk[i]]++===0)B+=kb[mk[i]];
+  function place(i,j){asg[i]=j;if(free[j]===cap[j])usedRackCount++;free[j]-=sl[i];base+=eh[i];rsum+=eh[i]*rb[j];if(kc[mk[i]]++===0)B+=kb[mk[i]];
     const p=upos[i],last=unp[--nu];unp[p]=last;upos[last]=p;placed[np]=i;pos[i]=np++}
-  function unplace(i){const j=asg[i];asg[i]=-1;free[j]+=sl[i];base-=eh[i];rsum-=eh[i]*rb[j];if(--kc[mk[i]]===0)B-=kb[mk[i]];
+  function unplace(i){const j=asg[i];asg[i]=-1;free[j]+=sl[i];if(free[j]===cap[j])usedRackCount--;base-=eh[i];rsum-=eh[i]*rb[j];if(--kc[mk[i]]===0)B-=kb[mk[i]];
     const p=pos[i],last=placed[--np];placed[p]=last;pos[last]=p;unp[nu]=i;upos[i]=nu++}
   const rankPower=()=>base*(1+B)+rsum;
   const power=()=>rankPower()+base*extra;
@@ -4325,7 +4327,8 @@ function solve(inp,notify){
 
   // 1) Tham lam: ưu tiên rack bonus thấp khi tối ưu power gốc, cao khi tối đa tổng đào. Nếu lắp vào rack mạnh bị vượt trần thì thử rack yếu hơn;
   // máy không vừa trần thì để ngoài. Không bắt buộc dùng hết rack.
-  function greedy(order,use){clearAll();const racks=use||rackOrder;for(const i of order){for(const j of racks){if(free[j]<sl[i])continue;place(i,j);if(feasible(power()))break;unplace(i)}}consider()}
+  function greedy(order,use){clearAll();const racks=use||rackOrder;for(const i of order){for(const j of racks){if(!canPlace(i,j))continue;place(i,j);if(feasible(power()))break;unplace(i)}}consider()}
+  const racksBySize=rackOrder.slice().sort((a,b)=>cap[b]-cap[a]);
   const idx=[...Array(n).keys()];
   const gOrders=[
     idx.slice().sort((a,b)=>eh[b]-eh[a]),
@@ -4333,9 +4336,12 @@ function solve(inp,notify){
     idx.slice().sort((a,b)=>rawFirst?eh[b]-eh[a]||kb[mk[a]]-kb[mk[b]]:(eh[b]+kb[mk[b]]*1e3)-(eh[a]+kb[mk[a]]*1e3))
   ];
   if(Array.isArray(inp.initial)&&inp.initial.length===n&&evaluateLayout(M,R,inp.initial,inp).ok){load(inp.initial);consider()}
-  for(const o of gOrders)greedy(o);
+  for(const o of gOrders){
+    greedy(o);
+    if(rackLimit<r)greedy(o,racksBySize);
+  }
   if(r>1){
-    const ks=new Set();
+    const ks=new Set(rackLimit<r?[rackLimit]:[]);
     for(let k=1;k<r;k++){
       if(k<=8||k===r-1||rb[rackOrder[k]]!==rb[rackOrder[k-1]]||(k&(k-1))===0)ks.add(k);
     }
@@ -4345,7 +4351,7 @@ function solve(inp,notify){
   // Complete branch-and-bound; no time, node, iteration or miner-count limit.
   // Only automatic sidebar previews use quick greedy results.
   let nodes=0,exactDone=!n||!r;
-  function result(exact){const v=evaluateLayout(M,R,bestA,inp);return {found:bestP>-Infinity,exact,objective:rawFirst?'raw':'power',base:v.base,bonusPercent:v.base>0?(v.rankPower/v.base-1)*100:0,assign:Array.from(bestA),power:v.power,rankPower:v.rankPower,hamster:inp.hamster||{},iterations:0,nodes,elapsed:Math.round(nowMs()-T_START),ceiling:C};}
+  function result(exact){const v=evaluateLayout(M,R,bestA,inp);return {found:bestP>-Infinity,exact,objective:rawFirst?'raw':'power',base:v.base,bonusPercent:v.base>0?(v.rankPower/v.base-1)*100:0,assign:Array.from(bestA),power:v.power,rankPower:v.rankPower,hamster:inp.hamster||{},iterations:0,nodes,elapsed:Math.round(nowMs()-T_START),ceiling:C,roomCount:inp.roomCount,maxRacks:inp.maxRacks};}
   if(!inp.quick&&n>0&&r>0){
     const ord=idx.slice().sort((a,b)=>eh[b]-eh[a]||mk[a]-mk[b]||sl[a]-sl[b]);
     const sufEh=new Float64Array(n+1),sufKB=new Float64Array(n+1),sufDensity=new Float64Array(n+1),seenK=new Set();
@@ -4362,7 +4368,11 @@ function solve(inp,notify){
         nodes++;if(notify&&(nodes&32767)===0)notify(result(false));
         if(!feasible(power())){pop();continue}consider();
         if(t===n){pop();continue}
-        let cells=0;for(const c of free)cells+=c;
+        let cells=0,newRacks=rackLimit-usedRackCount;
+        for(const j of racksBySize){
+          if(free[j]<cap[j])cells+=free[j];
+          else if(newRacks>0){cells+=free[j];newRacks--}
+        }
         const remaining=Math.min(sufEh[t],cells*sufDensity[t]);
         const rawUB=Math.min(base+remaining,Number.isFinite(C)?(C-rsum)/(1+B):Infinity);
         const ub=(base+remaining)*(1+B+sufKB[t]+extra)+rsum+remaining*maxRb;
@@ -4371,7 +4381,7 @@ function solve(inp,notify){
         f.entered=true;f.next=same[t]&&skipped[t-1]?r:0;f.tried=[];f.skipVisited=false;
       }
       const i=ord[t];let descended=false;
-      while(f.next<r){const j=rackOrder[f.next++];if(free[j]<sl[i])continue;if(f.tried.some(q=>rb[q]===rb[j]&&free[q]===free[j]))continue;f.tried.push(j);place(i,j);skipped[t]=0;stack.push({t:t+1,entered:false,placed:i});descended=true;break}
+      while(f.next<r){const j=rackOrder[f.next++];if(!canPlace(i,j))continue;if(f.tried.some(q=>rb[q]===rb[j]&&free[q]===free[j]&&(free[q]===cap[q])===(free[j]===cap[j])))continue;f.tried.push(j);place(i,j);skipped[t]=0;stack.push({t:t+1,entered:false,placed:i});descended=true;break}
       if(descended)continue;
       if(!f.skipVisited){f.skipVisited=true;skipped[t]=1;stack.push({t:t+1,entered:false,placed:-1});continue}
       skipped[t]=0;pop();
@@ -4490,6 +4500,20 @@ const RANKS=[
   ['Emerald I',24000,150000],['Emerald II',150000,1e6],['Emerald III',1e6,100e6],
   ['Legend',100e6,Infinity]
 ];
+const ROOM_CAPACITIES=[12,18,18,18];
+const roomRackLimit=count=>ROOM_CAPACITIES.slice(0,count).reduce((sum,limit)=>sum+limit,0);
+function initRooms(){
+  const select=$('roomCount');
+  ROOM_CAPACITIES.forEach((_,i)=>select.add(new Option(String(i+1),String(i+1))));
+  const updateCapacity=()=>{$('roomCapacity').textContent='Tối đa '+roomRackLimit(Number(select.value))+' rack'};
+  updateCapacity();
+  select.addEventListener('change',()=>{
+    updateCapacity();
+    output('');
+    $('status').textContent='';
+    refreshSoon();
+  });
+}
 const FACTOR={'GH/s':1e-9,'TH/s':1e-6,'PH/s':.001,'EH/s':1,'ZH/s':1e3,'YH/s':1e6};
 const $=id=>document.getElementById(id);const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—';
 function unitRank(value){
@@ -4600,6 +4624,7 @@ function hamsterUltimateDescription(u){
 }
 let hamsterCatalog=JSON.parse($('hamster-catalog-fallback').textContent);
 let hamsterRows=[],hamsterNextId=1;
+const HAMSTER_OWNERSHIP_KEY='rc_hamster_ownership_v1';
 const hamsterViews=new Map();
 function hamsterRecord(type){return hamsterCatalog.hamsters.find(p=>p.id===type)}
 function safeNumber(v,fallback=0){return Number.isFinite(Number(v))?Number(v):fallback}
@@ -4618,17 +4643,18 @@ function selectedHamsterEffects(h,catalog=hamsterCatalog){
 }
 function hamsterEffect(h,catalog=hamsterCatalog){
  const p=catalog.hamsters.find(p=>p.id===h.type);if(!p||!h.active)return {flat:0,bonus:0};
+ const stats=hamsterStats(h,p);
  let flat=0,bonus=0;
  for(const e of selectedHamsterEffects(h,catalog)){
   if(e.type==='remote_power')flat+=Math.max(0,safeNumber(e.value));
-  if(e.type==='remote_bonus')bonus+=Math.max(0,safeNumber(e.value))*bound(h.stats,0,1e6);
+  if(e.type==='remote_bonus')bonus+=Math.max(0,safeNumber(e.value))*stats;
  }
  if(h.ultimate&&p.ultimate){const u=p.ultimate;
   if(u.type==='remote_power'){
    if(u.tiers){const tier=u.tiers.find(t=>t.tier===Number(h.tier));if(tier)flat+=Math.max(0,safeNumber(tier.miners_raw_power_multiplier))}
    else flat+=Math.max(0,safeNumber(u.miners_raw_power_multiplier));
   }
-  if(u.type==='remote_bonus')bonus+=Math.max(0,safeNumber(u.percent_per_stat_point))*bound(h.stats,0,1e6);
+  if(u.type==='remote_bonus')bonus+=Math.max(0,safeNumber(u.percent_per_stat_point))*stats;
  }
  return {flat,bonus};
 }
@@ -4638,8 +4664,10 @@ function activeHamsterSets(rows=hamsterRows,catalog=hamsterCatalog){
 }
 function hamsterConfig(){
  const total={flat:0,bonus:0,catalogVersion:hamsterCatalog.catalog_version,selection:[]};
- for(const h of hamsterRows){const e=hamsterEffect(h);total.flat+=e.flat;total.bonus+=e.bonus;
-  total.selection.push({name:hamsterRecord(h.type)?.name||h.type,level:h.level,active:h.active,ultimate:h.ultimate,tier:hamsterRecord(h.type)?.ultimate?.tiers?h.tier:null,stats:h.stats,choices:{...h.choices},flat:e.flat,bonus:e.bonus});
+ for(const h of hamsterRows){
+  const record=hamsterRecord(h.type);if(!record)continue;
+  const e=hamsterEffect(h);total.flat+=e.flat;total.bonus+=e.bonus;
+  total.selection.push({name:record.name,level:h.level,active:h.active,ultimate:h.ultimate,tier:record.ultimate?.tiers?h.tier:null,stats:hamsterStats(h,record),choices:{...h.choices},flat:e.flat,bonus:e.bonus});
  }return total;
 }
 function effectText(e){
@@ -4662,6 +4690,7 @@ function ultimateTierText(t,u){
 }
 function renderHamsterSets(){
  const wrap=$('hamster-sets');wrap.replaceChildren();
+ $('hamster-set-summary').textContent=hamsterCatalog.sets.length+' bộ set — tự nhận diện theo các loại sở hữu';
  for(const {set:s,count,levels,active} of activeHamsterSets()){
   const card=document.createElement('div');card.className='hamster-set'+(active?' is-active':'');
   const title=document.createElement('strong');title.textContent=s.name+' · '+count+'/'+s.members.length+(active?' — Đã kích hoạt':'');card.append(title);
@@ -4686,14 +4715,34 @@ function updateHamsterView(h){
   view.ultimateNote.hidden=!u;view.ultimateNote.textContent=u?hamsterUltimateDescription(u)+(t?' · '+ultimateTierText(t,u):u.charge_points!==null?' · '+u.charge_points+' điểm sạc':'')+(h.ultimate?' · Kỹ năng tối thượng đang bật.':' · Kỹ năng tối thượng đang tắt.'):'';
  }
 }
-function hamsterChanged(){
+function renderHamsterSummary(){
  const h=hamsterConfig();
- $('hamster-summary').textContent=hamsterRows.length?`Sở hữu ${hamsterRows.length} hamster · ${hamsterRows.filter(h=>h.active).length} có hiệu lực · Sức mạnh từ xa: M × ${h.flat} · Thưởng từ xa: +${fmt(h.bonus)}% · Tổng cộng thêm: M × ${fmt(h.flat+h.bonus/100,3)}.`:'Chưa chọn hamster — tính như phiên bản không hamster.';
- for(const row of hamsterRows)updateHamsterView(row);renderHamsterSets();populateHamsterLookup();
- $('result').replaceChildren();$('status').textContent='Cấu hình đã thay đổi. Bấm tìm phương án để tính lại.';
+ $('hamster-summary').textContent=h.selection.length?`Sở hữu ${h.selection.length} hamster · ${h.selection.filter(row=>row.active).length} có hiệu lực · Sức mạnh từ xa: M × ${h.flat} · Thưởng từ xa: +${fmt(h.bonus)}% · Tổng cộng thêm: M × ${fmt(h.flat+h.bonus/100,3)}.`:'Chưa có hamster sở hữu.';
+}
+function hamsterChanged(){
+ if($('optimize').disabled)cancelSolvers();
+ renderHamsterSummary();
+ for(const row of hamsterRows)updateHamsterView(row);
+ renderHamsterSets();populateHamsterLookup();
+ output('');$('status').textContent='Cấu hình đã thay đổi. Bấm tìm phương án để tính lại.';
  window.__maxPower=null;refreshSoon();
 }
-function newHamster(type){const p=hamsterRecord(type);return {id:hamsterNextId++,type,active:true,ultimate:false,tier:p.ultimate?.tiers?.[0]?.tier||1,level:1,stats:p.base_stats?.sum||0,choices:Object.fromEntries((p.builder?.slots||[]).map(s=>[s.slot,s.options[0].id]))}}
+function hamsterStats(row,record){
+ return bound(row.stats??record.base_stats?.sum??hamsterBaseTotal(record.base_stats),0,1e6);
+}
+function newHamster(type){
+ const p=hamsterRecord(type);
+ return {id:hamsterNextId++,type,active:false,ultimate:false,tier:p?.ultimate?.tiers?.[0]?.tier||1,level:1,stats:null,choices:Object.fromEntries((p?.builder?.slots||[]).map(s=>[s.slot,s.options[0].id]))};
+}
+function loadHamsterOwnership(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(HAMSTER_OWNERSHIP_KEY)||'[]');
+  return Array.isArray(saved)?saved.filter(type=>typeof type==='string'&&type).map(newHamster):[];
+ }catch{return []}
+}
+function saveHamsterOwnership(){
+ try{localStorage.setItem(HAMSTER_OWNERSHIP_KEY,JSON.stringify(hamsterRows.map(row=>row.type)))}catch{}
+}
 function renderHamsters(){
  const wrap=$('hamster-rows');wrap.replaceChildren();hamsterViews.clear();
  for(const h of hamsterRows){const p=hamsterRecord(h.type);if(!p)continue;
@@ -4702,10 +4751,10 @@ function renderHamsters(){
   function checkbox(text,checked,change){const label=document.createElement('label'),e=document.createElement('input');e.type='checkbox';e.checked=checked;e.setAttribute('aria-label',p.name+' '+text);e.onchange=()=>{change(e.checked);hamsterChanged()};label.append(e,document.createTextNode(' '+text));head.append(label)}
   checkbox('Có hiệu lực',h.active,value=>h.active=value);
   if(p.ultimate)checkbox('Bật kỹ năng tối thượng',h.ultimate,value=>h.ultimate=value);
-  const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Xóa';del.setAttribute('aria-label','Xóa '+p.name);del.onclick=()=>{hamsterRows=hamsterRows.filter(x=>x.id!==h.id);renderHamsters();hamsterChanged()};head.append(del);row.append(head);
+  const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Xóa';del.setAttribute('aria-label','Xóa '+p.name);del.onclick=()=>{hamsterRows=hamsterRows.filter(x=>x.id!==h.id);saveHamsterOwnership();renderHamsters();hamsterChanged()};head.append(del);row.append(head);
   const fields=document.createElement('div');fields.className='hamster-fields';row.append(fields);
   function fieldBox(label){const box=document.createElement('div'),lab=document.createElement('label');lab.textContent=label;box.append(lab);fields.append(box);return box}
-  function number(label,key,min,max,step=1){const box=fieldBox(label),e=document.createElement('input');e.type='number';e.min=min;e.max=max;e.step=step;e.value=h[key];e.setAttribute('aria-label',p.name+' '+label);e.oninput=()=>{h[key]=bound(e.value,min,max);if(step===1)h[key]=Math.round(h[key]);hamsterChanged()};e.onchange=()=>{e.value=h[key]};box.append(e);return box}
+  function number(label,key,min,max,step=1){const box=fieldBox(label),e=document.createElement('input');e.type='number';e.min=min;e.max=max;e.step=step;e.value=key==='stats'?hamsterStats(h,p):h[key];e.setAttribute('aria-label',p.name+' '+label);e.oninput=()=>{h[key]=bound(e.value,min,max);if(step===1)h[key]=Math.round(h[key]);hamsterChanged()};e.onchange=()=>{e.value=key==='stats'?hamsterStats(h,p):h[key]};box.append(e);return box}
   // Only level-scaled Builder abilities need a level for power calculation.
   if(p.builder?.slots.some(s=>s.options.some(o=>o.effects.some(e=>e.level_values))))number('Cấp hiện tại','level',1,50);
   const statsBox=number('Tổng chỉ số hiện tại (H + S + L)','stats',0,1e6,'any');
@@ -4716,17 +4765,11 @@ function renderHamsters(){
   if(p.ultimate?.tiers){const box=fieldBox('Bậc kỹ năng tối thượng'),select=document.createElement('select');select.setAttribute('aria-label',p.name+' Bậc kỹ năng tối thượng');for(const t of p.ultimate.tiers){const op=document.createElement('option');op.value=t.tier;op.textContent=ultimateTierText(t,p.ultimate);select.append(op)}select.value=h.tier;select.onchange=()=>{h.tier=Number(select.value);hamsterChanged()};box.append(select)}
   const effect=document.createElement('p');effect.className='hamster-power';effect.setAttribute('aria-live','polite');row.append(effect);
   const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Chỉ số và kỹ năng';details.append(summary);
-  const base=document.createElement('p');base.className='help';const b=p.base_stats;base.textContent=b?`Chỉ số gốc trong ảnh: Máu ${b.health} · Sức mạnh ${b.strength} · May mắn ${b.luck}.`:'Chưa có chỉ số.';details.append(base);
+  const base=document.createElement('p');base.className='help';const b=p.base_stats;base.textContent=b?`Chỉ số gốc từ danh mục: Máu ${b.health??"—"} · Sức mạnh ${b.strength??"—"} · May mắn ${b.luck??"—"}.`:'Chưa có chỉ số.';details.append(base);
   const skills=document.createElement('p');skills.className='help';details.append(skills);
   const ultimateNote=document.createElement('p');ultimateNote.className='help';details.append(ultimateNote);row.append(details);wrap.append(row);
   hamsterViews.set(h.id,{effect,skills,statsBox,selects,ultimateNote});updateHamsterView(h);
  }
-}
-function populateHamsterPicker(){
- const pick=$('hamster-pick'),previous=pick.value,query=norm($('hamster-search').value);pick.replaceChildren();
- for(const p of hamsterCatalog.hamsters.filter(p=>norm(p.name).includes(query)).sort((a,b)=>a.generation-b.generation||a.name.localeCompare(b.name))){const option=document.createElement('option');option.value=p.id;option.textContent='Gen '+p.generation+' · '+p.name;pick.append(option)}
- if([...pick.options].some(o=>o.value===previous))pick.value=previous;
- $('hamster-add').disabled=!pick.options.length;
 }
 function validateHamsterCatalog(c){
  if(!c||!Array.isArray(c.hamsters)||!Array.isArray(c.sets)||!c.hamsters.length||c.hamsters.length>1000)throw Error('Danh mục không hợp lệ');
@@ -4894,7 +4937,8 @@ function hamsterCatalogCard(p, owned) {
   ${p.ultimate ? `<p class="hc-ultimate-label">Ultimate · ${esc(HAMSTER_LABELS[p.ultimate.type] || p.ultimate.type)}</p>` : ''}
   <div class="hc-card-actions">
    <button type="button" class="secondary" data-lookup-hamster="${esc(p.id)}" aria-label="Chi tiết ${esc(p.name)}">Chi tiết</button>
-   ${owned ? `<span class="hc-ownership">Sở hữu ×${owned}</span>` : `<button type="button" data-hc-add="${esc(p.id)}" aria-label="Thêm ${esc(p.name)} vào Tối ưu phòng">+ Sở hữu</button>`}
+   <button type="button" data-hc-add="${esc(p.id)}" aria-label="Thêm một ${esc(p.name)}">+ Sở hữu</button>
+   ${owned ? `<button type="button" class="secondary" data-hc-remove="${esc(p.id)}" aria-label="Bỏ một ${esc(p.name)}">−</button><span class="hc-ownership">Sở hữu ×${owned}</span>` : ''}
   </div>
  </article>`;
 }
@@ -4995,17 +5039,23 @@ function initHamsterLookup() {
    if (!dialog.open) dialog.showModal();
    else dialog.querySelector('button').focus();
   }
-  const add = e.target.closest('[data-hc-add]');
-  if (add && hamsterRecord(add.dataset.hcAdd)) {
-   const row = newHamster(add.dataset.hcAdd);
-   row.active = false;
-   hamsterRows.push(row);
-   renderHamsters();
-   hamsterChanged();
-   const details = [...$('hl-results').querySelectorAll('[data-lookup-hamster]')].find(b => b.dataset.lookupHamster === row.type);
-   details?.focus({preventScroll:true});
-   toast('Đã thêm '+hamsterRecord(row.type).name+' vào Hamster và set sở hữu.');
+  const ownership = e.target.closest('[data-hc-add],[data-hc-remove]');
+  if (!ownership) return;
+  const type = ownership.dataset.hcAdd || ownership.dataset.hcRemove;
+  const record = hamsterRecord(type);
+  if (!record) return;
+  if (ownership.dataset.hcAdd) hamsterRows.push(newHamster(type));
+  else {
+   const owned = hamsterRows.filter(row=>row.type===type);
+   const removed = owned.slice().reverse().find(row=>!row.active) || owned[owned.length-1];
+   if (!removed) return;
+   hamsterRows = hamsterRows.filter(row=>row !== removed);
   }
+  saveHamsterOwnership();
+  renderHamsters();
+  hamsterChanged();
+  const buttons = [...$('hl-results').querySelectorAll('[data-hc-add]')];
+  (buttons.find(button=>button.dataset.hcAdd===type) || $('hc-owned')).focus({preventScroll:true});
  });
  populateHamsterLookup();
 }
@@ -5197,7 +5247,7 @@ function initExpeditions() {
  if (location.protocol === 'http:' || location.protocol === 'https:') {
   refreshPublishedHamsters();
   const reloadIfVisible = () => {
-   if (!document.hidden && (!$('guild-hamsters').hidden || !$('guild-expeditions').hidden)) refreshPublishedHamsters();
+   if (!document.hidden && ['guild-hamsters','guild-expeditions','guild-toi-uu-phong'].some(id => !$(id).hidden)) refreshPublishedHamsters();
   };
   document.addEventListener('guildpagechange', reloadIfVisible);
   document.addEventListener('visibilitychange', reloadIfVisible);
@@ -5218,15 +5268,15 @@ function refreshPublishedHamsters() {
   $('hamster-data-status').textContent = catalog.hamsters.length+' hamster · '+catalog.sets.length+' set · '+catalog.catalog_version;
   if (JSON.stringify(catalog) === JSON.stringify(hamsterCatalog)) return;
   hamsterCatalog = catalog;
-  hamsterRows = hamsterRows.filter(row => hamsterRecord(row.type));
   for (const row of hamsterRows) {
    const record = hamsterRecord(row.type);
-   for (const slot of record.builder?.slots || []) {
+   for (const slot of record?.builder?.slots || []) {
     if (!slot.options.some(option => option.id === row.choices[slot.slot])) row.choices[slot.slot] = slot.options[0].id;
    }
   }
-  populateHamsterPicker();updateHamsterCatalogFilters();updateExpeditionHamsters();renderHamsters();renderHamsterSets();
-  if (hamsterRows.length) hamsterChanged(); else populateHamsterLookup();
+  updateHamsterCatalogFilters();updateExpeditionHamsters();renderHamsters();
+  if (hamsterRows.length) hamsterChanged();
+  else {renderHamsterSets();populateHamsterLookup()}
   if ($('hc-detail').open) {
    if (hamsterRecord(hamsterDetailId)) renderHamsterCatalogDetail(); else $('hc-detail').close();
   }
@@ -5234,26 +5284,24 @@ function refreshPublishedHamsters() {
 }
 
 function initHamsters(){
- validateHamsterCatalog(hamsterCatalog);populateHamsterPicker();renderHamsterSets();initHamsterLookup();
- $('hamster-search').oninput=populateHamsterPicker;
- $('hamster-add').onclick=()=>{const type=$('hamster-pick').value;if(!hamsterRecord(type))return;hamsterRows.push(newHamster(type));renderHamsters();hamsterChanged()};
+ validateHamsterCatalog(hamsterCatalog);
+ hamsterRows=loadHamsterOwnership();
+ renderHamsters();renderHamsterSummary();renderHamsterSets();initHamsterLookup();
  $('hamster-clear').onclick=()=>{for(const h of hamsterRows){h.active=false;h.ultimate=false}renderHamsters();hamsterChanged()};
- $('hamster-summary').textContent='Chưa chọn hamster — tính như phiên bản không hamster.';
  $('hamster-data-status').textContent=hamsterCatalog.hamsters.length+' hamster · '+hamsterCatalog.sets.length+' set · '+hamsterCatalog.catalog_version;
-
 }
 
 let refreshRevision=0;
 let refreshTimer=null;function refreshSoon(){refreshRevision++;clearTimeout(refreshTimer);refreshTimer=setTimeout(refresh,250)}
-async function refresh(){const revision=refreshRevision;const ms=expandMiners(),rs=expandRacks();const base=ms.reduce((a,m)=>a+m.eh,0);const keys=new Map();for(const m of ms)if(m.key&&!keys.has(m.key))keys.set(m.key,m.bonus);let mb=0;for(const v of keys.values())mb+=v;
+async function refresh(){const revision=refreshRevision;const ms=expandMiners(),rs=expandRacks(),roomCount=Number($('roomCount').value);const base=ms.reduce((a,m)=>a+m.eh,0);const keys=new Map();for(const m of ms)if(m.key&&!keys.has(m.key))keys.set(m.key,m.bonus);let mb=0;for(const v of keys.values())mb+=v;
   $('basePower').textContent=showP(base);$('allBonus').textContent='+'+fmt(mb)+'% ('+keys.size+' loại)';
-  const need=ms.reduce((a,m)=>a+m.slots,0),have=rs.reduce((a,r)=>a+r.slots,0);$('cells').textContent=need+' / '+have;$('cells').style.color=need>have?'#ffd39a':'';
+  const need=ms.reduce((a,m)=>a+m.slots,0),have=rs.map(r=>r.slots).sort((a,b)=>b-a).slice(0,roomRackLimit(roomCount)).reduce((sum,slots)=>sum+slots,0);$('cells').textContent=need+' / '+have;$('cells').style.color=need>have?'#ffd39a':'';
   $('maxRank').textContent='';$('hamsterPowerRank').textContent='';$('hamsterPowerRank').hidden=true;
   markRanks();save();
-  if(!ms.length||!rs.length){$('maxPower').textContent='—';return}
-  let res;try{res=await runSolve({miners:ms,racks:rs,ceiling:Infinity,objective:'power',quick:true})}catch(e){if(e.name!=='AbortError')$('maxPower').textContent='—';return}
+  if(!ms.length||!rs.length){window.__maxPower=null;markRanks();$('maxPower').textContent='—';return}
+  let res;try{res=await runSolve({miners:ms,racks:rs,ceiling:Infinity,objective:'power',quick:true,roomCount})}catch(e){if(revision===refreshRevision&&e.name!=='AbortError')$('maxPower').textContent='—';return}
   if(revision!==refreshRevision)return;window.__maxPower=res.rankPower;$('maxPower').textContent=showP(res.power);$('maxRank').textContent='→ '+RANKS[rankOf(res.rankPower)][0];
-  const hamsterRank=suggestedHamsterRank(base,res.rankPower);
+  const hamsterRank=suggestedHamsterRank(res.base,res.rankPower);
   $('hamsterPowerRank').textContent=hamsterRank>=0?'Tối ưu chuột x power: '+RANKS[hamsterRank][0]:'';$('hamsterPowerRank').hidden=hamsterRank<0;markRanks()}
 function markRanks(){const mi=window.__maxPower!=null?rankOf(window.__maxPower):-1;$('ranks').querySelectorAll('tr').forEach((tr,i)=>{tr.classList.toggle('active',i===mi);tr.classList.toggle('target',i===Number($('targetRank').value))})}
 function initRanks(){RANKS.forEach((r,i)=>{const op=document.createElement('option');op.value=i;op.textContent=r[0];$('targetRank').append(op);const tr=document.createElement('tr');for(const t of [r[0],unitRank(r[1]),unitRank(r[2])]){const td=document.createElement('td');td.textContent=t;tr.append(td)}$('ranks').append(tr)});$('targetRank').onchange=()=>{markRanks();save()}}
@@ -5262,7 +5310,8 @@ function initRanks(){RANKS.forEach((r,i)=>{const op=document.createElement('opti
 let jobId=0;const pending=new Map();
 function cancelSolvers(){for(const job of pending.values()){job.worker.terminate();job.reject(Object.assign(Error('Đã dừng tìm.'),{name:'AbortError'}))}pending.clear()}
 function runSolve(inp,onProgress){
- inp={...inp,objective:inp.objective||'raw',hamster:inp.hamster||hamsterConfig()};
+ const roomCount=inp.roomCount??Number($('roomCount').value);
+ inp={...inp,roomCount,maxRacks:roomRackLimit(roomCount),objective:inp.objective||'raw',hamster:inp.hamster||hamsterConfig()};
  return new Promise((resolve,reject)=>{
   let w,url,settled=false;const id=++jobId;
   const finish=(res,error)=>{if(settled)return;settled=true;pending.delete(id);if(w){w.onmessage=null;w.onerror=null;w.terminate()}if(url)URL.revokeObjectURL(url);error?reject(error):resolve(res)};
@@ -5383,13 +5432,16 @@ function downloadPlanTxt(event){
  const button=event.target.closest('[data-download-plan-txt]');if(!button||button.disabled)return;
  const scope=button.closest('.result')||$('result');const layout=scope.querySelector('.plan-layout');if(!layout)return;
  const clean=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
- const blocks=Array.from(layout.querySelectorAll('.plan-rack'),rack=>{
-  const name=clean(rack.querySelector('.plan-rack-name')),capacity=clean(rack.querySelector('.plan-rack-capacity'));
-  const bonus=Number(rack.dataset.rackBonus)||0;
-  const heading=name+' ('+capacity+(bonus?' | Bonus +'+bonus+'%':'')+')';
-  const miners=Array.from(rack.querySelectorAll('.plan-miner'),m=>'  - '+clean(m));
-  return [heading,...miners].join('\r\n');
- });if(!blocks.length)return;
+ const blocks=Array.from(layout.querySelectorAll('.plan-room'),room=>{
+  const racks=Array.from(room.querySelectorAll('.plan-rack'),rack=>{
+   const name=clean(rack.querySelector('.plan-rack-name')),capacity=clean(rack.querySelector('.plan-rack-capacity'));
+   const bonus=Number(rack.dataset.rackBonus)||0;
+   const heading=name+' ('+capacity+(bonus?' | Bonus +'+bonus+'%':'')+')';
+   const miners=Array.from(rack.querySelectorAll('.plan-miner'),m=>'  - '+clean(m));
+   return [heading,...miners].join('\r\n');
+  });
+  return [clean(room.querySelector('h4')),racks.join('\r\n\r\n')||'Chưa lắp rack.'].join('\r\n');
+ });
  const data=layout.closest('.result').dataset;
  const summary=['Power gốc: '+data.planBase,'Bonus Miner: +'+data.planMinerBonus+'%','Bonus Rack: +'+data.planRackBonus,'Bonus chuột: +'+data.planHamsterBonus,'Tổng đào: '+data.planTotal].join('\r\n');
  const blob=new Blob(['\uFEFF'+summary+'\r\n\r\nBố trí đề xuất\r\n\r\n'+blocks.join('\r\n\r\n')+'\r\n'],{type:'text/plain;charset=utf-8'});
@@ -5400,42 +5452,48 @@ function output(html){planAccess.setHtml(html)}
 function showPlan(res,label,ms,rs,ceilRank){
   if(!res||res.error)return `<div class="result warn">Lỗi tối ưu: ${esc(res&&res.error||'không rõ')}</div>`;
   if(!res.found)return `<div class="result warn"><b>${esc(label)}:</b> Không có bố trí nào dưới giới hạn (kiểm tra khoảng đệm).</div>`;
-  const v=evaluateLayout(ms,rs,res.assign,{hamster:res.hamster});
+  const v=evaluateLayout(ms,rs,res.assign,res);
   const hamsterSnapshot=(res.hamster?.selection||[]).filter(h=>h.active).map(h=>esc(h.name)+(h.ultimate?' (Ultimate'+(h.tier?' Tier '+h.tier:'')+')':''));
   const ceil=ceilRank!=null?RANKS[ceilRank][2]:Infinity,floor=ceilRank!=null?RANKS[ceilRank][1]:0;
   const pct=Number.isFinite(ceil)?Math.min(100,100*v.rankPower/ceil):100;
-  const groups=rs.map((r,j)=>{const list=new Map();let used=0,raw=0;res.assign.forEach((a,i)=>{if(a!==j)return;const m=ms[i];used+=m.slots;raw+=m.eh;const k=m.name+'|'+m.power+' '+m.unit+'|'+m.slots;list.set(k,(list.get(k)||0)+1)});return {r,list,used,raw}}).filter(g=>g.list.size);
+  const groups=rs.map((r,j)=>{const list=new Map();let used=0;res.assign.forEach((a,i)=>{if(a!==j)return;const m=ms[i];used+=m.slots;const k=m.name+'|'+m.power+' '+m.unit+'|'+m.slots;list.set(k,(list.get(k)||0)+1)});return {r,list,used}}).filter(g=>g.list.size);
   const ex=new Map();res.assign.forEach((a,i)=>{if(a>=0)return;const m=ms[i];const k=(m.name||'Miner')+' ('+m.power+' '+m.unit+')';ex.set(k,(ex.get(k)||0)+1)});
   const unusedR=rs.length-groups.length;
   const item=k=>{const [n,p,s]=k.split('|');return `${esc(n||'Miner')} (${esc(p)}, ${s} Cells)`};
+  let offset=0;
+  const roomLayout=ROOM_CAPACITIES.slice(0,res.roomCount).map((capacity,i)=>{
+    const roomRacks=groups.slice(offset,offset+capacity);
+    offset+=capacity;
+    return `<section class="plan-room"><h4>Room ${i+1} · ${roomRacks.length}/${capacity} rack</h4>${roomRacks.map(g=>`<div class="plan-rack" data-rack-bonus="${g.r.bonus}"><div class="plan-rack-heading"><b class="plan-rack-name">${esc(g.r.name+' #'+g.r.instance)}</b> <span class="muted">(<span class="plan-rack-capacity">${g.used}/${g.r.slots} Cells</span>${g.r.bonus?' | Bonus +'+fmt(g.r.bonus)+'%':''})</span></div><ul class="plan-miners">${[...g.list].map(([k,c])=>'<li class="plan-miner">'+(c>1?c+'× ':'')+item(k)+'</li>').join('')}</ul></div>`).join('')||'<p class="muted">Chưa lắp rack.</p>'}</section>`;
+  }).join('');
   const below=v.rankPower<floor?`<p class="warn">Power thường thấp hơn ngưỡng dưới của ${esc(RANKS[ceilRank][0])} (${unitRank(floor)}): Mức power thường tương ứng ${esc(RANKS[rankOf(v.rankPower)][0])}.</p>`:'';
   return `<div class="result" data-plan-base="${esc(showP(v.base))}" data-plan-miner-bonus="${fmt(v.mb)}" data-plan-rack-bonus="${esc(showP(v.rackPower))}" data-plan-hamster-bonus="${esc(showP(v.hamsterPower))}" data-plan-total="${esc(showP(v.power))}"><h3>${esc(label)} · ${res.objective==='raw'?'Power gốc '+showP(v.base):showP(v.power)}${Number.isFinite(ceil)?' · '+fmt(pct,3)+'% đỉnh Rank':''}</h3>${Number.isFinite(ceil)?`<div class="progress"><div style="width:${pct}%"></div></div>`:''}
   <p>Hamster cộng: <b>+${showP(v.hamsterPower)}</b> · Tổng đào: <b>${showP(v.power)}</b></p><p class="help">Remote Power: +${showP(v.remotePower)} · Remote Bonus: +${showP(v.remoteBonusPower)}. Khi hamster hết hiệu lực, còn ${showP(v.rankPower)}.</p><p>Power gốc <b>${showP(v.base)}</b> · Bonus Miner <b>+${fmt(v.mb)}%</b> · Power từ Bonus Rack <b>${showP(v.rackPower)}</b></p>
   ${Number.isFinite(res.ceiling)?`<p>Giới hạn power thường: <b>${unitRank(res.ceiling)}</b> · Còn trống: <b>${showP(Math.max(0,res.ceiling-v.rankPower))}</b></p>`:''}${below}
   ${hamsterSnapshot.length?'<p class="help">Hamster có hiệu lực: '+hamsterSnapshot.join(' · ')+'</p>':''}
-  ${planAccess.protect(`<h3>Bố trí đề xuất</h3><button type="button" class="secondary" data-download-plan-txt${groups.length?'':' disabled'}>Tải bố trí</button><div class="plan-layout">${groups.map(g=>`<div class="plan-rack" data-rack-bonus="${g.r.bonus}"><div class="plan-rack-heading"><b class="plan-rack-name">${esc(g.r.name+' #'+g.r.instance)}</b> <span class="muted">(<span class="plan-rack-capacity">${g.used}/${g.r.slots} Cells</span>${g.r.bonus?' | Bonus +'+fmt(g.r.bonus)+'%':''})</span></div><ul class="plan-miners">${[...g.list].map(([k,c])=>'<li class="plan-miner">'+(c>1?c+'× ':'')+item(k)+'</li>').join('')}</ul></div>`).join('')||'<p>Chưa lắp máy nào.</p>'}</div>
+  ${planAccess.protect(`<h3>Bố trí đề xuất</h3><button type="button" class="secondary" data-download-plan-txt${groups.length?'':' disabled'}>Tải bố trí</button><div class="plan-layout">${roomLayout}</div>
   <p><b>Không sử dụng (${res.assign.filter(a=>a<0).length} máy / ${unusedR} Rack):</b> ${[...ex].map(([k,c])=>(c>1?c+'× ':'')+esc(k)).join(', ')||'Không có máy dư'}${unusedR?` · ${unusedR} Rack để trống`:''}</p>`)}
-<p>Bonus hiệu dụng Miner + Rack: <b>+${fmt(v.base>0?(v.rankPower/v.base-1)*100:0)}%</b></p><small>${res.objective==='raw'?'Ưu tiên power gốc → bonus thấp · ':'Ưu tiên tổng power đào · '}${v.ok?'✓ Đã kiểm tra lại sức chứa Rack và công thức':'⚠ Lỗi kiểm tra sức chứa'} · ${res.exact?'Đã xác nhận tối ưu bằng nhánh-cận':'Phương án hiện tại — chưa xác nhận tối ưu'} · ${(res.nodes||0).toLocaleString()} nhánh đã xét · ${res.elapsed} ms</small></div>`}
-function prepareRun(){const ms=expandMiners(),rs=expandRacks();if(!ms.length||!rs.length){output('<p class="warn">Cần ít nhất một Miner (power &gt; 0) và một Rack.</p>');return null}return {ms,rs,buffer:Math.max(0,Number($('buffer').value)||0)}}
+<p>Bonus hiệu dụng Miner + Rack: <b>+${fmt(v.base>0?(v.rankPower/v.base-1)*100:0)}%</b></p><small>${res.objective==='raw'?'Ưu tiên power gốc → bonus thấp · ':'Ưu tiên tổng power đào · '}${v.ok?'✓ Đã kiểm tra sức chứa Room, Rack và công thức':'⚠ Lỗi kiểm tra sức chứa'} · ${res.exact?'Đã xác nhận tối ưu bằng nhánh-cận':'Phương án hiện tại — chưa xác nhận tối ưu'} · ${(res.nodes||0).toLocaleString()} nhánh đã xét · ${res.elapsed} ms</small></div>`}
+function prepareRun(){const ms=expandMiners(),rs=expandRacks();if(!ms.length||!rs.length){output('<p class="warn">Cần ít nhất một Miner (power &gt; 0) và một Rack.</p>');return null}return {ms,rs,roomCount:Number($('roomCount').value),buffer:Math.max(0,Number($('buffer').value)||0)}}
 const ceilFor=(idx,buffer)=>RANKS[idx][2]===Infinity?Infinity:RANKS[idx][2]-buffer;
-function busy(on,msg){if(on&&!$('optimize').disabled){cancelSolvers();clearTimeout(refreshTimer);refreshRevision++}$('stop-optimize').hidden=!on;document.querySelectorAll('#hamster-panel input,#hamster-panel select,#hamster-panel button,#miners input,#miners select,#miners button,#racks input,#racks button,#targetRank,#buffer,#addMiner,#addRack,#clearMiners,#clearRacks,#minerFilterForm input,#minerFilterForm select,#minerFilterForm button,#rackFilterForm input,#rackFilterForm select,#rackFilterForm button,#rc-parse-text,#rc-import-text').forEach(e=>e.disabled=on);if(!on&&!$('hamster-pick').options.length)$('hamster-add').disabled=true;for(const id of ['optimize','maximize','optimize-total'])$(id).disabled=on;$('status').textContent=msg||''}
+function busy(on,msg){if(on&&!$('optimize').disabled){cancelSolvers();clearTimeout(refreshTimer);refreshRevision++}$('stop-optimize').hidden=!on;document.querySelectorAll('#hamster-panel input,#hamster-panel select,#hamster-panel button,#miners input,#miners select,#miners button,#racks input,#racks button,#targetRank,#buffer,#roomCount,#addMiner,#addRack,#clearMiners,#clearRacks,#minerFilterForm input,#minerFilterForm select,#minerFilterForm button,#rackFilterForm input,#rackFilterForm select,#rackFilterForm button,#rc-parse-text,#rc-import-text').forEach(e=>e.disabled=on);for(const id of ['optimize','maximize','optimize-total'])$(id).disabled=on;$('status').textContent=msg||''}
 async function doOptimize(){
  const c=prepareRun();if(!c)return;const t=Number($('targetRank').value),rank=RANKS[t];
  busy(true,'Đang tối ưu power gốc, rồi giảm bonus...');
  try{
   const h=hamsterConfig();
-  const primary=await runSolve({miners:c.ms,racks:c.rs,ceiling:ceilFor(t,c.buffer),objective:'raw',hamster:h},res=>{output('<h3>Đang tìm — phương án tốt nhất hiện tại (chưa xác nhận tối ưu)</h3>'+showPlan(res,rank[0],c.ms,c.rs,t));$('status').textContent='Đang tìm, đã xét '+res.nodes.toLocaleString()+' nhánh…'});
+  const primary=await runSolve({miners:c.ms,racks:c.rs,roomCount:c.roomCount,ceiling:ceilFor(t,c.buffer),objective:'raw',hamster:h},res=>{output('<h3>Đang tìm — phương án tốt nhất hiện tại (chưa xác nhận tối ưu)</h3>'+showPlan(res,rank[0],c.ms,c.rs,t));$('status').textContent='Đang tìm, đã xét '+res.nodes.toLocaleString()+' nhánh…'});
   let html='<h3>Phương án ưu tiên power gốc cao nhất, rồi bonus thấp nhất</h3>'+showPlan(primary,rank[0],c.ms,c.rs,t);
   output(html);busy(false,'Đã hoàn thành.');
  }catch(e){searchError(e)}
 }
-async function doMaximize(){const c=prepareRun();if(!c)return;busy(true,'Đang tìm power tối đa...');try{const r=await runSolve({miners:c.ms,racks:c.rs,ceiling:Infinity,objective:'power'},res=>output('<h3>Đang tìm tổng power tối đa — chưa xác nhận tối ưu</h3>'+showPlan(res,'Không giới hạn Rank',c.ms,c.rs,null)));output('<h3>Power tối đa (không giới hạn Rank)</h3>'+showPlan(r,'Rank '+RANKS[rankOf(r.rankPower)][0],c.ms,c.rs,null));busy(false,'Đã hoàn thành.')}catch(e){searchError(e)}}
+async function doMaximize(){const c=prepareRun();if(!c)return;busy(true,'Đang tìm power tối đa...');try{const r=await runSolve({miners:c.ms,racks:c.rs,roomCount:c.roomCount,ceiling:Infinity,objective:'power'},res=>output('<h3>Đang tìm tổng power tối đa — chưa xác nhận tối ưu</h3>'+showPlan(res,'Không giới hạn Rank',c.ms,c.rs,null)));output('<h3>Power tối đa (không giới hạn Rank)</h3>'+showPlan(r,'Rank '+RANKS[rankOf(r.rankPower)][0],c.ms,c.rs,null));busy(false,'Đã hoàn thành.')}catch(e){searchError(e)}}
 async function doOptimizeTotal(){
  const c=prepareRun();if(!c)return;const t=Number($('targetRank').value),rank=RANKS[t];
  busy(true,'Đang tối ưu tổng power đào trong giới hạn Rank...');
  try{
   const h=hamsterConfig();
-  const res=await runSolve({miners:c.ms,racks:c.rs,ceiling:ceilFor(t,c.buffer),objective:'power',hamster:h},current=>{
+  const res=await runSolve({miners:c.ms,racks:c.rs,roomCount:c.roomCount,ceiling:ceilFor(t,c.buffer),objective:'power',hamster:h},current=>{
    output('<h3>Đang tìm tổng đào cao nhất — chưa xác nhận tối ưu</h3>'+showPlan(current,rank[0],c.ms,c.rs,t));
    $('status').textContent='Đang tìm, đã xét '+current.nodes.toLocaleString()+' nhánh…';
   });
@@ -5545,7 +5603,7 @@ function applyOcr(replace){const rows=reviewRows.filter(r=>r.checked&&r.name.tri
   $('ocrStatus').textContent=msg;toast(msg)}
 
 /* ---------- Khởi động ---------- */
-planAccess.init();initRanks();initHamsters();initExpeditions();initInventoryFilters();
+planAccess.init();initRanks();initRooms();initHamsters();initExpeditions();initInventoryFilters();
 try{for(const k of [STORE,LIB,'rc_optimizer_current','rc_optimizer_compare','rc_optimizer_target'])localStorage.removeItem(k)}catch(e){}
 miners=[];racks=[]; // Mỗi lần mở trang đều bắt đầu với danh sách trống.
 render();
