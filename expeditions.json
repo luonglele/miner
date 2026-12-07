@@ -1,0 +1,603 @@
+{
+  "maps": [
+    {
+      "name": "Plague City",
+      "hours": 20,
+      "difficulty": 6,
+      "rewardValue": 8,
+      "rewardAmount": 6
+    },
+    {
+      "name": "Lost Shrine",
+      "hours": 30,
+      "difficulty": 10,
+      "rewardValue": 10,
+      "rewardAmount": 10
+    },
+    {
+      "name": "Dark Valleys",
+      "hours": 24,
+      "difficulty": 7,
+      "rewardValue": 8,
+      "rewardAmount": 9
+    },
+    {
+      "name": "Beach Walk",
+      "hours": 24,
+      "difficulty": 8,
+      "rewardValue": 9,
+      "rewardAmount": 6
+    },
+    {
+      "name": "Valhalla Trail",
+      "hours": 18,
+      "difficulty": 8,
+      "rewardValue": 7,
+      "rewardAmount": 8
+    },
+    {
+      "name": "Deep Forest",
+      "hours": 3,
+      "difficulty": 2,
+      "rewardValue": 2,
+      "rewardAmount": 4
+    }
+  ],
+  "baseline": [
+    {
+      "name": "GFeast",
+      "level": 50,
+      "stats": 260,
+      "minLevel": 50,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 70.24,
+        "Lost Shrine": 65.8,
+        "Dark Valleys": 69.13,
+        "Beach Walk": 68.02,
+        "Valhalla Trail": 68.02,
+        "Deep Forest": 74.69
+      }
+    },
+    {
+      "name": "Cuscuz",
+      "level": 50,
+      "stats": 255,
+      "minLevel": 50,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 68.05,
+        "Lost Shrine": 63.61,
+        "Dark Valleys": 66.94,
+        "Beach Walk": 65.83,
+        "Valhalla Trail": 65.83,
+        "Deep Forest": 72.5
+      }
+    },
+    {
+      "name": "Plague Dancer",
+      "level": 1,
+      "stats": 195,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 60.58,
+        "Lost Shrine": 56.14,
+        "Dark Valleys": 59.47,
+        "Beach Walk": 58.36,
+        "Valhalla Trail": 58.36,
+        "Deep Forest": 65.03
+      }
+    },
+    {
+      "name": "Gordon Hamzy",
+      "level": 1,
+      "stats": 210,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 60.55,
+        "Lost Shrine": 56.11,
+        "Dark Valleys": 59.44,
+        "Beach Walk": 58.33,
+        "Valhalla Trail": 58.33,
+        "Deep Forest": 65
+      }
+    },
+    {
+      "name": "Homie Hamtana",
+      "level": 1,
+      "stats": 235,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 59.79,
+        "Lost Shrine": 55.35,
+        "Dark Valleys": 58.68,
+        "Beach Walk": 57.57,
+        "Valhalla Trail": 57.57,
+        "Deep Forest": 64.24
+      }
+    },
+    {
+      "name": "Hammy Hooks",
+      "level": 1,
+      "stats": 205,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 58.85,
+        "Lost Shrine": 54.41,
+        "Dark Valleys": 57.74,
+        "Beach Walk": 56.63,
+        "Valhalla Trail": 56.63,
+        "Deep Forest": 63.3
+      }
+    },
+    {
+      "name": "Uncle'Azoth",
+      "level": 1,
+      "stats": 230,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 57.85,
+        "Lost Shrine": 53.41,
+        "Dark Valleys": 56.74,
+        "Beach Walk": 55.63,
+        "Valhalla Trail": 55.63,
+        "Deep Forest": 62.3
+      }
+    },
+    {
+      "name": "Joga Bonito",
+      "level": 1,
+      "stats": 210,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 55.55,
+        "Lost Shrine": 51.11,
+        "Dark Valleys": 54.44,
+        "Beach Walk": 53.33,
+        "Valhalla Trail": 53.33,
+        "Deep Forest": 60
+      }
+    },
+    {
+      "name": "Kitsumi",
+      "level": 1,
+      "stats": 220,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 54.1,
+        "Lost Shrine": 49.66,
+        "Dark Valleys": 52.99,
+        "Beach Walk": 51.88,
+        "Valhalla Trail": 51.88,
+        "Deep Forest": 58.55
+      }
+    },
+    {
+      "name": "Captain Jack Pot",
+      "level": 1,
+      "stats": 220,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 54.1,
+        "Lost Shrine": 49.66,
+        "Dark Valleys": 52.99,
+        "Beach Walk": 51.88,
+        "Valhalla Trail": 51.88,
+        "Deep Forest": 58.55
+      }
+    },
+    {
+      "name": "Jack O’Mine",
+      "level": 1,
+      "stats": 220,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 54.1,
+        "Lost Shrine": 49.66,
+        "Dark Valleys": 52.99,
+        "Beach Walk": 51.88,
+        "Valhalla Trail": 51.88,
+        "Deep Forest": 58.55
+      }
+    },
+    {
+      "name": "Naughty Claus",
+      "level": 1,
+      "stats": 185,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 52.51,
+        "Lost Shrine": 48.07,
+        "Dark Valleys": 51.4,
+        "Beach Walk": 50.29,
+        "Valhalla Trail": 50.29,
+        "Deep Forest": 56.96
+      }
+    },
+    {
+      "name": "Sir Catch-a-Lot",
+      "level": 1,
+      "stats": 215,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 52.3,
+        "Lost Shrine": 47.86,
+        "Dark Valleys": 51.19,
+        "Beach Walk": 50.08,
+        "Valhalla Trail": 50.08,
+        "Deep Forest": 56.75
+      }
+    },
+    {
+      "name": "Davy Coins",
+      "level": 1,
+      "stats": 200,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 52.19,
+        "Lost Shrine": 47.75,
+        "Dark Valleys": 51.08,
+        "Beach Walk": 49.97,
+        "Valhalla Trail": 49.97,
+        "Deep Forest": 56.64
+      }
+    },
+    {
+      "name": "BB Smoke",
+      "level": 1,
+      "stats": 210,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 50.55,
+        "Lost Shrine": 46.11,
+        "Dark Valleys": 49.44,
+        "Beach Walk": 48.33,
+        "Valhalla Trail": 48.33,
+        "Deep Forest": 55
+      }
+    },
+    {
+      "name": "Valkirita",
+      "level": 1,
+      "stats": 205,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 48.85,
+        "Lost Shrine": 44.41,
+        "Dark Valleys": 47.74,
+        "Beach Walk": 46.63,
+        "Valhalla Trail": 46.63,
+        "Deep Forest": 53.3
+      }
+    },
+    {
+      "name": "Lord Hexron",
+      "level": 1,
+      "stats": 205,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 48.85,
+        "Lost Shrine": 44.41,
+        "Dark Valleys": 47.74,
+        "Beach Walk": 46.63,
+        "Valhalla Trail": 46.63,
+        "Deep Forest": 53.3
+      }
+    },
+    {
+      "name": "Uncle",
+      "level": 1,
+      "stats": 200,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 47.19,
+        "Lost Shrine": 42.75,
+        "Dark Valleys": 46.08,
+        "Beach Walk": 44.97,
+        "Valhalla Trail": 44.97,
+        "Deep Forest": 51.64
+      }
+    },
+    {
+      "name": "Dusty McUncle",
+      "level": 1,
+      "stats": 200,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 47.19,
+        "Lost Shrine": 42.75,
+        "Dark Valleys": 46.08,
+        "Beach Walk": 44.97,
+        "Valhalla Trail": 44.97,
+        "Deep Forest": 51.64
+      }
+    },
+    {
+      "name": "Mamita",
+      "level": 1,
+      "stats": 200,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 47.19,
+        "Lost Shrine": 42.75,
+        "Dark Valleys": 46.08,
+        "Beach Walk": 44.97,
+        "Valhalla Trail": 44.97,
+        "Deep Forest": 51.64
+      }
+    },
+    {
+      "name": "Lucky Red",
+      "level": 1,
+      "stats": 200,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 47.19,
+        "Lost Shrine": 42.75,
+        "Dark Valleys": 46.08,
+        "Beach Walk": 44.97,
+        "Valhalla Trail": 44.97,
+        "Deep Forest": 51.64
+      }
+    },
+    {
+      "name": "SOLaire",
+      "level": 1,
+      "stats": 175,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 44.63,
+        "Lost Shrine": 40.19,
+        "Dark Valleys": 43.52,
+        "Beach Walk": 42.41,
+        "Valhalla Trail": 42.41,
+        "Deep Forest": 49.08
+      }
+    },
+    {
+      "name": "Big Daddy",
+      "level": 1,
+      "stats": 190,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 44.02,
+        "Lost Shrine": 39.58,
+        "Dark Valleys": 42.91,
+        "Beach Walk": 41.8,
+        "Valhalla Trail": 41.8,
+        "Deep Forest": 48.47
+      }
+    },
+    {
+      "name": "Lady Minerra",
+      "level": 1,
+      "stats": 205,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 43.85,
+        "Lost Shrine": 39.41,
+        "Dark Valleys": 42.74,
+        "Beach Walk": 41.63,
+        "Valhalla Trail": 41.63,
+        "Deep Forest": 48.3
+      }
+    },
+    {
+      "name": "Goodncle",
+      "level": 1,
+      "stats": 180,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 41.04,
+        "Lost Shrine": 36.6,
+        "Dark Valleys": 39.93,
+        "Beach Walk": 38.82,
+        "Valhalla Trail": 38.82,
+        "Deep Forest": 45.49
+      }
+    },
+    {
+      "name": "Badncle",
+      "level": 1,
+      "stats": 180,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 41.04,
+        "Lost Shrine": 36.6,
+        "Dark Valleys": 39.93,
+        "Beach Walk": 38.82,
+        "Valhalla Trail": 38.82,
+        "Deep Forest": 45.49
+      }
+    },
+    {
+      "name": "Eliza Bit",
+      "level": 1,
+      "stats": 180,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 41.04,
+        "Lost Shrine": 36.6,
+        "Dark Valleys": 39.93,
+        "Beach Walk": 38.82,
+        "Valhalla Trail": 38.82,
+        "Deep Forest": 45.49
+      }
+    },
+    {
+      "name": "Banjo Walker",
+      "level": 1,
+      "stats": 175,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 39.63,
+        "Lost Shrine": 35.19,
+        "Dark Valleys": 38.52,
+        "Beach Walk": 37.41,
+        "Valhalla Trail": 37.41,
+        "Deep Forest": 44.08
+      }
+    },
+    {
+      "name": "Chillz",
+      "level": 1,
+      "stats": 175,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 39.63,
+        "Lost Shrine": 35.19,
+        "Dark Valleys": 38.52,
+        "Beach Walk": 37.41,
+        "Valhalla Trail": 37.41,
+        "Deep Forest": 44.08
+      }
+    },
+    {
+      "name": "Anomaly",
+      "level": 1,
+      "stats": 160,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 35.67,
+        "Lost Shrine": 31.23,
+        "Dark Valleys": 34.56,
+        "Beach Walk": 33.45,
+        "Valhalla Trail": 33.45,
+        "Deep Forest": 40.12
+      }
+    },
+    {
+      "name": "The Dracula",
+      "level": 1,
+      "stats": 150,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 33.27,
+        "Lost Shrine": 28.83,
+        "Dark Valleys": 32.16,
+        "Beach Walk": 31.05,
+        "Valhalla Trail": 31.05,
+        "Deep Forest": 37.72
+      }
+    },
+    {
+      "name": "Guile",
+      "level": 1,
+      "stats": 100,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 29.15,
+        "Lost Shrine": 24.71,
+        "Dark Valleys": 28.04,
+        "Beach Walk": 26.93,
+        "Valhalla Trail": 26.93,
+        "Deep Forest": 33.6
+      }
+    },
+    {
+      "name": "Cowham",
+      "level": 1,
+      "stats": 110,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 25.59,
+        "Lost Shrine": 21.15,
+        "Dark Valleys": 24.48,
+        "Beach Walk": 23.37,
+        "Valhalla Trail": 23.37,
+        "Deep Forest": 30.04
+      }
+    },
+    {
+      "name": "Partello",
+      "level": 1,
+      "stats": 90,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 22.9,
+        "Lost Shrine": 18.46,
+        "Dark Valleys": 21.79,
+        "Beach Walk": 20.68,
+        "Valhalla Trail": 20.68,
+        "Deep Forest": 27.35
+      }
+    },
+    {
+      "name": "Birthday Bob",
+      "level": 1,
+      "stats": 70,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 20.98,
+        "Lost Shrine": 16.54,
+        "Dark Valleys": 19.87,
+        "Beach Walk": 18.76,
+        "Valhalla Trail": 18.76,
+        "Deep Forest": 25.43
+      }
+    },
+    {
+      "name": "Mr. Jack",
+      "level": 1,
+      "stats": 65,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 20.62,
+        "Lost Shrine": 16.18,
+        "Dark Valleys": 19.51,
+        "Beach Walk": 18.4,
+        "Valhalla Trail": 18.4,
+        "Deep Forest": 25.07
+      }
+    },
+    {
+      "name": "The Hamster",
+      "level": 1,
+      "stats": 50,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "rates": {
+        "Plague City": 19.82,
+        "Lost Shrine": 15.38,
+        "Dark Valleys": 18.71,
+        "Beach Walk": 17.6,
+        "Valhalla Trail": 17.6,
+        "Deep Forest": 24.27
+      }
+    }
+  ]
+}
