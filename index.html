@@ -214,6 +214,9 @@
 .event-plan-output div{display:flex;justify-content:space-between;gap:6px;padding:4px 0}
 .event-plan-output dt{color:#adc3e2}
 .event-plan-output dd{text-align:right;margin:0;overflow-wrap:anywhere}
+.event-plan-output .event-plan-coin{align-items:center;gap:8px;margin:5px -3px 7px;padding:9px 10px;border:1px solid #398273;border-radius:7px;background:#173d3e}
+.event-plan-coin dt{color:#baf4e6;font-weight:650}
+.event-plan-coin dd{color:#85f4d8;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
 
 </style>
 </head><body>
@@ -427,11 +430,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <label>Trận thắng<input data-input="wins" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
                 <label>Giảm giá đổi coin (%)<input data-input="discount" type="text" inputmode="numeric" pattern="[0-9]*" value="30"></label>
               </div>
-              <p class="event-plan-note">Ở ×1, hộp 1,99 RLT cho 1.990 điểm, hộp 3,99 RLT cho 3.990 điểm. Cứ 3 trận thắng tính 500 điểm gốc.</p>
               <p class="event-plan-message" role="status"></p>
               <dl class="event-plan-output" hidden>
                 <div class="event-exchange-result"><dt>RLT tối thiểu để đạt mốc</dt><dd data-output="rlt"></dd></div>
-                <div class="event-exchange-result"><dt>Giá trị coin ước tính</dt><dd data-output="coin"></dd></div>
+                <div class="event-exchange-result event-plan-coin"><dt>Giá trị coin ước tính</dt><dd data-output="coin"></dd></div>
                 <div><dt>Hệ số điểm</dt><dd data-output="multiplier"></dd></div>
                 <div><dt>Điểm mỗi hộp 1,99 RLT</dt><dd data-output="small"></dd></div>
                 <div><dt>Điểm mỗi hộp 3,99 RLT</dt><dd data-output="large"></dd></div>
