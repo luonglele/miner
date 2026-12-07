@@ -1,0 +1,352 @@
+{
+  "updatedAt": null,
+  "events": [
+    {
+      "name": "One Last Run",
+      "category": "Progression Event",
+      "start": "2026-12-06",
+      "end": "2026-12-08",
+      "url": "https://minaryganar.com/rollercoin/events/progression/one-last-run?lang=vi",
+      "image": "https://api.minaryganar.com/assets/rollercoin/events/progression-event/one-last-run/one-last-run_event.gif",
+      "rewards": [
+        {
+          "tier": 1,
+          "total": 500,
+          "points": 500,
+          "name": "Battery",
+          "detail": "Battery x1",
+          "image": "https://api.minaryganar.com/assets/rollercoin/items/battery.webp"
+        },
+        {
+          "tier": 2,
+          "total": 1250,
+          "points": 750,
+          "name": "Bonus Power",
+          "detail": "1 000 000 Gh/s (7 d)",
+          "image": "https://api.minaryganar.com/assets/rollercoin/items/bonus_power_3.webp"
+        },
+        {
+          "tier": 3,
+          "total": 2500,
+          "points": 1250,
+          "name": "GrandMaster",
+          "detail": "33 000 000 Gh/s | 3.3%"
+        },
+        {
+          "tier": 4,
+          "total": 3750,
+          "points": 1250,
+          "name": "Jackdaw's Legacy",
+          "detail": "55 000 000 Gh/s | 6%"
+        },
+        {
+          "tier": 5,
+          "total": 5250,
+          "points": 1500,
+          "name": "GrandMaster",
+          "detail": "33 000 000 Gh/s | 3.3%"
+        },
+        {
+          "tier": 6,
+          "total": 6750,
+          "points": 1500,
+          "name": "Jackdaw's Legacy",
+          "detail": "55 000 000 Gh/s | 6%"
+        },
+        {
+          "tier": 7,
+          "total": 8500,
+          "points": 1750,
+          "name": "GrandMaster",
+          "detail": "129 945 000 Gh/s | 6.6%"
+        },
+        {
+          "tier": 8,
+          "total": 10250,
+          "points": 1750,
+          "name": "RST",
+          "detail": "100 RST",
+          "image": "https://api.minaryganar.com/assets/rollercoin/items/rst_2.webp"
+        },
+        {
+          "tier": 9,
+          "total": 12250,
+          "points": 2000,
+          "name": "GrandMaster",
+          "detail": "341 110 000 Gh/s | 18%"
+        },
+        {
+          "tier": 10,
+          "total": 14250,
+          "points": 2000,
+          "name": "Common Hashboard",
+          "detail": "Common Hashboard x25",
+          "image": "https://api.minaryganar.com/assets/rollercoin/parts/hashboard_common.webp"
+        },
+        {
+          "tier": 11,
+          "total": 21750,
+          "points": 7500,
+          "name": "Jackdaw's Legacy",
+          "detail": "140 000 000 Gh/s | 10%"
+        },
+        {
+          "tier": 12,
+          "total": 33000,
+          "points": 11250,
+          "name": "Mega Parts Case",
+          "detail": "Mega Parts Case x1",
+          "image": "https://api.minaryganar.com/assets/rollercoin/items/mega_parts_case.webp"
+        },
+        {
+          "tier": 13,
+          "total": 50000,
+          "points": 17000,
+          "name": "Sled or Alive",
+          "detail": "275 000 000 Gh/s | 5%"
+        },
+        {
+          "tier": 14,
+          "total": 76000,
+          "points": 26000,
+          "name": "Jackdaw's Legacy",
+          "detail": "380 000 000 Gh/s | 16%"
+        },
+        {
+          "tier": 15,
+          "total": 115500,
+          "points": 39500,
+          "name": "Sled or Alive",
+          "detail": "275 000 000 Gh/s | 5%"
+        },
+        {
+          "tier": 16,
+          "total": 175750,
+          "points": 60250,
+          "name": "GrandMaster",
+          "detail": "895 500 000 Gh/s | 33%"
+        },
+        {
+          "tier": 17,
+          "total": 267000,
+          "points": 91250,
+          "name": "Common Hashboard",
+          "detail": "Common Hashboard x750",
+          "image": "https://api.minaryganar.com/assets/rollercoin/parts/hashboard_common.webp"
+        },
+        {
+          "tier": 18,
+          "total": 405750,
+          "points": 138750,
+          "name": "Sled or Alive",
+          "detail": "700 000 000 Gh/s | 12%"
+        },
+        {
+          "tier": 19,
+          "total": 616500,
+          "points": 210750,
+          "name": "Jackdaw's Legacy",
+          "detail": "1 000 000 000 Gh/s | 28%"
+        },
+        {
+          "tier": 20,
+          "total": 937000,
+          "points": 320500,
+          "name": "GrandMaster",
+          "detail": "2 351 000 000 Gh/s | 66%"
+        },
+        {
+          "tier": 21,
+          "total": 1424250,
+          "points": 487250,
+          "name": "24h Booster",
+          "detail": "24h Booster x1",
+          "image": "https://api.minaryganar.com/assets/rollercoin/items/24h_booster.gif"
+        },
+        {
+          "tier": 22,
+          "total": 2164500,
+          "points": 740250,
+          "name": "Sled or Alive",
+          "detail": "2 000 000 000 Gh/s | 20%"
+        },
+        {
+          "tier": 23,
+          "total": 3289750,
+          "points": 1125250,
+          "name": "Jackdaw's Legacy",
+          "detail": "2 500 000 000 Gh/s | 45%"
+        },
+        {
+          "tier": 24,
+          "total": 5000000,
+          "points": 1710250,
+          "name": "Sled or Alive",
+          "detail": "5 000 000 000 Gh/s | 35%"
+        },
+        {
+          "tier": 25,
+          "total": 10000000,
+          "points": 5000000,
+          "name": "Sled or Alive",
+          "detail": "12 000 000 000 Gh/s | 55%"
+        }
+      ]
+    },
+    {
+      "name": "Cold Case",
+      "category": "Puzzle Event",
+      "start": "2026-12-04",
+      "end": "2026-12-07",
+      "url": "https://minaryganar.com/rollercoin/events/puzzle/cold-case?lang=vi",
+      "image": "https://api.minaryganar.com/assets/rollercoin/events/spin-event/cold-case/cold-case_promo.gif",
+      "rewards": [
+        {
+          "tier": 1,
+          "total": 1,
+          "name": "Bonus Power",
+          "detail": "50 Ph/s (7 ngày)",
+          "image": "https://api.minaryganar.com/assets/rollercoin/items/bonus_power_3.webp"
+        },
+        {
+          "tier": 2,
+          "total": 2,
+          "name": "RST",
+          "detail": "100 RST",
+          "image": "https://api.minaryganar.com/assets/rollercoin/items/rst_2.webp"
+        },
+        {
+          "tier": 3,
+          "total": 4,
+          "name": "Green Screen of Death",
+          "detail": "275 Ph/s · 5%",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/green_screen_of_death.gif?v=2"
+        },
+        {
+          "tier": 4,
+          "total": 6,
+          "name": "Stone Cold",
+          "detail": "840 Ph/s · 6%",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/stone_cold.gif?v=2"
+        },
+        {
+          "tier": 5,
+          "total": 9,
+          "name": "Stone Cold",
+          "detail": "5,8 EH/s · 18%",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/stone_cold.gif?v=2"
+        },
+        {
+          "tier": 6,
+          "total": 12,
+          "name": "Stone Cold",
+          "detail": "15 EH/s · 34%",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/stone_cold.gif?v=2"
+        },
+        {
+          "tier": 7,
+          "total": 16,
+          "name": "Stone Cold",
+          "detail": "105 EH/s · 90%",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/stone_cold.gif?v=2"
+        }
+      ],
+      "endsAt": "2026-12-07T22:00:00+07:00"
+    },
+    {
+      "name": "Burning - Winter Burn",
+      "category": "Burning Event",
+      "start": "2026-12-03",
+      "end": "2026-12-07",
+      "url": "https://minaryganar.com/rollercoin/events/burning/burning-winter-burn?lang=vi",
+      "image": "https://api.minaryganar.com/assets/rollercoin/events/burning-event/burning-winter-burn/burning-winter-burn_promo.gif",
+      "rewards": [
+        {
+          "tier": 1,
+          "total": 15000,
+          "points": 15000,
+          "name": "Bit My Heart",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/bit_my_heart.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 2,
+          "total": 50000,
+          "points": 35000,
+          "name": "Inspector Miner",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/inspector_miner.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 3,
+          "total": 270000,
+          "points": 220000,
+          "name": "Bizarre Cavalier",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/bizarre_cavalier.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 4,
+          "total": 710000,
+          "points": 440000,
+          "name": "Sleeper’s Visage",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/sleeper_s_visage.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 5,
+          "total": 1370000,
+          "points": 660000,
+          "name": "Hash Grail",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/hash_grail.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 6,
+          "total": 2170000,
+          "points": 800000,
+          "name": "Clockwork",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/clockwork.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 7,
+          "total": 3070000,
+          "points": 900000,
+          "name": "Who Dis",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/who_dis.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 8,
+          "total": 4070000,
+          "points": 1000000,
+          "name": "Damage Control",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/damage_control.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 9,
+          "total": 5270000,
+          "points": 1200000,
+          "name": "Lost Treasure",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/lost_treasure.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 10,
+          "total": 6620000,
+          "points": 1350000,
+          "name": "Coin’s Seal",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/coin_s_seal.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 11,
+          "total": 8320000,
+          "points": 1700000,
+          "name": "Ether Coffer",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/ether_coffer.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        },
+        {
+          "tier": 12,
+          "total": 11220000,
+          "points": 2900000,
+          "name": "Burning Barrel",
+          "image": "https://api.minaryganar.com/assets/rollercoin/miners/burning_barrel.gif?v=2026-12-03T19%3A20%3A28.211643Z"
+        }
+      ],
+      "endsAt": "2026-12-07T22:00:00+07:00"
+    }
+  ]
+}
