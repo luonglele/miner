@@ -193,8 +193,8 @@
 .event-badge{border-radius:5px;padding:4px 7px;background:#16433f;color:#a1f5db}
 .event-body h2{margin:10px 0 6px;font-size:19px;overflow-wrap:anywhere}
 .event-date{margin:0;font-size:13px}
-.event-rewards{margin-top:12px;border-top:1px solid #37536e;padding-top:10px}
-.event-rewards summary{cursor:pointer;color:#8be6d9;font-size:14px;font-weight:650}
+.event-rewards,.event-optimizer{margin-top:12px;border-top:1px solid #37536e;padding-top:10px}
+.event-rewards summary,.event-optimizer summary{cursor:pointer;color:#8be6d9;font-size:14px;font-weight:650}
 .event-reward-scroll{overflow:auto;max-height:380px;margin-top:8px}
 .event-reward-table{width:100%;min-width:235px;border-collapse:collapse;font-size:12px}
 .event-reward-table th,.event-reward-table td{padding:7px 5px;text-align:left;vertical-align:middle;border-bottom:1px solid #314860;white-space:normal}
@@ -203,6 +203,18 @@
 .event-reward-item img{width:33px;height:33px;object-fit:contain;flex:none}
 .event-reward-item small{display:block;color:#a9bedc;margin-top:2px}
 .event-rewards-empty{margin:10px 0 0;font-size:12px}
+.event-plan-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.event-plan-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}
+.event-plan-goal{grid-column:1/-1}
+.event-plan-fields input,.event-plan-fields select{min-width:0;width:100%;font-size:13px}
+.event-plan-fields input[aria-invalid="true"]{border-color:#e88b84}
+.event-plan-note,.event-plan-message{font-size:12px;margin:9px 0}
+.event-plan-message:empty,.event-plan-output[hidden],.event-plan-output [hidden]{display:none}
+.event-plan-output{margin:9px 0;padding:8px 10px;border-radius:8px;background:#0d192e;font-size:12px}
+.event-plan-output div{display:flex;justify-content:space-between;gap:6px;padding:4px 0}
+.event-plan-output dt{color:#adc3e2}
+.event-plan-output dd{text-align:right;margin:0;overflow-wrap:anywhere}
+
 </style>
 </head><body>
 
@@ -404,6 +416,31 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
               </div>
             </details>
             <p class="event-rewards-empty" hidden>Chưa có dữ liệu mốc thưởng.</p>
+            <details class="event-optimizer" hidden>
+              <summary>Tối ưu đổi coin sang RLT</summary>
+              <div class="event-plan-fields">
+                <label class="event-plan-goal">Mốc thưởng
+                  <select data-input="goal"><option value="">Chọn mốc</option></select>
+                </label>
+                <label>Hộp 1,99 RLT<input data-input="small" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
+                <label>Hộp 3,99 RLT<input data-input="large" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
+                <label>Trận thắng<input data-input="wins" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
+                <label>Giảm giá đổi coin (%)<input data-input="discount" type="text" inputmode="numeric" pattern="[0-9]*" value="30"></label>
+              </div>
+              <p class="event-plan-note">Ở ×1, hộp 1,99 RLT cho 1.990 điểm, hộp 3,99 RLT cho 3.990 điểm. Cứ 3 trận thắng tính 500 điểm gốc.</p>
+              <p class="event-plan-message" role="status"></p>
+              <dl class="event-plan-output" hidden>
+                <div class="event-exchange-result"><dt>RLT tối thiểu để đạt mốc</dt><dd data-output="rlt"></dd></div>
+                <div class="event-exchange-result"><dt>Giá trị coin ước tính</dt><dd data-output="coin"></dd></div>
+                <div><dt>Hệ số điểm</dt><dd data-output="multiplier"></dd></div>
+                <div><dt>Điểm mỗi hộp 1,99 RLT</dt><dd data-output="small"></dd></div>
+                <div><dt>Điểm mỗi hộp 3,99 RLT</dt><dd data-output="large"></dd></div>
+                <div><dt>Điểm từ game</dt><dd data-output="wins"></dd></div>
+                <div><dt>Tổng điểm / Mục tiêu</dt><dd data-output="points"></dd></div>
+                <div><dt>Tổng giá hộp</dt><dd data-output="box-cost"></dd></div>
+              </dl>
+              <p class="event-plan-note">Giá trị coin tính theo 1 USD/RLT trước giảm giá. Nhập mức giảm thực tế của coin bạn chọn.</p>
+            </details>
           </div>
         </article>
       </template>
@@ -5844,7 +5881,6 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
  const status = document.getElementById('event-status');
  const template = document.getElementById('event-card');
  const formatDay = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Ho_Chi_Minh', year:'numeric', month:'2-digit', day:'2-digit'});
- const formatUpdate = new Intl.DateTimeFormat('vi-VN', {timeZone:'Asia/Ho_Chi_Minh', dateStyle:'short', timeStyle:'short'});
  const refreshInterval = 5 * 60 * 1000;
  const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
  const startsAt = day => Date.parse(day + 'T22:00:00+07:00');
@@ -5868,11 +5904,113 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
  const assetHosts = ['api.minaryganar.com','minaryganar.com'];
  const displayDate = day => day.split('-').reverse().join('/');
 
- function rewardTable(card, event) {
-  const rows = Array.isArray(event.rewards) ? event.rewards.filter(reward =>
-   Number.isSafeInteger(reward?.tier) && Number.isSafeInteger(reward.total) &&
+ const progressionCosts = {small:199n,large:399n};
+ const progressionBoxPoints = {small:1990n,large:3990n};
+ const progressionCap = 1000n;
+ const coinValueFormat = new Intl.NumberFormat('vi-VN', {style:'currency',currency:'USD'});
+
+ function selectedRewardRows(event) {
+  return Array.isArray(event.rewards) ? event.rewards.filter(reward =>
+   Number.isSafeInteger(reward?.tier) && Number.isSafeInteger(reward.total) && reward.total >= 0 &&
    typeof reward.name === 'string'
   ) : [];
+ }
+
+ function readWhole(input) {
+  const valid = /^[0-9]*$/.test(input.value);
+  input.setAttribute('aria-invalid', String(!valid));
+  return valid ? BigInt(input.value || '0') : null;
+ }
+
+ function rltPrice(minor) {
+  return pointsFormat.format(minor / 100n) + ',' + String(minor % 100n).padStart(2,'0') + ' RLT';
+ }
+
+ function progressionPlan(goal, small, large, wins) {
+  const boxCost = small * progressionCosts.small + large * progressionCosts.large;
+  const gamePoints = wins / 3n * 500n;
+  const base = small * progressionBoxPoints.small + large * progressionBoxPoints.large + gamePoints;
+  const needed = base ? (goal + base - 1n) / base : progressionCap + 1n;
+  const multiplier = needed < 1n ? 1n : needed > progressionCap ? progressionCap : needed;
+  return {boxCost, gamePoints, base, multiplier, reachable: multiplier * base >= goal};
+ }
+
+ function setupProgressionOptimizer(card, event, initial) {
+  if (event.category !== 'Progression Event') return;
+  const rows = selectedRewardRows(event);
+  if (!rows.length) return;
+
+  const section = card.querySelector('.event-optimizer');
+  const fields = ['goal','small','large','wins','discount'].map(name => section.querySelector('[data-input="' + name + '"]'));
+  const [goal, small, large, wins, discount] = fields;
+  for (const reward of rows) {
+   const option = document.createElement('option');
+   option.value = String(reward.tier);
+   option.textContent = 'Mốc ' + reward.tier + ' · ' + reward.name + ' · ' + pointsFormat.format(reward.total) + ' điểm';
+   goal.append(option);
+  }
+  section.hidden = false;
+  if (initial) {
+   section.open = initial.open;
+   for (const [index, field] of fields.entries()) {
+    if (field !== goal || rows.some(row => String(row.tier) === initial.values[index])) field.value = initial.values[index];
+   }
+  }
+
+  const output = section.querySelector('.event-plan-output');
+  const message = section.querySelector('.event-plan-message');
+  const put = (key, value) => { output.querySelector('[data-output="' + key + '"]').textContent = value; };
+  const integerFields = [small,large,wins,discount];
+  for (const field of integerFields) {
+   field.addEventListener('beforeinput', event => {
+    if (event.inputType === 'insertText' && event.data && !/^[0-9]+$/.test(event.data)) event.preventDefault();
+   });
+  }
+
+  function calculate() {
+   const values = integerFields.map(readWhole);
+   const [smallCount,largeCount,winCount,discountRate] = values;
+   const discountValid = discountRate !== null && discountRate <= 100n;
+   if (!discountValid) discount.setAttribute('aria-invalid','true');
+   const target = rows.find(reward => String(reward.tier) === goal.value);
+   output.hidden = !target || values.includes(null) || !discountValid;
+   if (values.includes(null) || !discountValid) {
+    message.textContent = 'Nhập số nguyên không âm. Mức giảm giá từ 0 đến 100%.';
+    return;
+   }
+   if (!target) {
+    message.textContent = 'Chọn mốc thưởng để tính.';
+    return;
+   }
+
+   const goalPoints = BigInt(target.total);
+   const plan = progressionPlan(goalPoints,smallCount,largeCount,winCount);
+   const {multiplier} = plan;
+   const total = plan.base * multiplier;
+   put('multiplier','×' + pointsFormat.format(multiplier));
+   put('small',pointsFormat.format(progressionBoxPoints.small * multiplier));
+   put('large',pointsFormat.format(progressionBoxPoints.large * multiplier));
+   put('wins',pointsFormat.format(plan.gamePoints * multiplier));
+   put('points',pointsFormat.format(total) + ' / ' + pointsFormat.format(goalPoints) + ' điểm');
+   put('box-cost',rltPrice(plan.boxCost));
+   for (const line of output.querySelectorAll('.event-exchange-result')) line.hidden = !plan.reachable;
+   if (plan.reachable) {
+    const exchange = multiplier - 1n;
+    put('rlt',pointsFormat.format(exchange) + ' RLT');
+    put('coin',coinValueFormat.format(Number(exchange * (100n - discountRate)) / 100));
+   }
+
+   message.textContent = plan.reachable ? '' :
+    'Còn thiếu ' + pointsFormat.format(goalPoints - total) + ' điểm ngay cả ở hệ số ×1.000.';
+  }
+
+  section.addEventListener('input', calculate);
+  goal.addEventListener('change', calculate);
+  calculate();
+ }
+
+ function rewardTable(card, event) {
+  const rows = selectedRewardRows(event);
   if (!rows.length) {
    card.querySelector('.event-rewards-empty').hidden = false;
    return;
@@ -5908,7 +6046,7 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
   }
  }
 
- function eventCard(event, open) {
+ function eventCard(event, open, plans) {
   const card = template.content.firstElementChild.cloneNode(true);
   const key = event.start + ':' + event.name;
   card.dataset.eventKey = key;
@@ -5927,6 +6065,7 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
    img.src = image;
   }
   rewardTable(card, event);
+  setupProgressionOptimizer(card, event, plans.get(key));
   if (open.has(key)) card.querySelector('.event-rewards').open = true;
   return card;
  }
@@ -5940,10 +6079,13 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
   });
   nextEnd = Math.min(Infinity, ...current.map(event => Date.parse(event.endsAt)).filter(Number.isFinite));
   const open = new Set(Array.from(list.querySelectorAll('.event-rewards[open]'), details => details.closest('.event-card').dataset.eventKey));
-  list.replaceChildren(...current.map(event => eventCard(event,open)));
-  const updated = Date.parse(data.updatedAt);
+  const plans = new Map(Array.from(list.querySelectorAll('.event-optimizer:not([hidden])'), section => [
+   section.closest('.event-card').dataset.eventKey,
+   {open:section.open,values:Array.from(section.querySelectorAll('[data-input]'),field => field.value)},
+  ]));
+  list.replaceChildren(...current.map(event => eventCard(event,open,plans)));
   status.textContent = (current.length ? current.length + ' sự kiện theo lịch Việt Nam.' : 'Chưa có sự kiện theo lịch Việt Nam hôm nay.') +
-   (Number.isFinite(updated) ? ' Đồng bộ lúc ' + formatUpdate.format(updated) + '.' : ' Đang dùng dữ liệu có sẵn.') +
+   (data.updatedAt ? '' : ' Đang dùng dữ liệu có sẵn.') +
    (failed ? ' Chưa tải được bản mới.' : '');
  }
 
