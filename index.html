@@ -274,16 +274,16 @@
       </section>
     </section>
     <div id="guild-toi-uu-phong" data-guild-page hidden>
-<header><h1 tabindex="-1">Optimizing RollerCoin · Tối ưu Miner + Rack</h1><h2>Liên hệ tác giả qua Telegram: @canhtam286</h2><p> Tối ưu Power cho bạn</p></header><div class="layout"><div>
+<header><h1 tabindex="-1">Optimizing RollerCoin · Tối ưu Miner + Rack</h1></header><div class="layout"><div>
 <section class="panel" id="rc-gallery"><h2>Thư viện ảnh Miner / Rack</h2><p class="help">Kéo ảnh để đổi thứ tự. Nhấp đúp vào tên thư mục hoặc tên ảnh để đổi tên; bấm ra ngoài để lưu.</p><div class="rg-toolbar"><button id="rg-new" type="button">+ Tạo thư mục</button><button id="rg-delete-folder" class="danger" type="button">Xóa thư mục</button><button id="rg-export" class="secondary" type="button">Sao lưu JSON</button><button id="rg-import" class="secondary" type="button">Khôi phục JSON</button><input type="file" id="rg-import-file" accept="application/json,.json" hidden></div><div id="rg-folders" class="rg-folders"></div><div id="rg-drop" class="rg-drop" tabindex="0">Bấm vào đây rồi Ctrl+V để dán ảnh, hoặc kéo ảnh vào / chọn tệp.<div class="actions" style="justify-content:center"><button id="rg-pick" type="button">Chọn ảnh</button><input type="file" id="rg-files" accept="image/*" multiple hidden></div></div><p id="rg-status" class="rg-info" aria-live="polite"></p><div id="rg-grid" class="rg-grid"></div><div id="rg-preview" class="rg-preview"><button type="button" id="rg-preview-close">Đóng ×</button><img alt="Ảnh phóng to"></div></section>
 <section class="panel" id="rc-power-converter">
 <h2>1. Chuyển đổi sức mạnh đào</h2>
 <div class="rc-convert-grid">
 <div><label for="rc-convert-input">Sức mạnh đầu vào</label><input id="rc-convert-input" type="number" min="0" step="any" value="1" inputmode="decimal"></div>
-<div><label for="rc-convert-from">Đơn vị đầu vào</label><select id="rc-convert-from"><option>GH/s</option><option>TH/s</option><option>PH/s</option><option selected>EH/s</option><option>ZH/s</option></select></div>
+<div><label for="rc-convert-from">Đơn vị đầu vào</label><select id="rc-convert-from"><option>GH/s</option><option>TH/s</option><option>PH/s</option><option selected>EH/s</option><option>ZH/s</option><option>YH/s</option></select></div>
 <div class="rc-convert-arrow" aria-hidden="true">→</div>
 <div><label for="rc-convert-output">Sức mạnh đầu ra</label><input id="rc-convert-output" type="text" readonly aria-label="Kết quả quy đổi"></div>
-<div><label for="rc-convert-to">Đơn vị đầu ra</label><select id="rc-convert-to"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option></select></div>
+<div><label for="rc-convert-to">Đơn vị đầu ra</label><select id="rc-convert-to"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option><option>YH/s</option></select></div>
 </div>
 <div class="rc-convert-result" aria-live="polite">Kết quả: <strong id="rc-convert-display">—</strong></div>
 </section>
@@ -295,7 +295,7 @@ Power 185.000 Ph/s
 Bonus 0.5 %
 Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="button">Phân tích</button><button id="rc-import-text" type="button" class="secondary">Thêm Miner / Rack vào danh sách</button></div><p class="rc-text-note" id="rc-text-status">Dữ liệu nhận diện cần kiểm tra trước khi nhập.</p><div class="rc-text-review"><table><thead><tr><th>Chọn</th><th>Loại</th><th>Tên Miner / Rack</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th></tr></thead><tbody id="rc-text-rows"></tbody></table></div></section>
 <section class="panel" id="rc-old-image-import" hidden><h2>1. Dán ảnh Miner / Rack</h2><div class="drop" id="drop" tabindex="0">Dán ảnh bằng <b>Ctrl + V</b>, kéo thả hoặc bấm để chọn nhiều ảnh</div><input id="files" type="file" accept="image/*" multiple hidden><div id="shots" class="shots"></div><div class="actions"><button id="ocrStart">Nhận diện</button><button class="secondary" id="clearShots">Xóa toàn bộ</button></div><p id="ocrStatus" class="muted">Khung xanh trên ảnh là vùng thẻ sẽ được đọc; nếu lệch, đổi "Khung thẻ" sang Lưới và chỉnh số cột/hàng.</p><div id="reviewWrap" class="hidden"><h3>Kiểm tra kết quả OCR trước khi nhập</h3><p class="help">Dòng tô cam cần kiểm tra. Sửa tên/bonus ở đây: kiểm tra lại thông số trước khi nhập.</p><div class="scroll"><table class="review"><thead><tr><th>Chọn</th><th>Loại</th><th>Tên</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Ghi chú</th></tr></thead><tbody id="review"></tbody></table></div><datalist id="nameList"></datalist><div class="actions"><button id="append">Thêm kết quả</button><button class="secondary" id="replace">Thay danh sách</button></div><details><summary>Văn bản OCR gốc</summary><pre id="raw"></pre></details></div></section>
-<section class="panel"><h2>3. Miner sở hữu</h2><form id="minerFilterForm" class="inventory-filter"><h3>Lọc Miner</h3><div class="inventory-filter-fields"><label>Điều kiện<select id="minerFilterMode"><option value="power">Bỏ máy có power nhỏ hơn (&lt;)</option><option value="bonus">Bỏ máy có bonus lớn hơn (&gt;)</option></select></label><label><span id="minerFilterLabel">Power nhỏ hơn</span><input id="minerFilterValue" type="number" min="0" step="any" placeholder="Ví dụ: 100" required></label><label id="minerFilterUnitField">Đơn vị<select id="minerFilterUnit"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option></select></label><button type="submit" class="danger">Bỏ máy</button></div><small id="minerFilterStatus" role="status" aria-live="polite"></small></form><div class="scroll"><div style="min-width:690px"><div class="entry muted"><span>Tên máy</span><span>Power</span><span>Đơn vị</span><span>Bonus %</span><span>Cells/máy</span><span>Số lượng</span><span></span></div><div id="miners"></div></div></div><div class="actions"><button id="addMiner">+ Thêm Miner</button><button class="danger" id="clearMiners">Xóa Miner</button></div></section>
+<section class="panel"><h2>3. Miner sở hữu</h2><form id="minerFilterForm" class="inventory-filter"><h3>Lọc Miner</h3><div class="inventory-filter-fields"><label>Điều kiện<select id="minerFilterMode"><option value="power">Bỏ máy có power nhỏ hơn (&lt;)</option><option value="bonus">Bỏ máy có bonus lớn hơn (&gt;)</option></select></label><label><span id="minerFilterLabel">Power nhỏ hơn</span><input id="minerFilterValue" type="number" min="0" step="any" placeholder="Ví dụ: 100" required></label><label id="minerFilterUnitField">Đơn vị<select id="minerFilterUnit"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option><option>YH/s</option></select></label><button type="submit" class="danger">Bỏ máy</button></div><small id="minerFilterStatus" role="status" aria-live="polite"></small></form><div class="scroll"><div style="min-width:690px"><div class="entry muted"><span>Tên máy</span><span>Power</span><span>Đơn vị</span><span>Bonus %</span><span>Cells/máy</span><span>Số lượng</span><span></span></div><div id="miners"></div></div></div><div class="actions"><button id="addMiner">+ Thêm Miner</button><button class="danger" id="clearMiners">Xóa Miner</button></div></section>
 <section class="panel"><h2>4. Rack sở hữu</h2><form id="rackFilterForm" class="inventory-filter"><h3>Lọc Rack</h3><div class="inventory-filter-fields"><label>Điều kiện<select id="rackFilterMode"><option value="cells">Bỏ rack có số Cells bằng (=)</option><option value="bonus">Bỏ rack có bonus lớn hơn (&gt;)</option></select></label><label><span id="rackFilterLabel">Số Cells bằng</span><input id="rackFilterValue" type="number" min="1" step="1" placeholder="Ví dụ: 6" required></label><button type="submit" class="danger">Bỏ rack</button></div><small id="rackFilterStatus" role="status" aria-live="polite"></small></form><div class="scroll"><div style="min-width:510px"><div class="entry rack muted"><span>Tên Rack</span><span>Bonus %</span><span>Cells/Rack</span><span>Số lượng</span><span></span></div><div id="racks"></div></div></div><div class="actions"><button id="addRack">+ Thêm Rack</button><button class="danger" id="clearRacks">Xóa Rack</button></div></section>
 
 <section class="panel" id="hamster-panel"><h2>5. Hamster và set sở hữu</h2>
@@ -4473,18 +4473,31 @@ function dotInfoFromMask(on,w,h,digitCount){
   if(digitCount&&left>=digitCount&&left-1>0)left-=1; // ký hiệu mũi tên/+ ở đầu
   return {hasDot:true,digitsLeft:left};
 }
-function parsePower(flat){const m=String(flat).replace(/,/g,'.').match(/([0-9]+(?:\.[0-9]{1,3})?)\s*([GTPEZ])\s*[HhtnN][\/\\|vVl1iI]{0,2}['’`]?\s*[s5S]\b/);return m?{power:Number(m[1]),unit:m[2].toUpperCase()+'H/s'}:null}
+function parsePower(flat){const m=String(flat).replace(/,/g,'.').match(/([0-9]+(?:\.[0-9]{1,3})?)\s*([GTPEZY])\s*[HhtnN][\/\\|vVl1iI]{0,2}['’`]?\s*[s5S]\b/);return m?{power:Number(m[1]),unit:m[2].toUpperCase()+'H/s'}:null}
 function parseCells(flat){const m=String(flat).match(/(?:Size\s*:?\s*)?([0-9]{1,2})\s*[CcG]e[l1Ii|]{2}[s5]?\b/i);return m?Number(m[1]):null}
 function parseQty(flat){const m=String(flat).match(/(?:Quantity|Quantit[yv]|Q[u0]antity|Qty|x)\s*:?\s*([0-9]{1,4})\b/i);return m?Number(m[1]):null}
 function bonusFromBody(flat){const m=String(flat).match(/B[o0]nus\s*:?\s*([^0-9%]{0,4}[0-9OoSl|., ]{1,9}\s*(?:%|96|9\b))/i);return m?parseBonusText(m[1]):null}
 if(typeof module!=='undefined')module.exports={sanitizeBonus,BUILTIN_MINERS,BUILTIN_RACKS,cleanName,similarity,matchName,parseBonusText,voteBonus,dotInfoFromMask,parsePower,parseCells,parseQty,bonusFromBody,editDistance,nameKey};
 </script><script>
 'use strict';
-const RANKS=[['Bronze I',0,.025],['Bronze II',.025,.05],['Bronze III',.05,.1],['Silver I',.1,.15],['Silver II',.15,.25],['Silver III',.25,.65],['Gold I',.65,1.5],['Gold II',1.5,3.5],['Gold III',3.5,16],['Platinum I',16,50],['Platinum II',50,100],['Platinum III',100,200],['Diamond I',200,375],['Diamond II',375,650],['Diamond III',650,1150],['Titan I',1150,2160],['Titan II',2160,4000],['Titan III',4000,13000],['Emerald I',13000,25000],['Emerald II',25000,70000],['Emerald III',70000,1e6],['Legend',1e6,Infinity]];
-const FACTOR={'GH/s':1e-9,'TH/s':1e-6,'PH/s':.001,'EH/s':1,'ZH/s':1000};
+const RANKS=[
+  ['Bronze I',0,.025],['Bronze II',.025,.05],['Bronze III',.05,.1],
+  ['Silver I',.1,.15],['Silver II',.15,.25],['Silver III',.25,.8],
+  ['Gold I',.8,1.8],['Gold II',1.8,6],['Gold III',6,20],
+  ['Platinum I',20,60],['Platinum II',60,90],['Platinum III',90,180],
+  ['Diamond I',180,350],['Diamond II',350,800],['Diamond III',800,1600],
+  ['Titan I',1600,2800],['Titan II',2800,5000],['Titan III',5000,24000],
+  ['Emerald I',24000,150000],['Emerald II',150000,1e6],['Emerald III',1e6,100e6],
+  ['Legend',100e6,Infinity]
+];
+const FACTOR={'GH/s':1e-9,'TH/s':1e-6,'PH/s':.001,'EH/s':1,'ZH/s':1e3,'YH/s':1e6};
 const $=id=>document.getElementById(id);const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—';
-const unitRank=v=>v===Infinity?'Không giới hạn':v<1?Number((v*1000).toPrecision(9))+' PH/s':v>=1000?Number((v/1000).toPrecision(9))+' ZH/s':Number(v.toPrecision(9))+' EH/s';
-const showP=v=>{if(!Number.isFinite(v))return '—';for(const u of ['ZH/s','EH/s','PH/s','TH/s','GH/s'])if(Math.abs(v)>=FACTOR[u]||u==='GH/s')return fmt(v/FACTOR[u],3)+' '+u};
+function unitRank(value){
+  if(value===Infinity)return 'Không giới hạn';
+  const unit=value>=FACTOR['YH/s']?'YH/s':value>=FACTOR['ZH/s']?'ZH/s':value>=1?'EH/s':'PH/s';
+  return Number((value/FACTOR[unit]).toPrecision(9))+' '+unit;
+}
+const showP=v=>{if(!Number.isFinite(v))return '—';for(const u of ['YH/s','ZH/s','EH/s','PH/s','TH/s','GH/s'])if(Math.abs(v)>=FACTOR[u]||u==='GH/s')return fmt(v/FACTOR[u],3)+' '+u};
 const norm=s=>String(s||'').toLocaleLowerCase().trim().replace(/\s+/g,' ');
 const rankOf=p=>Math.max(0,RANKS.findIndex(r=>p>=r[1]&&p<r[2]));
 function suggestedHamsterRank(basePower,totalRankPower){
@@ -5549,7 +5562,7 @@ const lookup=new Map();for(const m of catalog){const k=norm(m.name);if(!lookup.h
 const byId=new Map(catalog.map(m=>[m.id,m]));
 const $=id=>document.getElementById(id);
 let found=[];
-const unitMap={gh:'GH/s',th:'TH/s',ph:'PH/s',eh:'EH/s',zh:'ZH/s'};
+const unitMap={gh:'GH/s',th:'TH/s',ph:'PH/s',eh:'EH/s',zh:'ZH/s',yh:'YH/s'};
 function num(x){return Number(String(x).replace(/,/g,'.'))}
 function classifyTextItem(name,power,cells,sectionType){
  // Power is a miner attribute. A word inside an item name is never a type marker.
@@ -5562,7 +5575,7 @@ function classifyTextItem(name,power,cells,sectionType){
 }
 function parse(text){
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),rows=[];
- const powerRE=/(?:power\s*:?\s*)?([\d.,]+)\s*(Gh|Th|Ph|Eh|Zh)\s*\/\s*s/i;
+ const powerRE=/(?:power\s*:?\s*)?([\d.,]+)\s*(Gh|Th|Ph|Eh|Zh|Yh)\s*\/\s*s/i;
  const reserved=/^(?:set|size|power|bonus|quantity|miner details|racks details|rack details|can't be sold|can be sold|inventory|collection|sell|marketplace)$/i;
  let sectionType=null;
  const starts=(k)=> k+1<lines.length && (/^(?:set|.+\s+set)$/i.test(lines[k+1])||/^size\s*:/i.test(lines[k+1])) && !reserved.test(lines[k]) && !powerRE.test(lines[k]) && !/\bset$/i.test(lines[k]);
@@ -5661,7 +5674,7 @@ $('rc-import-text').onclick=()=>{
 <script id="rc-power-converter-js">
 (()=>{
   'use strict';
-  const factors={'GH/s':1,'TH/s':1e3,'PH/s':1e6,'EH/s':1e9,'ZH/s':1e12};
+  const factors={'GH/s':1,'TH/s':1e3,'PH/s':1e6,'EH/s':1e9,'ZH/s':1e12,'YH/s':1e15};
   const input=document.getElementById('rc-convert-input');
   const from=document.getElementById('rc-convert-from');
   const to=document.getElementById('rc-convert-to');
