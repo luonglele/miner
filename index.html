@@ -1,5 +1,5 @@
 <!doctype html><html lang="vi"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optimizing RollerCoin · Miner, Rack & Hamster</title><style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bang hội RollerCoin Việt Nam</title><style>
 :root{color-scheme:dark;font-family:system-ui,Segoe UI,Arial;background:#0c1428;color:#e9f0ff}*{box-sizing:border-box}body{margin:0}header{padding:22px 3vw;background:#121e38;border-bottom:1px solid #324766}h1{margin:0 0 8px;font-size:26px}p{color:#a9bedc;line-height:1.5}.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;padding:18px 3vw}.panel{background:#15213a;border:1px solid #304364;border-radius:14px;padding:17px;margin-bottom:15px}h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:12px 0}button,input,select{font:inherit}input,select{background:#0c1830;color:#fff;border:1px solid #435a7d;border-radius:8px;padding:9px;min-width:0;width:100%}button{background:#376ef0;color:white;border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:650}button.secondary{background:#293b5c}button.danger{background:#69344b}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.entry{display:grid;grid-template-columns:minmax(110px,2fr) minmax(70px,1fr) 95px 80px 75px 75px 40px;gap:7px;margin:8px 0;align-items:center}.entry.rack{grid-template-columns:minmax(130px,2fr) 100px 100px 80px 40px}.entry button{padding:9px 5px}.muted,small{color:#a9bedc}.drop{border:2px dashed #55759e;padding:22px;text-align:center;border-radius:12px;cursor:pointer;background:#0e1a31}.shots{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.shot{width:170px;background:#1c2d49;border-radius:10px;padding:8px}.shot img{width:100%;height:100px;object-fit:contain}.shot select{margin:5px 0}.shot button{width:100%}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:9px 7px;border-bottom:1px solid #304364;text-align:left;white-space:nowrap}td input,td select{min-width:56px}tr.active{background:#153f4e}tr.target{outline:1px solid #23d7cb}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{background:#0e1b33;border-radius:10px;padding:12px}#hamsterPowerRank{display:block}#hamsterPowerRank[hidden]{display:none}.stat strong{display:block;color:#4fe0d3;font-size:21px;margin-top:6px}.result{padding:12px;background:#0d2337;border-left:3px solid #27d8cc;margin:10px 0;border-radius:6px}.warn{color:#ffd39a}.ok{color:#62e6bc}details{margin:10px 0}pre{white-space:pre-wrap;max-height:220px;overflow:auto}.review input[type=checkbox]{width:auto}.review td{white-space:normal}.review input{min-width:48px}.review th:nth-child(3),.review td:nth-child(3){min-width:250px;width:34%}.review td:nth-child(3) input{min-width:230px;width:100%}.review th:nth-child(1),.review td:nth-child(1){width:42px}.review th:nth-child(2),.review td:nth-child(2){width:90px}.review td:nth-child(4) input,.review td:nth-child(6) input,.review td:nth-child(7) input,.review td:nth-child(8) input{width:82px}.review td:nth-child(5) select{width:90px}.review{min-width:850px}.chip{display:inline-block;border:1px solid #4d7298;padding:3px 8px;border-radius:20px;color:#8fe7e3;font-size:12px}.hidden{display:none}label{display:block;color:#b6c9e6;margin:8px 0 4px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.help{font-size:12px}.progress{height:8px;background:#243752;border-radius:10px;overflow:hidden}.progress>div{height:100%;background:#28cfc1} @media(max-width:1050px){.layout{grid-template-columns:1fr}}@media(max-width:690px){.entry{grid-template-columns:1.5fr 1fr 75px;gap:5px}.entry.rack{grid-template-columns:1fr 1fr 1fr 1fr 35px}.stats{grid-template-columns:1fr 1fr}.panel{padding:12px}h1{font-size:21px}}
 .shot{width:200px}.shot canvas.thumb{width:100%;background:#0b1426;border-radius:6px}.shot select,.shot small{display:block;margin:4px 0}.review{min-width:1050px}.review td:nth-child(9){min-width:180px;font-size:12px}button:disabled{opacity:.55;cursor:wait}.review td:nth-child(2) select{min-width:86px}
 .toast{position:fixed;right:18px;bottom:18px;z-index:9999;background:#123a36;border:1px solid #27d8cc;color:#e9f0ff;padding:12px 16px;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);max-width:min(380px,calc(100vw - 36px));opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .22s ease,transform .22s ease;font-weight:650}
@@ -36,8 +36,206 @@
 .plan-layout .plan-rack-name{color:#e9f0ff}
 .plan-layout .plan-miners{margin:8px 0 0;padding-left:24px}
 .plan-layout .plan-miner{margin:5px 0;line-height:1.6;color:#bdd0eb;white-space:normal;overflow-wrap:anywhere}
-</style><style id="plan-access-style">.plan-lock{margin:16px 0;padding:16px;border:1px solid #435a7d;border-radius:10px;background:#0e1b33}.plan-lock p{margin:8px 0}.plan-lock form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.plan-lock label{flex:1;min-width:180px;max-width:360px}.plan-lock input{margin-top:6px}.plan-lock button{min-height:42px}.plan-access-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#8fe0bb}.plan-access-bar button{padding:6px 10px;font-size:13px}</style><style id="inventory-filter-style">.inventory-filter{border-bottom:1px solid #304364;margin:0 0 14px;padding:0 0 12px}.inventory-filter-fields{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:8px}.inventory-filter-fields label{flex:1 1 150px;margin:0;min-width:0}.inventory-filter-fields label:first-child{flex:2 1 260px}.inventory-filter-fields input,.inventory-filter-fields select{display:block;margin-top:5px}.inventory-filter-fields button{flex:0 0 auto}.inventory-filter-fields [hidden]{display:none}@media(max-width:690px){.inventory-filter-fields label:first-child{flex-basis:100%}.inventory-filter-fields button{width:100%}}</style></head><body>
-<header><h1>Optimizing RollerCoin · Tối ưu Miner + Rack</h1><h2>Liên hệ tác giả qua Telegram: @canhtam286</h2><p> Tối ưu Power cho bạn</p></header><div class="layout"><div>
+</style><style id="plan-access-style">.plan-lock{margin:16px 0;padding:16px;border:1px solid #435a7d;border-radius:10px;background:#0e1b33}.plan-lock p{margin:8px 0}.plan-lock form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.plan-lock label{flex:1;min-width:180px;max-width:360px}.plan-lock input{margin-top:6px}.plan-lock button{min-height:42px}.plan-access-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#8fe0bb}.plan-access-bar button{padding:6px 10px;font-size:13px}</style><style id="inventory-filter-style">.inventory-filter{border-bottom:1px solid #304364;margin:0 0 14px;padding:0 0 12px}.inventory-filter-fields{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:8px}.inventory-filter-fields label{flex:1 1 150px;margin:0;min-width:0}.inventory-filter-fields label:first-child{flex:2 1 260px}.inventory-filter-fields input,.inventory-filter-fields select{display:block;margin-top:5px}.inventory-filter-fields button{flex:0 0 auto}.inventory-filter-fields [hidden]{display:none}@media(max-width:690px){.inventory-filter-fields label:first-child{flex-basis:100%}.inventory-filter-fields button{width:100%}}</style>
+<style id="guild-shell-style">
+.guild-shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+.guild-sidebar{position:sticky;top:0;align-self:start;min-height:100vh;max-height:100vh;overflow:auto;padding:24px 14px;background:#101c30;border-right:1px solid #2b3d57}
+.guild-brand{display:flex;align-items:center;gap:11px;margin:0 5px 30px;color:#f3f7ff;text-decoration:none;font-weight:750;font-size:15px;line-height:1.25}
+.guild-brand-mark{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#57e3d1;color:#0c2532;font-size:15px;font-weight:850}
+.guild-nav{display:grid;gap:5px}
+.guild-nav a{display:flex;align-items:center;gap:10px;min-height:45px;padding:8px 10px;border:1px solid transparent;border-radius:8px;color:#b4c7df;text-decoration:none;font-size:14px;font-weight:650}
+.guild-nav a:hover{background:#182b43;color:#f2f8ff}
+.guild-nav a[aria-current="page"]{background:#1c374b;border-color:#305063;color:#f0fffd}
+.guild-nav a[aria-current="page"] .guild-icon{color:#62ecd9}
+.guild-icon{display:inline-grid;place-items:center;flex:none;width:24px;font-size:21px;line-height:1;color:#92c9ed}
+.guild-main,.guild-main .layout>div,.guild-main .layout>aside{min-width:0}
+[data-guild-page][hidden]{display:none}
+[data-guild-page] :focus-visible,.guild-sidebar :focus-visible{outline:2px solid #61e5d4;outline-offset:3px}
+.guild-content{max-width:1120px;margin:0 auto;padding:clamp(16px,4vw,52px)}
+.guild-hero{position:relative;padding:clamp(24px,5vw,62px);overflow:hidden;border:1px solid #365773;border-radius:20px;background:radial-gradient(ellipse at 100% 5%,#246075 0%,transparent 56%),linear-gradient(135deg,#192945,#122139 75%)}
+.guild-hero h1{max-width:760px;margin:0 0 22px;color:#f5f9ff;font-size:clamp(29px,4.1vw,55px);line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+.guild-flag{display:inline-grid;place-items:center;vertical-align:.14em;width:1.56em;height:1.04em;border-radius:.14em;background:#da251d;color:#ffff00;font-size:.59em;line-height:1;letter-spacing:0}
+.guild-zalo{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:9px 15px;border-radius:8px;background:#5ce0d0;color:#0a2532;text-decoration:none;font-weight:760}
+.guild-zalo:hover{background:#86f1e2}
+.guild-tools{margin-top:30px}
+.guild-tools h2{font-size:22px;margin-bottom:14px}
+.guild-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;margin:0;list-style:none}
+.guild-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:12px;height:100%;padding:16px;border:1px solid #304665;border-radius:12px;background:#15213a;color:#e9f0ff;text-decoration:none}
+.guild-card:hover{border-color:#5bc8bf;background:#182b43}
+.guild-card .guild-icon{width:37px;height:37px;border-radius:9px;background:#20344e}
+.guild-card strong{display:block;margin-top:2px}
+.guild-card p{margin:5px 0 0;font-size:13px}
+.guild-arrow{color:#71d9d0}
+#guild-hamsters h1{margin-bottom:16px}
+@media (max-width:1274px){.guild-main .layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){
+  .guild-shell{display:block}
+  .guild-sidebar{position:static;min-height:0;max-height:none;overflow:visible;padding:12px 14px;border-right:0;border-bottom:1px solid #2b3d57}
+  .guild-brand{margin:0 0 9px}
+  .guild-brand-mark{width:34px;height:34px;border-radius:9px}
+  .guild-brand br{display:none}
+  .guild-nav{display:flex;flex-wrap:wrap;gap:4px}
+  .guild-nav a{min-height:42px;padding:6px 8px}
+}
+@media (max-width:570px){.guild-cards{grid-template-columns:1fr}}
+</style>
+<style id="hamster-catalog-style">
+#guild-hamsters{max-width:1380px}
+.hc-intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:0 0 14px;margin-bottom:22px;background:none;border-bottom:1px solid #304665}
+#guild-hamsters .hc-intro h1{margin:0;font-size:clamp(26px,4vw,38px)}
+.hc-jumps{display:flex;gap:6px}
+.hc-jumps a{color:#9cdedb;text-decoration:none;padding:8px;border-radius:7px}
+.hc-jumps a:hover{background:#1c374b}
+.hc-controls{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:12px}
+.hc-controls label{margin:0}
+.hc-controls input,.hc-controls select{margin-top:6px}
+.hc-filter-options{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
+.hc-filter-options label{display:flex;align-items:center;gap:7px;margin:0}
+.hc-filter-options input{width:auto}
+.hc-filters details{margin-bottom:0}
+.hc-count{font-size:14px;margin:0 0 12px}
+.hc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+.hc-card,.hc-set-card{min-width:0;padding:15px;border:1px solid #36506d;border-radius:13px;background:#15213a}
+.hc-card{display:flex;flex-direction:column;gap:12px}
+.hc-card-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.hc-card-top h3,.hc-card p,.hc-set-card p{margin:0}
+.hc-generation{color:#87d4cf;white-space:nowrap;font-size:12px}
+.hc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+.hc-stats div{padding:7px 4px;border-radius:7px;background:#0e1a31;text-align:center}
+.hc-stats dt{color:#adc3dd;font-size:11px}
+.hc-stats dd{margin:3px 0 0;font-weight:750}
+.hc-skills{font-size:13px}
+.hc-ultimate-label{color:#ddc3ff;font-size:13px}
+.hc-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:auto}
+.hc-card-actions button,.hc-set-card button{padding:7px 10px;font-size:13px}
+.hc-ownership{font-size:12px;color:#86e8c8}
+#hc-sets-section{margin-top:34px}
+.hc-sets{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.hc-set-card progress{display:block;width:100%;height:8px;margin:10px 0 14px;accent-color:#55dfcf}
+.hc-set-card ul{padding-left:19px;margin:12px 0 0;color:#bfd2eb;font-size:13px}
+.hc-set-card li + li{margin-top:6px}
+#hc-detail{width:min(800px,calc(100% - 24px));max-height:calc(100% - 28px);padding:0;border:1px solid #456383;border-radius:15px;background:#15213a;color:#e9f0ff}
+#hc-detail::backdrop{background:#070f22bf}
+.hc-dialog-bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px}
+.hc-dialog-bar h2{margin:0}
+.hc-dialog-content{padding:0 16px 16px}
+#hc-level-control{display:flex;align-items:center;gap:8px;margin:12px 0}
+#hc-level-control[hidden]{display:none}
+#hc-level{width:auto}
+#hl-details .hc-preview-col{background:#1d4751;color:#c6fff3}
+@media(max-width:620px){.hc-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.hc-controls label:first-child{grid-column:1/-1}}
+</style>
+<style id="expeditions-style">
+#guild-expeditions{max-width:1260px}
+.exp-heading{margin-bottom:22px}
+.exp-heading h1{font-size:clamp(27px,4vw,38px);margin-bottom:4px}
+.exp-heading p{margin:0}
+.exp-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(100px,.4fr);gap:12px}
+.exp-controls label,.exp-bonuses label{margin:0}
+.exp-controls input,.exp-controls select,.exp-bonuses select{margin-top:5px}
+.exp-bonuses{display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid #304665}
+.exp-bonuses[hidden],.exp-bonuses [hidden]{display:none}
+.exp-bonuses label{min-width:0;max-width:100%}
+.exp-check{display:flex;align-items:center;gap:8px;min-height:42px}
+.exp-check input{width:auto}
+.exp-summary{margin:0 0 12px;font-size:14px}
+.exp-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.exp-card{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #395471;border-top:3px solid var(--exp-accent,#69c9df);border-radius:12px;background:#15213a}
+.exp-card h3{margin:0;color:#f4f8ff;font-size:17px}
+.exp-card dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:0;font-size:13px;color:#b9cde6}
+.exp-card dd{margin:0;font-weight:750;color:#e9f0ff;text-align:right}
+.exp-chance{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:#b9cde6;font-size:13px}
+.exp-chance strong{color:#67ecce;font-size:23px;font-variant-numeric:tabular-nums}
+.exp-card progress{width:100%;height:8px;accent-color:#5ce0d0}
+@media(max-width:840px){.exp-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.exp-results{grid-template-columns:minmax(0,1fr)}.exp-controls{grid-template-columns:minmax(0,1fr) 92px}.exp-controls label:first-child{grid-column:1/-1}}
+</style>
+<style id="guild-cooldown-style">
+#guild-hoi-game{max-width:1330px}
+#guild-cooldown-title{font-size:clamp(27px,4vw,38px);margin-bottom:18px}
+.strategy-summary{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px}
+.strategy-summary span,.strategy-summary small{display:block;color:#b1c6df;font-size:13px}
+.strategy-summary strong{display:block;margin:3px 0;font-variant-numeric:tabular-nums}
+.strategy-actions{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto}
+.strategy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,282px),1fr));align-items:start;gap:12px}
+.strategy-game{padding:13px;margin:0;min-width:0}
+.strategy-top,.strategy-bottom{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.strategy-top h2{margin:0;font-size:16px}
+.strategy-menu{position:relative;margin:0}
+.strategy-menu summary{display:block;padding:3px 8px;border-radius:6px;cursor:pointer;color:#bfd2e9}
+.strategy-menu summary::-webkit-details-marker{display:none}
+.strategy-menu[open] summary,.strategy-menu summary:hover{background:#2a405f}
+.strategy-menu div{display:grid;gap:5px;position:absolute;right:0;top:100%;z-index:3;width:max-content;max-width:210px;padding:6px;border:1px solid #435b7a;border-radius:8px;background:#1b2c46;box-shadow:0 8px 18px #080e1980}
+.strategy-state{margin:7px 0 9px;color:#c4d4e9;font-size:13px}
+.strategy-state strong{color:#e8f5ff}
+.strategy-bars{display:grid;gap:5px;margin-bottom:12px}
+.strategy-bar-row{display:grid;grid-template-columns:26px repeat(3,minmax(0,1fr));gap:5px;align-items:center;color:#b1c6df;font:12px system-ui,sans-serif}
+.strategy-bar-row i{height:5px;border-radius:5px;background:#2d4260}
+.strategy-bar-row i.filled{background:#5de5d4}
+.strategy-bottom time{color:#a9bedc;font-size:12px;font-variant-numeric:tabular-nums}
+.strategy-bottom time[data-running="true"]{color:#a1e9df}
+.strategy-bottom .actions{margin:0;gap:5px;justify-content:flex-end}
+.strategy-bottom button,.strategy-menu button{font-size:12px;padding:6px 9px}
+.strategy-bottom [data-strategy-action="win"]{background:#59dfcf;color:#0e2738}
+.strategy-game button:disabled{cursor:default}
+@media(max-width:580px){.strategy-actions{width:100%;margin-left:0}}
+</style>
+</head><body>
+
+<div class="guild-shell">
+  <div class="guild-sidebar">
+    <a class="guild-brand" href="?page=trang-chu" data-guild-route="trang-chu">
+      <span class="guild-brand-mark" aria-hidden="true">RC</span>
+      <span>Bang hội<br>RollerCoin Việt Nam</span>
+    </a>
+    <nav class="guild-nav" aria-label="Công cụ RollerCoin">
+      <a href="?page=trang-chu" data-guild-route="trang-chu" aria-controls="guild-trang-chu" aria-current="page"><span class="guild-icon" aria-hidden="true">⌂</span>Trang chủ</a>
+      <a href="?page=toi-uu-phong" data-guild-route="toi-uu-phong" aria-controls="guild-toi-uu-phong"><span class="guild-icon" aria-hidden="true">▦</span>Tối ưu phòng</a>
+      <a href="?page=hamsters" data-guild-route="hamsters" aria-controls="guild-hamsters"><span class="guild-icon" aria-hidden="true">🐾</span>Hamsters</a>
+      <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
+      <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
+      <a href="?page=hoi-game" data-guild-route="hoi-game" aria-controls="guild-hoi-game"><span class="guild-icon" aria-hidden="true">◷</span>Thời gian hồi game</a>
+    </nav>
+  </div>
+  <main class="guild-main">
+    <section id="guild-trang-chu" class="guild-content" data-guild-page aria-labelledby="guild-home-title">
+      <div class="guild-hero">
+        <h1 id="guild-home-title" tabindex="-1">Chào mừng đến với Bang hội RollerCoin Việt Nam <span class="guild-flag" role="img" aria-label="Cờ Việt Nam">★</span></h1>
+        <a class="guild-zalo" href="https://zalo.me/g/bgcltxipe1ebwzbduquq" target="_blank" rel="noopener noreferrer">Tham gia nhóm Zalo <span aria-hidden="true">↗</span></a>
+      </div>
+      <section class="guild-tools" aria-labelledby="guild-tools-title">
+        <h2 id="guild-tools-title">Danh sách công cụ</h2>
+        <ul class="guild-cards">
+          <li><a class="guild-card" href="?page=toi-uu-phong" data-guild-route="toi-uu-phong">
+            <span class="guild-icon" aria-hidden="true">▦</span>
+            <div><strong>Tối ưu phòng</strong><p>Tối ưu bố trí miner và rack với hamster và set sở hữu.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=hamsters" data-guild-route="hamsters">
+            <span class="guild-icon" aria-hidden="true">🐾</span>
+            <div><strong>Hamsters</strong><p>Tra cứu chỉ số, kỹ năng, Ultimate và set của hamster.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=expeditions" data-guild-route="expeditions">
+            <span class="guild-icon" aria-hidden="true">⚑</span>
+            <div><strong>Expeditions</strong><p>So sánh tỷ lệ sống sót của hamster theo level và độ khó từng ải.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=freon" data-guild-route="freon">
+            <span class="guild-icon" aria-hidden="true">❄</span>
+            <div><strong>Freon</strong><p>Sắp cập nhật</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=hoi-game" data-guild-route="hoi-game">
+            <span class="guild-icon" aria-hidden="true">◷</span>
+            <div><strong>Thời gian hồi game</strong><p>Theo dõi độ khó, level và thời gian hồi 12 giờ của từng game.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+        </ul>
+      </section>
+    </section>
+    <div id="guild-toi-uu-phong" data-guild-page hidden>
+<header><h1 tabindex="-1">Optimizing RollerCoin · Tối ưu Miner + Rack</h1><h2>Liên hệ tác giả qua Telegram: @canhtam286</h2><p> Tối ưu Power cho bạn</p></header><div class="layout"><div>
 <section class="panel" id="rc-gallery"><h2>Thư viện ảnh Miner / Rack</h2><p class="help">Kéo ảnh để đổi thứ tự. Nhấp đúp vào tên thư mục hoặc tên ảnh để đổi tên; bấm ra ngoài để lưu.</p><div class="rg-toolbar"><button id="rg-new" type="button">+ Tạo thư mục</button><button id="rg-delete-folder" class="danger" type="button">Xóa thư mục</button><button id="rg-export" class="secondary" type="button">Sao lưu JSON</button><button id="rg-import" class="secondary" type="button">Khôi phục JSON</button><input type="file" id="rg-import-file" accept="application/json,.json" hidden></div><div id="rg-folders" class="rg-folders"></div><div id="rg-drop" class="rg-drop" tabindex="0">Bấm vào đây rồi Ctrl+V để dán ảnh, hoặc kéo ảnh vào / chọn tệp.<div class="actions" style="justify-content:center"><button id="rg-pick" type="button">Chọn ảnh</button><input type="file" id="rg-files" accept="image/*" multiple hidden></div></div><p id="rg-status" class="rg-info" aria-live="polite"></p><div id="rg-grid" class="rg-grid"></div><div id="rg-preview" class="rg-preview"><button type="button" id="rg-preview-close">Đóng ×</button><img alt="Ảnh phóng to"></div></section>
 <section class="panel" id="rc-power-converter">
 <h2>1. Chuyển đổi sức mạnh đào</h2>
@@ -61,7 +259,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 <section class="panel"><h2>3. Miner sở hữu</h2><form id="minerFilterForm" class="inventory-filter"><h3>Lọc Miner</h3><div class="inventory-filter-fields"><label>Điều kiện<select id="minerFilterMode"><option value="power">Bỏ máy có power nhỏ hơn (&lt;)</option><option value="bonus">Bỏ máy có bonus lớn hơn (&gt;)</option></select></label><label><span id="minerFilterLabel">Power nhỏ hơn</span><input id="minerFilterValue" type="number" min="0" step="any" placeholder="Ví dụ: 100" required></label><label id="minerFilterUnitField">Đơn vị<select id="minerFilterUnit"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option></select></label><button type="submit" class="danger">Bỏ máy</button></div><small id="minerFilterStatus" role="status" aria-live="polite"></small></form><div class="scroll"><div style="min-width:690px"><div class="entry muted"><span>Tên máy</span><span>Power</span><span>Đơn vị</span><span>Bonus %</span><span>Cells/máy</span><span>Số lượng</span><span></span></div><div id="miners"></div></div></div><div class="actions"><button id="addMiner">+ Thêm Miner</button><button class="danger" id="clearMiners">Xóa Miner</button></div></section>
 <section class="panel"><h2>4. Rack sở hữu</h2><form id="rackFilterForm" class="inventory-filter"><h3>Lọc Rack</h3><div class="inventory-filter-fields"><label>Điều kiện<select id="rackFilterMode"><option value="cells">Bỏ rack có số Cells bằng (=)</option><option value="bonus">Bỏ rack có bonus lớn hơn (&gt;)</option></select></label><label><span id="rackFilterLabel">Số Cells bằng</span><input id="rackFilterValue" type="number" min="1" step="1" placeholder="Ví dụ: 6" required></label><button type="submit" class="danger">Bỏ rack</button></div><small id="rackFilterStatus" role="status" aria-live="polite"></small></form><div class="scroll"><div style="min-width:510px"><div class="entry rack muted"><span>Tên Rack</span><span>Bonus %</span><span>Cells/Rack</span><span>Số lượng</span><span></span></div><div id="racks"></div></div></div><div class="actions"><button id="addRack">+ Thêm Rack</button><button class="danger" id="clearRacks">Xóa Rack</button></div></section>
 
-<section class="panel" id="hamster-lookup"><h2>Tra cứu Hamster</h2><p class="help">Gõ tên để xem chỉ số, kỹ năng, Ultimate và set. Có thể tìm bằng một phần tên, không phân biệt chữ hoa/thường hay dấu nháy.</p><div class="hl-controls"><div><label for="hl-query">Tên hamster</label><input id="hl-query" type="search" placeholder="Ví dụ: Kitsumi, BB Smoke, Uncle Azoth…" autocomplete="off"></div><div><label for="hl-pick">Kết quả</label><select id="hl-pick"></select></div></div><label for="hl-filter">Tiêu chí lọc (tùy chọn)</label><input id="hl-filter" type="search" placeholder="Ví dụ: máu cao nhất; thế hệ 3 và may mắn cao nhất" autocomplete="off"><p class="help">Dùng “và” để kết hợp, “hoặc” để chọn một trong các điều kiện. Ví dụ: máu từ 60 đến 90 và có Ultimate; set Pirate; không có Ultimate.</p><p id="hl-filter-status" class="help" role="status"></p><div id="hl-results" class="scroll"></div><p id="hl-count" class="help" aria-live="polite"></p><div id="hl-details"></div></section>
 <section class="panel" id="hamster-panel"><h2>5. Hamster và set sở hữu</h2>
 <p class="help" id="hamster-data-status" aria-live="polite"></p>
 <p class="help">Thêm các hamster bạn sở hữu để nhận diện set. Bật “Có hiệu lực” khi hiệu ứng Expedition đang hoạt động; bật thêm “Ultimate” nếu kỹ năng đó cần kích hoạt. Có thể thêm nhiều bản cùng loại.</p>
@@ -81,6 +278,164 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 </div><aside><section class="panel"><h2>Bảng sức mạnh các Rank</h2><p class="help">Rank mục tiêu có viền xanh; Mức Rank tương ứng power thường của phương án tối đa được tô nền. Giảm power không làm tài khoản đã lên Rank tự hạ Rank.</p><div class="scroll"><table><thead><tr><th>Rank</th><th>Từ</th><th>Đến</th></tr></thead><tbody id="ranks"></tbody></table></div></section>
 <section class="panel"><h2>Quy tắc tính (theo RollerCoin FAQ)</h2><p class="help"><b>Power</b> = Power gốc các Miner <b>được lắp</b> × (1 + Bonus Miner) + Σ (Bonus Rack × Power gốc các máy nằm trên Rack đó).</p><p class="help">Bonus Miner: mỗi loại máy (cùng tên + cùng bonus) chỉ cộng một lần. Bonus Rack: mỗi Rack tăng riêng cho máy đặt trên nó, Rack trùng tên vẫn được tính riêng.</p><p class="help">Bộ tối ưu chọn subset Miner + Rack (không bắt buộc lắp hết) để power cao nhất dưới trần Rank: tham lam → nhánh-cận (chính xác với ≤ 60 máy nếu kịp thời gian) → simulated annealing nhiều lần khởi động lại → tinh chỉnh thêm/đổi/chuyển. Chạy nền trong Web Worker nên trang không bị treo.</p></section>
 </aside></div>
+
+<div id="rc-video-float" aria-label="Video YouTube nổi">
+  <div class="rc-video-bar"><span id="rc-video-title">Video hướng dẫn</span><div class="rc-video-actions">
+    <button type="button" id="rc-video-minimize" aria-label="Thu nhỏ video">−</button>
+    <button type="button" id="rc-video-close" aria-label="Đóng video">×</button>
+  </div></div>
+  <iframe id="rc-video-frame" class="rc-video-frame" data-src="https://www.youtube-nocookie.com/embed/80E5hke3-6M?rel=0" title="Video RollerCoin" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+<button type="button" id="rc-video-reopen" aria-label="Mở lại video">▶ Mở video</button>
+    </div>
+    <section id="guild-hamsters" class="guild-content" data-guild-page aria-labelledby="guild-hamsters-title" hidden>
+      <header class="hc-intro">
+        <h1 id="guild-hamsters-title" tabindex="-1">Hamsters</h1>
+        <div class="hc-jumps"><a href="#hamster-lookup" data-hc-jump="hamster-lookup">Danh mục</a><a href="#hc-sets-section" data-hc-jump="hc-sets-section">Bộ set</a></div>
+      </header>
+      <section id="hamster-lookup" aria-labelledby="hc-list-title">
+        <h2 id="hc-list-title" tabindex="-1">Danh mục hamster</h2>
+        <div class="panel hc-filters">
+          <div class="hc-controls">
+            <label>Tên hamster<input id="hl-query" type="search" placeholder="Ví dụ: Kitsumi, BB Smoke…" autocomplete="off"></label>
+            <label>Thế hệ<select id="hc-generation"><option value="">Tất cả</option></select></label>
+            <label>Kỹ năng<select id="hc-ability"><option value="">Tất cả</option></select></label>
+          </div>
+          <div class="hc-filter-options">
+            <label><input id="hc-ultimate" type="checkbox"> Có Ultimate</label>
+            <label><input id="hc-owned" type="checkbox"> Đang sở hữu</label>
+          </div>
+          <details>
+            <summary>Lọc nâng cao</summary>
+            <label for="hl-filter">Điều kiện</label>
+            <input id="hl-filter" type="search" placeholder="Ví dụ: thế hệ 3 và may mắn cao nhất" autocomplete="off">
+            <p class="help">Dùng “và” hoặc “hoặc” để kết hợp. Ví dụ: máu từ 60 đến 90 và có Ultimate.</p>
+            <p id="hl-filter-status" class="help" role="status"></p>
+          </details>
+        </div>
+        <p id="hl-count" class="hc-count" role="status"></p>
+        <div id="hl-results" class="hc-grid"></div>
+      </section>
+      <section id="hc-sets-section" aria-labelledby="hc-sets-title">
+        <h2 id="hc-sets-title" tabindex="-1">Bộ set</h2>
+        <div id="hc-sets" class="hc-grid hc-sets"></div>
+      </section>
+      <dialog id="hc-detail" aria-labelledby="hc-detail-title">
+        <header class="hc-dialog-bar">
+          <h2 id="hc-detail-title">Chi tiết hamster</h2>
+          <form method="dialog"><button type="submit" class="secondary">Đóng</button></form>
+        </header>
+        <div class="hc-dialog-content">
+          <label id="hc-level-control">Cấp xem thử
+            <select id="hc-level">
+              <option value="1">Cơ bản</option><option>10</option><option>20</option>
+              <option>30</option><option>40</option><option>50</option>
+            </select>
+          </label>
+          <div id="hl-details"></div>
+        </div>
+      </dialog>
+    </section>
+    <section id="guild-expeditions" class="guild-content" data-guild-page aria-labelledby="guild-expeditions-title" hidden>
+      <div class="exp-heading">
+        <h1 id="guild-expeditions-title" tabindex="-1">Expeditions</h1>
+        <p>Chọn hamster và level để so sánh tỷ lệ sống sót ở từng ải.</p>
+      </div>
+      <div class="panel exp-filters">
+        <div class="exp-controls">
+          <label>Tìm tên hamster<input id="exp-search" type="search" placeholder="Ví dụ: Kitsumi, BB Smoke…" autocomplete="off"></label>
+          <label>Hamster<select id="exp-hamster"></select></label>
+          <label>Level<select id="exp-level"></select></label>
+        </div>
+        <div class="exp-bonuses" id="exp-bonuses" hidden>
+          <label id="exp-build-label" hidden>Kỹ năng sống sót<select id="exp-build"></select></label>
+          <label id="exp-set-label" hidden>Ascension Set<select id="exp-set">
+            <option value="0">Chưa áp dụng</option><option value="5">2/3 thành viên (+5%)</option><option value="15">3/3 thành viên (+15%)</option>
+          </select></label>
+          <label id="exp-ultimate-label" class="exp-check" hidden><input id="exp-ultimate" type="checkbox"> Bật Ultimate</label>
+        </div>
+      </div>
+      <h2>Các ải Expedition</h2>
+      <p id="exp-summary" class="exp-summary" role="status"></p>
+      <div id="exp-results" class="exp-results"></div>
+    </section>
+    <section id="guild-freon" class="guild-content" data-guild-page aria-labelledby="guild-freon-title" hidden>
+      <h1 id="guild-freon-title" tabindex="-1">Freon</h1>
+      <p>Sắp cập nhật.</p>
+    </section>
+    <section id="guild-hoi-game" class="guild-content" data-guild-page aria-labelledby="guild-cooldown-title" hidden>
+      <h1 id="guild-cooldown-title" tabindex="-1">Thời gian hồi game</h1>
+      <div class="panel strategy-summary">
+        <div><span>Chờ giữa hai trận</span><strong id="strategy-cooldown">30 giây</strong><small id="strategy-played">0 lượt</small></div>
+        <div class="strategy-actions">
+          <button type="button" id="strategy-reset" class="secondary">Đặt lại tất cả</button>
+        </div>
+      </div>
+      <div id="strategy-games" class="strategy-grid"></div>
+    </section>
+  </main>
+</div>
+
+<script id="guild-navigation">
+(() => {
+  const pages = new Map(Array.from(document.querySelectorAll('[data-guild-page]'),
+    page => [page.id.slice('guild-'.length), page]));
+  const nav = Array.from(document.querySelectorAll('.guild-nav a'));
+  const siteName = 'Bang hội RollerCoin Việt Nam';
+  let currentPage;
+
+  function showPage({focus = false, scroll = false} = {}) {
+    const url = new URL(location.href);
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    const requested = (url.protocol === 'file:' && fragment.get('page')) || url.searchParams.get('page');
+    const hasOwnerLink = fragment.has('rc_owner');
+    const route = pages.has(requested) ? requested : hasOwnerLink ? 'toi-uu-phong' : 'trang-chu';
+    if (route === currentPage) return;
+
+    // Keep the optimizer reachable after its legacy link consumes the owner token.
+    if (!pages.has(requested) && hasOwnerLink) {
+      if (url.protocol === 'file:') {
+        fragment.set('page', route);
+        url.hash = fragment.toString();
+      } else {
+        url.searchParams.set('page', route);
+      }
+      history.replaceState(null, '', url);
+    }
+
+    for (const [name, page] of pages) page.hidden = name !== route;
+    for (const link of nav) {
+      if (link.dataset.guildRoute === route) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    const label = nav.find(link => link.dataset.guildRoute === route).lastChild.textContent.trim();
+    document.title = route === 'trang-chu' ? siteName : label + ' · ' + siteName;
+    currentPage = route;
+    document.dispatchEvent(new Event('guildpagechange'));
+    if (focus) pages.get(route).querySelector('h1').focus({preventScroll: true});
+    if (scroll) window.scrollTo(0, 0);
+  }
+
+  document.querySelector('.guild-shell').addEventListener('click', event => {
+    const link = event.target.closest('a[data-guild-route]');
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const url = new URL(location.href);
+    if (url.protocol === 'file:') {
+      url.hash = new URLSearchParams({page: link.dataset.guildRoute}).toString();
+    } else {
+      url.searchParams.set('page', link.dataset.guildRoute);
+      url.hash = '';
+    }
+    if (link.dataset.guildRoute !== currentPage) history.pushState(null, '', url);
+    showPage({focus: true, scroll: true});
+  });
+  window.addEventListener('popstate', () => showPage({focus: true}));
+  showPage();
+})();
+</script>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="hamster-catalog-fallback">{
   "schema_version": 3,
@@ -4237,7 +4592,7 @@ function updateHamsterView(h){
 function hamsterChanged(){
  const h=hamsterConfig();
  $('hamster-summary').textContent=hamsterRows.length?`Sở hữu ${hamsterRows.length} hamster · ${hamsterRows.filter(h=>h.active).length} có hiệu lực · Sức mạnh từ xa: M × ${h.flat} · Thưởng từ xa: +${fmt(h.bonus)}% · Tổng cộng thêm: M × ${fmt(h.flat+h.bonus/100,3)}.`:'Chưa chọn hamster — tính như phiên bản không hamster.';
- for(const row of hamsterRows)updateHamsterView(row);renderHamsterSets();
+ for(const row of hamsterRows)updateHamsterView(row);renderHamsterSets();populateHamsterLookup();
  $('result').replaceChildren();$('status').textContent='Cấu hình đã thay đổi. Bấm tìm phương án để tính lại.';
  window.__maxPower=null;refreshSoon();
 }
@@ -4284,7 +4639,7 @@ function validateHamsterCatalog(c){
  for(const s of c.sets)if(!Array.isArray(s.members)||s.members.some(id=>!ids.has(id))||!Array.isArray(s.levels))throw Error('Thành viên set không hợp lệ');
  return c;
 }
-/* Read-only hamster encyclopedia; shares the same catalog as the optimizer. */
+/* Hamster lookup and shared catalog. */
 const LOOKUP_LABELS={...HAMSTER_LABELS};
 function lookupKey(text){return String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function hamsterBaseTotal(stats){const values=[stats?.health,stats?.strength,stats?.luck];return values.every(v=>typeof v==='number'&&Number.isFinite(v))?values.reduce((a,b)=>a+b,0):undefined}
@@ -4305,7 +4660,7 @@ function lookupAbilityNote(e){
  return notes[e.type]||'';
 }
 function lookupMemberLink(id){const h=hamsterRecord(id);return h?'<button type="button" class="secondary hl-member" data-lookup-hamster="'+esc(id)+'">'+esc(h.name)+'</button>':esc(id)}
-function hamsterLookupHtml(p,catalog=hamsterCatalog){
+function hamsterLookupHtml(p,catalog,previewLevel){
  const b=p.base_stats||{},u=p.ultimate;
  let html='<div class="hl-heading"><h3>'+esc(p.name)+'</h3><span class="chip">Thế hệ '+esc(p.generation||'—')+'</span></div>';
  html+='<div class="hl-stats">'+[['Máu',b.health],['Sức mạnh',b.strength],['May mắn',b.luck],['Tổng chỉ số',hamsterBaseTotal(b)]].map(([label,value])=>'<div class="stat">'+label+'<strong>'+esc(value??'—')+'</strong></div>').join('')+'</div><p class="help">Đây là chỉ số gốc trong ảnh. Chỉ số thực tế có thể khác sau khi nâng cấp hoặc phân bổ điểm.</p>';
@@ -4314,11 +4669,11 @@ function hamsterLookupHtml(p,catalog=hamsterCatalog){
   html+='<p class="help">Mỗi ô kỹ năng chọn một phương án. Hiệu ứng có lợi và bất lợi của cùng phương án luôn đi kèm nhau.</p>';
   for(const slot of p.builder.slots){
    const scaled=slot.options.some(o=>o.effects.some(e=>Array.isArray(e.level_values)));
-   html+='<h4>Ô kỹ năng '+esc(slot.slot)+'</h4><div class="scroll"><table><thead><tr><th>Lựa chọn</th><th>Hiệu ứng</th>'+(scaled?['Cơ bản','Cấp 10','Cấp 20','Cấp 30','Cấp 40','Cấp 50'].map(t=>'<th>'+t+'</th>').join(''):'<th>Thông số</th>')+'</tr></thead><tbody>';
+   html+='<h4>Ô kỹ năng '+esc(slot.slot)+'</h4><div class="scroll"><table><thead><tr><th>Lựa chọn</th><th>Hiệu ứng</th>'+(scaled?hamsterPreviewLevels.map(level=>'<th'+(level===previewLevel?' class="hc-preview-col"':'')+'>'+(level===1?'Cơ bản':'Cấp '+level)+'</th>').join(''):'<th>Thông số</th>')+'</tr></thead><tbody>';
    for(const o of slot.options)for(const e of o.effects){
     html+='<tr><td>'+esc(hamsterOptionName(o))+'</td><td>'+esc(LOOKUP_LABELS[e.type]||e.type)+(e.role==='buff'?' <span class="ok">(có lợi)</span>':e.role==='debuff'?' <span class="warn">(bất lợi)</span>':'')+'</td>';
-    const values=scaled?[1,10,20,30,40,50].map(level=>levelValue(e,level)):[e.value];
-    html+=values.map(v=>'<td>'+esc(lookupValue(v,e.unit))+'</td>').join('')+'</tr>';
+    const values=scaled?hamsterPreviewLevels.map(level=>levelValue(e,level)):[e.value];
+    html+=values.map((v,i)=>'<td'+(scaled&&hamsterPreviewLevels[i]===previewLevel?' class="hc-preview-col"':'')+'>'+esc(lookupValue(v,e.unit))+'</td>').join('')+'</tr>';
    }
    html+='</tbody></table></div>';
   }
@@ -4357,10 +4712,6 @@ function hamsterLookupHtml(p,catalog=hamsterCatalog){
   html+='</tbody></table></div></div>';
  }
  return html;
-}
-function renderHamsterLookup(){
- const p=hamsterRecord($('hl-pick').value);
- $('hl-details').innerHTML=p?hamsterLookupHtml(p):'<p class="help">Không tìm thấy hamster phù hợp. Thử tên hoặc tiêu chí khác.</p>';
 }
 function lookupText(text){return String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[’']/g,'').replace(/\s+/g,' ').trim()}
 function lookupEffects(p){return [...(p.abilities||[]),...(p.builder?.slots||[]).flatMap(s=>s.options.flatMap(o=>o.effects)),...(p.ultimate?[p.ultimate]:[])]}
@@ -4430,20 +4781,270 @@ function compileHamsterFilter(query){
  return {test:p=>apply(hamsterCatalog.hamsters).includes(p),apply,labels};
 }
 
-function populateHamsterLookup(){
- const pick=$('hl-pick'),previous=pick.value,key=lookupKey($('hl-query').value);
- let filter;try{filter=compileHamsterFilter($('hl-filter').value);$('hl-filter-status').textContent=filter.labels.length?'Đang lọc: '+$('hl-filter').value:'';}catch(e){pick.replaceChildren();pick.disabled=true;$('hl-filter-status').textContent=e.message;$('hl-results').innerHTML='';$('hl-count').textContent='';$('hl-details').innerHTML='';return;}
- const matches=filter.apply(hamsterCatalog.hamsters.filter(p=>lookupKey(p.name).includes(key))).sort((a,b)=>a.generation-b.generation||a.name.localeCompare(b.name));pick.replaceChildren();
- for(const p of matches){const op=document.createElement('option');op.value=p.id;op.textContent='Gen '+p.generation+' · '+p.name;pick.append(op)}
- const exact=matches.find(p=>lookupKey(p.name)===key);pick.value=exact?.id||(matches.some(p=>p.id===previous)?previous:matches[0]?.id)||'';pick.disabled=!matches.length;
- $('hl-count').textContent=matches.length+' hamster phù hợp';
- $('hl-results').innerHTML=$('hl-filter').value.trim()&&matches.length?'<table><thead><tr><th>Tên hamster</th><th>Thế hệ</th><th>Máu</th><th>Sức mạnh</th><th>May mắn</th><th>Tổng chỉ số</th></tr></thead><tbody>'+matches.map(p=>'<tr><td>'+lookupMemberLink(p.id)+'</td><td>'+esc(p.generation)+'</td><td>'+esc(p.base_stats?.health??'—')+'</td><td>'+esc(p.base_stats?.strength??'—')+'</td><td>'+esc(p.base_stats?.luck??'—')+'</td><td>'+esc(hamsterBaseTotal(p.base_stats)??'—')+'</td></tr>').join('')+'</tbody></table>':'';renderHamsterLookup();
+const hamsterPreviewLevels = [1, 10, 20, 30, 40, 50];
+let hamsterDetailId = '';
+
+function hamsterCatalogCard(p, owned) {
+ const stats = [['Máu', p.base_stats?.health], ['Sức mạnh', p.base_stats?.strength], ['May mắn', p.base_stats?.luck]];
+ const abilities = p.builder ? 'Kỹ năng tùy chọn theo ô' : p.abilities?.map(effectText).join(' · ');
+ return `<article class="hc-card">
+  <div class="hc-card-top"><h3>${esc(p.name)}</h3><span class="hc-generation">Gen ${esc(p.generation ?? '—')}</span></div>
+  <dl class="hc-stats">${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value ?? '—')}</dd></div>`).join('')}</dl>
+  <p class="hc-skills">${esc(abilities || 'Chưa có thông tin kỹ năng')}</p>
+  ${p.ultimate ? `<p class="hc-ultimate-label">Ultimate · ${esc(HAMSTER_LABELS[p.ultimate.type] || p.ultimate.type)}</p>` : ''}
+  <div class="hc-card-actions">
+   <button type="button" class="secondary" data-lookup-hamster="${esc(p.id)}" aria-label="Chi tiết ${esc(p.name)}">Chi tiết</button>
+   ${owned ? `<span class="hc-ownership">Sở hữu ×${owned}</span>` : `<button type="button" data-hc-add="${esc(p.id)}" aria-label="Thêm ${esc(p.name)} vào Tối ưu phòng">+ Sở hữu</button>`}
+  </div>
+ </article>`;
 }
-function initHamsterLookup(){
- $('hl-query').oninput=populateHamsterLookup;$('hl-filter').oninput=populateHamsterLookup;$('hl-pick').onchange=renderHamsterLookup;
- $('hl-details').onclick=e=>{const b=e.target.closest('[data-lookup-hamster]');if(!b)return;$('hl-query').value='';$('hl-filter').value='';populateHamsterLookup();$('hl-pick').value=b.dataset.lookupHamster;renderHamsterLookup()};
- $('hl-results').onclick=e=>{const b=e.target.closest('[data-lookup-hamster]');if(!b)return;$('hl-pick').value=b.dataset.lookupHamster;renderHamsterLookup()};
+
+function renderHamsterCatalogSets(owned) {
+ $('hc-sets').innerHTML = activeHamsterSets().map(({set, count}) => {
+  const members = set.members.map(id => {
+   const record = hamsterRecord(id);
+   const label = (owned.has(id) ? '✓ ' : '') + (record?.name || id);
+   return `<button class="secondary" type="button" data-lookup-hamster="${esc(id)}"${owned.has(id) ? ' title="Đang sở hữu"' : ''}>${esc(label)}</button>`;
+  }).join('');
+  const effect = type => ({earned_xp:'XP nhận được',expedition_xp:'XP thám hiểm'})[type] || HAMSTER_LABELS[type] || type;
+  const milestones = set.levels.map(m => {
+   const amount = m.increment_percent ?? m.increment_value;
+   const unit = 'increment_percent' in m ? 'percent' : m.unit === 'minutes' ? 'phút' : m.unit;
+   return `<li><strong>${esc(m.required_distinct_members)}/${set.members.length}</strong> · ${esc(effect(m.effect))} ${esc(lookupValue(amount, unit))} · ${esc(m.reward_amount)} ${esc(m.reward_currency || '')}</li>`;
+  }).join('');
+  const total = set.full_set_total;
+  const fullSet = total ? `<li><strong>Đủ bộ</strong> · ${esc(effect(total.effect))} ${esc(lookupValue(total.total_percent ?? total.total_value, 'total_percent' in total ? 'percent' : total.unit === 'minutes' ? 'phút' : total.unit))} · ${esc(total.reward_total)} ${esc(total.reward_currency || '')}</li>` : '';
+  return `<article class="hc-set-card">
+   <div class="hc-card-top"><h3>${esc(set.name)}</h3><span class="hc-generation">${count}/${set.members.length} sở hữu</span></div>
+   <progress value="${count}" max="${set.members.length}" aria-label="Tiến độ ${esc(set.name)}"></progress>
+   <div class="hl-members">${members}</div><ul>${milestones}${fullSet}</ul>
+  </article>`;
+ }).join('');
+}
+
+function updateHamsterCatalogFilters() {
+ const generation = $('hc-generation'), ability = $('hc-ability');
+ const previousGeneration = generation.value, previousAbility = ability.value;
+ const records = hamsterCatalog.hamsters;
+ const generations = [...new Set(records.map(p => p.generation).filter(Number.isInteger))].sort((a,b) => a-b);
+ const types = [...new Set(records.flatMap(p => lookupEffects(p).map(e => e.type)).filter(Boolean))];
+ const options = types.map(type => [type, HAMSTER_LABELS[type] || type]).sort((a,b) => a[1].localeCompare(b[1], 'vi'));
+ generation.replaceChildren(new Option('Tất cả', ''), ...generations.map(gen => new Option('Thế hệ ' + gen, gen)));
+ ability.replaceChildren(new Option('Tất cả', ''), ...options.map(([type,label]) => new Option(label, type)));
+ generation.value = generations.map(String).includes(previousGeneration) ? previousGeneration : '';
+ ability.value = types.includes(previousAbility) ? previousAbility : '';
+}
+
+function populateHamsterLookup() {
+ const owned = new Map();
+ for (const row of hamsterRows) owned.set(row.type, (owned.get(row.type) || 0) + 1);
+ renderHamsterCatalogSets(owned);
+
+ const key = lookupKey($('hl-query').value), generation = $('hc-generation').value, ability = $('hc-ability').value;
+ const onlyUltimate = $('hc-ultimate').checked, onlyOwned = $('hc-owned').checked;
+ let filter;
+ try {
+  filter = compileHamsterFilter($('hl-filter').value);
+  $('hl-filter-status').textContent = '';
+ } catch (error) {
+  $('hl-filter-status').textContent = error.message;
+  $('hl-count').textContent = '';
+  $('hl-results').replaceChildren();
+  return;
+ }
+ const candidates = hamsterCatalog.hamsters.filter(p =>
+  lookupKey(p.name).includes(key) && (!generation || String(p.generation) === generation) &&
+  (!ability || lookupEffects(p).some(e => e.type === ability)) &&
+  (!onlyUltimate || p.ultimate) && (!onlyOwned || owned.has(p.id))
+ );
+ const matches = filter.apply(candidates).sort((a,b) => a.generation-b.generation || a.name.localeCompare(b.name));
+ $('hl-count').textContent = matches.length + ' / ' + hamsterCatalog.hamsters.length + ' hamster';
+ $('hl-results').innerHTML = matches.length ? matches.map(p => hamsterCatalogCard(p, owned.get(p.id))).join('') :
+  '<p>Không tìm thấy hamster phù hợp.</p>';
+}
+
+function renderHamsterCatalogDetail() {
+ const record = hamsterRecord(hamsterDetailId);
+ if (!record) return;
+ const hasLevels = record.builder?.slots.some(slot => slot.options.some(o => o.effects.some(e => Array.isArray(e.level_values))));
+ $('hc-level-control').hidden = !hasLevels;
+ $('hc-detail-title').textContent = record.name;
+ $('hl-details').innerHTML = hamsterLookupHtml(record, hamsterCatalog, Number($('hc-level').value));
+}
+
+function initHamsterLookup() {
+ updateHamsterCatalogFilters();
+ for (const id of ['hl-query','hl-filter','hc-generation','hc-ability','hc-ultimate','hc-owned']) {
+  $(id).addEventListener('input', populateHamsterLookup);
+ }
+ const page = $('guild-hamsters'), dialog = $('hc-detail');
+ $('hc-level').onchange = renderHamsterCatalogDetail;
+ page.addEventListener('click', e => {
+  const jump = e.target.closest('[data-hc-jump]');
+  if (jump && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
+   e.preventDefault();
+   const target = $(jump.dataset.hcJump);
+   target.scrollIntoView();
+   target.querySelector('h2').focus({preventScroll:true});
+  }
+  const detail = e.target.closest('[data-lookup-hamster]');
+  if (detail) {
+   hamsterDetailId = detail.dataset.lookupHamster;
+   $('hc-level').value = '1';
+   renderHamsterCatalogDetail();
+   if (!dialog.open) dialog.showModal();
+   else dialog.querySelector('button').focus();
+  }
+  const add = e.target.closest('[data-hc-add]');
+  if (add && hamsterRecord(add.dataset.hcAdd)) {
+   const row = newHamster(add.dataset.hcAdd);
+   row.active = false;
+   hamsterRows.push(row);
+   renderHamsters();
+   hamsterChanged();
+   const details = [...$('hl-results').querySelectorAll('[data-lookup-hamster]')].find(b => b.dataset.lookupHamster === row.type);
+   details?.focus({preventScroll:true});
+   toast('Đã thêm '+hamsterRecord(row.type).name+' vào Hamster và set sở hữu.');
+  }
+ });
  populateHamsterLookup();
+}
+
+const expeditions = [
+ {name:'Plague City', hours:20, difficulty:6, rewardValue:8, rewardAmount:6, accent:'#c5a0eb'},
+ {name:'Lost Shrine', hours:30, difficulty:10, rewardValue:10, rewardAmount:10, accent:'#e8bb73'},
+ {name:'Dark Valleys', hours:24, difficulty:7, rewardValue:8, rewardAmount:9, accent:'#a9afff'},
+ {name:'Beach Walk', hours:24, difficulty:8, rewardValue:9, rewardAmount:6, accent:'#7ecef3'},
+ {name:'Valhalla Trail', hours:18, difficulty:8, rewardValue:7, rewardAmount:8, accent:'#e99483'},
+ {name:'Deep Forest', hours:3, difficulty:2, rewardValue:2, rewardAmount:4, accent:'#77d5a3'}
+];
+const expeditionPercent = new Intl.NumberFormat('vi-VN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const expeditionHeroIds = new Set(['gfeast','cuscuz']);
+const expeditionMaxLevel = 100;
+let expeditionHamsterId = '';
+
+function expeditionStartingLevel(hamster) {
+ return expeditionHeroIds.has(hamster?.id) ? 50 : 1;
+}
+
+function updateExpeditionLevelPicker(hamster) {
+ const picker = $('exp-level');
+ const firstLevel = expeditionStartingLevel(hamster);
+ if (Number(picker.options[0]?.value) !== firstLevel) {
+  const selected = Math.max(firstLevel, Number(picker.value));
+  const levels = Array.from({length:expeditionMaxLevel - firstLevel + 1}, (_,index) => firstLevel + index);
+  picker.replaceChildren(...levels.map(level => new Option(level, level)));
+  picker.value = String(selected);
+ }
+ return Number(picker.value);
+}
+
+function expeditionTotalStats(hamster, level) {
+ const base = hamsterBaseTotal(hamster.base_stats);
+ return base === undefined ? undefined : base + level - expeditionStartingLevel(hamster);
+}
+
+function expeditionBaseChance(stats) {
+ // Use hundredths of a percentage point so rounding matches the reference table.
+ const scaled = (Math.min(300, Math.max(30, stats)) - 30) / 270;
+ return Math.round(2000 + 7000 * scaled ** 2);
+}
+
+function expeditionChance(stats, difficulty, bonus, guaranteed = false) {
+ if (guaranteed) return 100;
+ const difficultyChange = Math.round(500 - (difficulty - 1) * 1000 / 9);
+ return Math.min(10000, Math.max(0, expeditionBaseChance(stats) + difficultyChange + Math.round(bonus * 100))) / 100;
+}
+
+function expeditionSurvivalOptions(hamster, level) {
+ const options = (hamster?.builder?.slots || []).flatMap(slot => slot.options)
+  .filter(option => option.effects.some(effect => effect.type === 'survival'));
+ return options.map(option => ({
+  id:option.id,
+  bonus:option.effects.reduce((sum, effect) => sum + (effect.type === 'survival' ? Number(levelValue(effect, level)) || 0 : 0), 0)
+ }));
+}
+
+function expeditionCard(expedition, chance) {
+ const {name, hours, difficulty, rewardValue, rewardAmount, accent} = expedition;
+ const survival = chance === null ? '' : `<div class="exp-chance"><span>Sống sót</span><strong>${expeditionPercent.format(chance)}%</strong></div><progress max="100" value="${chance}" aria-label="Tỷ lệ sống sót ở ${name}"></progress>`;
+ return `<article class="exp-card" style="--exp-accent:${accent}">
+  <h3>${name}</h3>
+  <dl><dt>Thời lượng gốc</dt><dd>${hours} giờ</dd><dt>Độ khó</dt><dd>${difficulty}/10</dd><dt>Giá trị thưởng</dt><dd>${rewardValue}/10</dd><dt>Số lượng thưởng</dt><dd>${rewardAmount}/10</dd></dl>
+  ${survival}
+ </article>`;
+}
+
+function renderExpeditionResults() {
+ const hamster = hamsterRecord($('exp-hamster').value);
+ const level = updateExpeditionLevelPicker(hamster);
+ const build = $('exp-build'), set = $('exp-set'), ultimate = $('exp-ultimate');
+ const sameHamster = expeditionHamsterId === (hamster?.id || '');
+ const previousBuild = sameHamster ? build.value : '';
+ if (!sameHamster) {
+  expeditionHamsterId = hamster?.id || '';
+  set.value = '0';
+  ultimate.checked = false;
+ }
+ const options = expeditionSurvivalOptions(hamster, level);
+ build.replaceChildren(new Option('Chưa áp dụng', ''), ...options.map(option =>
+  new Option((option.bonus >= 0 ? '+' : '') + option.bonus + '% sống sót', option.id)
+ ));
+ build.value = options.some(option => option.id === previousBuild) ? previousBuild : '';
+ const inAscension = hamsterCatalog.sets.some(group => group.id === 'ascension_set' && group.members.includes(hamster?.id));
+ const boost = hamster?.ultimate?.type === 'boost_mode';
+ const guaranteed = hamster?.ultimate?.type === 'guaranteed_survival';
+ $('exp-build-label').hidden = !options.length;
+ $('exp-set-label').hidden = !inAscension;
+ $('exp-ultimate-label').hidden = !(boost || guaranteed);
+ $('exp-bonuses').hidden = !(options.length || inAscension || boost || guaranteed);
+
+ if (!hamster) {
+  $('exp-summary').textContent = 'Chọn hamster để xem bảng xếp hạng theo tỷ lệ sống sót.';
+  $('exp-results').innerHTML = expeditions.map(expedition => expeditionCard(expedition, null)).join('');
+  return;
+ }
+ const totalStats = expeditionTotalStats(hamster, level);
+ if (totalStats === undefined) {
+  $('exp-summary').textContent = 'Chưa có đủ chỉ số gốc của ' + hamster.name + ' để tính tỷ lệ.';
+  $('exp-results').innerHTML = expeditions.map(expedition => expeditionCard(expedition, null)).join('');
+  return;
+ }
+
+ const stats = boost && ultimate.checked ? (hamsterBaseTotal(hamster.ultimate.active_stats) ?? 300) :
+  totalStats;
+ const passive = (hamster.abilities || []).reduce((sum, effect) =>
+  sum + (effect.type === 'survival' ? Number(levelValue(effect, level)) || 0 : 0), 0);
+ const bonus = passive + (options.find(option => option.id === build.value)?.bonus ?? 0) + (inAscension ? Number(set.value) : 0);
+ const sorted = expeditions.map(expedition => ({
+  expedition,
+  chance:expeditionChance(stats, expedition.difficulty, bonus, guaranteed && ultimate.checked)
+ })).sort((a,b) => b.chance - a.chance);
+
+ $('exp-summary').textContent = hamster.name + ' · Level ' + level + ' · Tổng chỉ số ' + stats +
+  (bonus ? ' · Hiệu ứng sống sót ' + (bonus > 0 ? '+' : '') + bonus + '%' : '');
+ $('exp-results').innerHTML = sorted.map(({expedition, chance}) => expeditionCard(expedition, chance)).join('');
+}
+
+function updateExpeditionHamsters() {
+ const search = $('exp-search'), picker = $('exp-hamster');
+ const query = lookupKey(search.value), previous = picker.value;
+ const matches = hamsterCatalog.hamsters.filter(hamster => lookupKey(hamster.name).includes(query))
+  .sort((a,b) => a.name.localeCompare(b.name));
+ picker.replaceChildren(new Option(matches.length ? 'Chọn hamster' : 'Không tìm thấy hamster', ''),
+  ...matches.map(hamster => new Option(hamster.name, hamster.id)));
+ const exact = query && matches.find(hamster => lookupKey(hamster.name) === query);
+ picker.value = exact?.id ?? (matches.length === 1 ? matches[0].id :
+  matches.some(hamster => hamster.id === previous) ? previous : '');
+ renderExpeditionResults();
+}
+
+function initExpeditions() {
+ $('exp-search').addEventListener('input', updateExpeditionHamsters);
+ for (const id of ['exp-hamster','exp-level','exp-build','exp-set','exp-ultimate']) {
+  $(id).addEventListener('change', renderExpeditionResults);
+ }
+ updateExpeditionHamsters();
 }
 
 function initHamsters(){
@@ -4459,7 +5060,9 @@ function initHamsters(){
    const changed=JSON.stringify(c)!==JSON.stringify(hamsterCatalog);hamsterCatalog=c;
    hamsterRows=hamsterRows.filter(h=>hamsterRecord(h.type));
    for(const h of hamsterRows){const p=hamsterRecord(h.type);for(const s of p.builder?.slots||[]){if(!s.options.some(o=>o.id===h.choices[s.slot]))h.choices[s.slot]=s.options[0].id}}
-   populateHamsterPicker();populateHamsterLookup();renderHamsters();renderHamsterSets();if(changed&&hamsterRows.length)hamsterChanged();
+   populateHamsterPicker();updateHamsterCatalogFilters();updateExpeditionHamsters();renderHamsters();renderHamsterSets();
+   if(changed&&hamsterRows.length)hamsterChanged();else populateHamsterLookup();
+   if($('hc-detail').open){if(hamsterRecord(hamsterDetailId))renderHamsterCatalogDetail();else $('hc-detail').close();}
    $('hamster-data-status').textContent=c.hamsters.length+' hamster · '+c.sets.length+' set · '+c.catalog_version+' · Đã tải danh mục mới nhất.';
   }).catch(()=>{$('hamster-data-status').textContent+=' · Đang dùng danh mục kèm trang; chưa tải được hamsters.json.'});
  }
@@ -4767,14 +5370,14 @@ function applyOcr(replace){const rows=reviewRows.filter(r=>r.checked&&r.name.tri
   $('ocrStatus').textContent=msg;toast(msg)}
 
 /* ---------- Khởi động ---------- */
-planAccess.init();initRanks();initHamsters();initInventoryFilters();
+planAccess.init();initRanks();initHamsters();initExpeditions();initInventoryFilters();
 try{for(const k of [STORE,LIB,'rc_optimizer_current','rc_optimizer_compare','rc_optimizer_target'])localStorage.removeItem(k)}catch(e){}
 miners=[];racks=[]; // Mỗi lần mở trang đều bắt đầu với danh sách trống.
 render();
 $('addMiner').onclick=()=>{miners.push(newMiner());render()};$('addRack').onclick=()=>{racks.push(newRack());render()};$('clearMiners').onclick=()=>{if(confirm('Xóa Miner?')){miners=[];render()}};$('clearRacks').onclick=()=>{if(confirm('Xóa Rack?')){racks=[];render()}};
 $('optimize').onclick=doOptimize;$('maximize').onclick=doMaximize;$('optimize-total').onclick=doOptimizeTotal;$('stop-optimize').onclick=stopOptimization;for(const id of ['buffer'])$(id).addEventListener('input',refreshSoon);
 $('drop').onclick=()=>$('files').click();$('files').onchange=e=>addShots(e.target.files);$('clearShots').onclick=()=>{shots=[];reviewRows=[];renderShots();$('reviewWrap').classList.add('hidden')};$('ocrStart').onclick=ocr;$('append').onclick=()=>applyOcr(false);$('replace').onclick=()=>applyOcr(true);
-document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addShots(fs)}});$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();addShots(e.dataTransfer.files)};
+document.addEventListener('paste',e=>{if(document.getElementById('guild-toi-uu-phong').hidden)return;const fs=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addShots(fs)}});$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();addShots(e.dataTransfer.files)};
 </script><script id="rc-text-import-script">
 (()=>{
 'use strict';
@@ -4856,14 +5459,7 @@ $('rc-import-text').onclick=()=>{
  if(typeof toast==='function')toast(message);
 };
 })();
-</script><div id="rc-video-float" aria-label="Video YouTube nổi">
-  <div class="rc-video-bar"><span id="rc-video-title">Video hướng dẫn</span><div class="rc-video-actions">
-    <button type="button" id="rc-video-minimize" aria-label="Thu nhỏ video">−</button>
-    <button type="button" id="rc-video-close" aria-label="Đóng video">×</button>
-  </div></div>
-  <iframe id="rc-video-frame" class="rc-video-frame" src="https://www.youtube-nocookie.com/embed/80E5hke3-6M?rel=0" title="Video RollerCoin" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-</div>
-<button type="button" id="rc-video-reopen" aria-label="Mở lại video">▶ Mở video</button>
+</script>
 
 <script id="floating-youtube-script">
 (function(){
@@ -4872,9 +5468,15 @@ $('rc-import-text').onclick=()=>{
   const frame=document.getElementById('rc-video-frame');
   const title=document.getElementById('rc-video-title');
   const reopen=document.getElementById('rc-video-reopen');
-  const source=frame.getAttribute('src');
-  function stop(){frame.setAttribute('src','about:blank');}
+  const source=frame.dataset.src;
+  function stop(){frame.removeAttribute('src');}
   function resume(){frame.setAttribute('src',source);}
+  function syncVideo(){
+    if(box.closest('[data-guild-page]').hidden||box.classList.contains('rc-closed')||box.classList.contains('rc-minimized'))stop();
+    else resume();
+  }
+  document.addEventListener('guildpagechange',syncVideo);
+  syncVideo();
   document.getElementById('rc-video-minimize').addEventListener('click',function(){
     const minimized=box.classList.toggle('rc-minimized');
     this.textContent=minimized?'□':'−';
@@ -4995,12 +5597,199 @@ $('rg-new').onclick=async()=>{const name=prompt('Tên thư mục mới:');if(!na
 $('rg-delete-folder').onclick=async()=>{const f=folders.find(x=>x.id===current);if(!f||!confirm('Xóa thư mục "'+f.name+'" cùng toàn bộ ảnh bên trong?'))return;for(const x of items.filter(i=>i.folder===current))await req(store('images','readwrite').delete(x.id));await req(store('folders','readwrite').delete(current));current=null;await load()};
 $('rg-pick').onclick=()=>$('rg-files').click();$('rg-files').onchange=async e=>{await addFiles([...e.target.files]);e.target.value=''};
 const drop=$('rg-drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});drop.addEventListener('dragleave',()=>drop.classList.remove('over'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles([...e.dataTransfer.files])});
-document.addEventListener('paste',e=>{const t=e.target;if(t&&(t.closest('input,textarea,[contenteditable="true"]')))return;const fs=[...(e.clipboardData?.items||[])].filter(x=>x.kind==='file'&&x.type.startsWith('image/')).map(x=>x.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}});
+document.addEventListener('paste',e=>{if(document.getElementById('guild-toi-uu-phong').hidden)return;const t=e.target;if(t&&(t.closest('input,textarea,[contenteditable="true"]')))return;const fs=[...(e.clipboardData?.items||[])].filter(x=>x.kind==='file'&&x.type.startsWith('image/')).map(x=>x.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}});
 $('rg-preview-close').onclick=()=>$('rg-preview').classList.remove('show');$('rg-preview').onclick=e=>{if(e.target.id==='rg-preview')e.currentTarget.classList.remove('show')};
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
 $('rg-export').onclick=async()=>{try{const images=[];for(const x of items)images.push({...x,blob:await b64(x.blob)});const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({version:1,folders,images})],{type:'application/json'}));a.href=url;a.download='rollercoin-thu-vien-anh.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}catch(e){status('Lỗi sao lưu: '+e.message)}};
 $('rg-import').onclick=()=>$('rg-import-file').click();$('rg-import-file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());if(data.version!==1||!Array.isArray(data.folders)||!Array.isArray(data.images))throw Error('File JSON không đúng định dạng');if(!confirm('Nhập '+data.images.length+' ảnh? Ảnh có ID trùng sẽ được cập nhật.'))return;for(const f of data.folders){if(typeof f.id!=='string'||typeof f.name!=='string')continue;await req(store('folders','readwrite').put({id:f.id,name:f.name,order:Number(f.order)||0}))}for(const x of data.images){if(typeof x.id!=='string'||typeof x.folder!=='string'||typeof x.blob!=='string'||!x.blob.startsWith('data:image/'))continue;const resp=await fetch(x.blob);const blob=await resp.blob();await req(store('images','readwrite').put({id:x.id,folder:x.folder,name:String(x.name||'Ảnh'),order:Number(x.order)||0,blob}))}await load();status('Khôi phục thư viện thành công.')}catch(err){status('Không thể nhập: '+err.message)}finally{e.target.value=''}};
 openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+e.message));
+})();
+</script>
+<script id="guild-cooldown-script">
+(() => {
+ const page = document.getElementById('guild-hoi-game');
+ const find = id => document.getElementById(id);
+ const games = ['Crypto Hex','Coinclick','Dr. Hamster','Coin Match','Token Surfer','Token Blaster',
+  'Coin Fisher','Hamster Climber','Flappy Rocket','Mission Hamspossible','Crypto Hamster','2048 Coins',
+  'Cryptonoid','Coin Flip','Lambo Rider'];
+ const timeKey = 'rc.gameStrategy.v1';
+ const roundWindow = 12 * 60 * 60 * 1000;
+ const playWindow = 24 * 60 * 60 * 1000;
+ const maxDifficulty = 10;
+ const levelsPerDifficulty = 3;
+ const maxWins = maxDifficulty * levelsPerDifficulty - 1;
+ const cooldownTiers = [[0,30],[20,60],[30,150],[50,250],[80,400],[100,600],[200,1000],[300,2500]];
+ const twoDigits = value => String(value).padStart(2,'0');
+
+ function formatRecoveryTime(timestamp) {
+  const date = new Date(timestamp);
+  const hour = date.getHours();
+  const period = hour < 12 ? 'SA' : 'CH';
+  return twoDigits(hour % 12 || 12) + ':' + twoDigits(date.getMinutes()) + period +
+   ' ' + twoDigits(date.getDate()) + '-' + twoDigits(date.getMonth() + 1);
+ }
+ const grid = find('strategy-games');
+ let storageAvailable = true;
+ let state = load();
+
+ function validTime(time) {
+  return Number.isSafeInteger(time) && time > 0 && time < 8640000000000000 - playWindow;
+ }
+
+ function load() {
+  let saved;
+  try {
+   saved = JSON.parse(localStorage.getItem(timeKey) || '{}');
+  } catch (error) {
+   if (error instanceof SyntaxError) saved = {};
+   else storageAvailable = false;
+  }
+  const progress = {};
+  for (const name of games) {
+   const game = saved?.progress?.[name];
+   if (game && validTime(game.startedAt) && Number.isInteger(game.count) && game.count > 0) {
+    progress[name] = {startedAt:game.startedAt,count:Math.min(maxWins,game.count)};
+   } else if (Array.isArray(saved?.wins?.[name])) {
+    const entries = saved.wins[name].filter(validTime).sort((a,b) => a-b).slice(-maxWins);
+    if (entries.length) progress[name] = {startedAt:entries[0],count:entries.length};
+   }
+  }
+  const plays = Array.isArray(saved?.plays) ? saved.plays.filter(validTime) : [];
+  return {progress,plays};
+ }
+
+ function prune(now) {
+  for (const [name, game] of Object.entries(state.progress)) {
+   const intervals = Math.floor((now - game.startedAt) / roundWindow);
+   if (intervals <= 0) continue;
+   if (intervals >= game.count) delete state.progress[name];
+   else {
+    game.count -= intervals;
+    game.startedAt += intervals * roundWindow;
+   }
+  }
+  state.plays = state.plays.filter(time => time + playWindow > now);
+ }
+
+ function save() {
+  try {
+   localStorage.setItem(timeKey,JSON.stringify(state));
+   storageAvailable = true;
+  } catch {
+   storageAvailable = false;
+  }
+ }
+
+ function update(change) {
+  const now = Date.now();
+  if (storageAvailable) {
+   const latest = load();
+   if (storageAvailable) state = latest;
+  }
+  prune(now);
+  change(now);
+  save();
+  render();
+ }
+
+ function createCard(name, index) {
+  const card = document.createElement('article');
+  card.className = 'panel strategy-game';
+  card.dataset.game = index;
+  card.innerHTML = `<div class="strategy-top"><h2></h2><details class="strategy-menu">
+   <summary aria-label="Tùy chọn">⋮</summary><div>
+    <button type="button" class="secondary" data-strategy-action="remove">Bỏ vạch cuối</button>
+    <button type="button" class="danger" data-strategy-action="reset">Đặt lại game</button>
+   </div></details></div>
+   <p class="strategy-state"></p><div class="strategy-bars" aria-hidden="true"></div>
+   <div class="strategy-bottom"><time></time><div class="actions">
+    <button type="button" class="secondary" data-strategy-action="loss">Thua</button>
+    <button type="button" data-strategy-action="win">Thắng</button>
+   </div></div>`;
+  card.querySelector('h2').textContent = name;
+  card.querySelector('summary').setAttribute('aria-label','Tùy chọn ' + name);
+  for (const [action, label] of [['win','Thắng'],['loss','Thua'],['remove','Bỏ vạch cuối của'],['reset','Đặt lại']]) {
+   card.querySelector('[data-strategy-action="' + action + '"]').setAttribute('aria-label',label + ' ' + name);
+  }
+  grid.append(card);
+  return {name, status:card.querySelector('.strategy-state'), bars:card.querySelector('.strategy-bars'),
+   timer:card.querySelector('time'), win:card.querySelector('[data-strategy-action="win"]'),
+   menu:card.querySelector('details'), remove:card.querySelector('[data-strategy-action="remove"]'),
+   reset:card.querySelector('[data-strategy-action="reset"]')};
+ }
+
+ const cards = games.map(createCard);
+
+ function countdown(ms) {
+  const seconds = Math.ceil(ms/1000);
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+   .map(twoDigits).join(':');
+ }
+
+ function render() {
+  const now = Date.now();
+  prune(now);
+  for (const view of cards) {
+   const game = state.progress[view.name];
+   const count = game?.count || 0, total = count + 1;
+   const difficulty = Math.floor(count / levelsPerDifficulty) + 1;
+   const level = count % levelsPerDifficulty + 1;
+   if (view.bars.dataset.count !== String(count)) {
+    view.bars.dataset.count = count;
+    view.status.innerHTML = 'Độ khó <strong>' + difficulty + '</strong> · Level <strong>' + level + '</strong>' + (count === maxWins ? ' · Tối đa' : '');
+    view.bars.innerHTML = Array.from({length:difficulty},(_,row) => '<div class="strategy-bar-row"><span>' + (row + 1) + '</span>' +
+     Array.from({length:levelsPerDifficulty},(_,column) => '<i' + (row*levelsPerDifficulty+column < total ? ' class="filled"' : '') + '></i>').join('') +
+    '</div>').join('');
+    view.win.disabled = count === maxWins;
+    view.remove.disabled = view.reset.disabled = !count;
+   }
+   const end = game ? game.startedAt + roundWindow : 0;
+   view.timer.textContent = end ? countdown(end - now) : '—';
+   view.timer.dataset.running = Boolean(end);
+   view.timer.dateTime = end ? new Date(end).toISOString() : '';
+   view.timer.title = end ? 'Mốc hồi của game lúc ' + formatRecoveryTime(end) : 'Chưa có vạch chờ hồi';
+  }
+
+  const played = state.plays.length;
+  const tier = [...cooldownTiers].reverse().find(([threshold]) => played >= threshold);
+  find('strategy-cooldown').textContent = tier[1] + ' giây';
+  find('strategy-played').textContent = played + ' lượt trong 24 giờ';
+ }
+
+ grid.addEventListener('click', event => {
+  const button = event.target.closest('[data-strategy-action]');
+  if (!button) return;
+  const view = cards[Number(button.closest('[data-game]').dataset.game)];
+  view.menu.open = false;
+  const action = button.dataset.strategyAction;
+  if (action === 'win' || action === 'loss') {
+   update(now => {
+    if (action === 'win') {
+     const game = state.progress[view.name] || (state.progress[view.name] = {startedAt:now,count:0});
+     if (game.count >= maxWins) return;
+     game.count++;
+    }
+    state.plays.push(now);
+   });
+  } else if (action === 'remove') {
+   update(() => {
+    const game = state.progress[view.name];
+    if (game && --game.count === 0) delete state.progress[view.name];
+   });
+  } else {
+   update(() => delete state.progress[view.name]);
+  }
+ });
+ find('strategy-reset').addEventListener('click', () => update(() => { state = {progress:{},plays:[]}; }));
+ window.addEventListener('storage', event => {
+  if (event.key !== timeKey && event.key !== null) return;
+  state = load();
+  render();
+ });
+ document.addEventListener('guildpagechange', () => { if (!page.hidden) render(); });
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+ setInterval(() => { if (!document.hidden && !page.hidden) render(); },1000);
+ render();
 })();
 </script>
 </body></html>
