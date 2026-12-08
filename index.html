@@ -350,7 +350,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 </div><aside><section class="panel"><h2>Bảng sức mạnh các Rank</h2><div class="scroll"><table><thead><tr><th>Rank</th><th>Từ</th><th>Đến</th></tr></thead><tbody id="ranks"></tbody></table></div></section>
 </aside></div>
 
-<div id="rc-video-float" aria-label="Video YouTube nổi">
+<div id="rc-video-float" aria-label="Video YouTube nổi" hidden>
   <div class="rc-video-bar"><span id="rc-video-title">Video hướng dẫn</span><div class="rc-video-actions">
     <button type="button" id="rc-video-minimize" aria-label="Thu nhỏ video">−</button>
     <button type="button" id="rc-video-close" aria-label="Đóng video">×</button>
@@ -6080,6 +6080,7 @@ $('rc-import-text').onclick=()=>{
 (function(){
   'use strict';
   const box=document.getElementById('rc-video-float');
+  if(box.hidden)return;
   const frame=document.getElementById('rc-video-frame');
   const title=document.getElementById('rc-video-title');
   const reopen=document.getElementById('rc-video-reopen');
