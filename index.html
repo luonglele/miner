@@ -4454,7 +4454,9 @@ function solve(inp,notify){
       if(capacity>=required)searchRacks=lowestBonus;
     }
     const searchRacksBySize=searchRacks.slice().sort((a,b)=>cap[b]-cap[a]);
+    const minRb=searchRacks.reduce((min,j)=>Math.min(min,rb[j]),Infinity);
     const maxRb=searchRacks.reduce((max,j)=>Math.max(max,rb[j]),0);
+    const maxCells=searchRacksBySize.slice(0,rackLimit).reduce((sum,j)=>sum+cap[j],0);
     let nextProgress=nowMs()+150;
     if(notify)notify(result(false));
 
@@ -4462,6 +4464,21 @@ function solve(inp,notify){
       const n=ord.length,end=nodes+limit;
       const sufEh=new Float64Array(n+1),sufKB=new Float64Array(n+1),sufDensity=new Float64Array(n+1),seenK=new Set();
       for(let t=n-1;t>=0;t--){const i=ord[t];sufEh[t]=sufEh[t+1]+eh[i];sufDensity[t]=Math.max(sufDensity[t+1],eh[i]/sl[i]);sufKB[t]=sufKB[t+1];if(!seenK.has(mk[i])){seenK.add(mk[i]);sufKB[t]+=kb[mk[i]]}}
+      // Ignore rack boundaries and bonus constraints for an optimistic
+      // knapsack bound. Cap the table size and keep the scalar bound for
+      // larger inventories.
+      const width=maxCells+1;
+      let cellPower=null;
+      if(maxCells>0&&maxCells<ord.reduce((sum,i)=>sum+sl[i],0)&&(n+1)*width<=1000000){
+        cellPower=new Float64Array((n+1)*width);
+        for(let t=n-1;t>=0;t--){
+          const i=ord[t],row=t*width,next=row+width;
+          for(let cells=1;cells<=maxCells;cells++){
+            const skipped=cellPower[next+cells];
+            cellPower[row+cells]=cells>=sl[i]?Math.max(skipped,eh[i]+cellPower[next+cells-sl[i]]):skipped;
+          }
+        }
+      }
       const same=new Uint8Array(n),skipped=new Uint8Array(n);
       for(let t=1;t<n;t++){const a=ord[t],b=ord[t-1];same[t]=(eh[a]===eh[b]&&sl[a]===sl[b]&&mk[a]===mk[b])?1:0}
       clearAll();
@@ -4482,9 +4499,10 @@ function solve(inp,notify){
             if(free[j]<cap[j])cells+=free[j];
             else if(newRacks>0){cells+=free[j];newRacks--}
           }
-          const remaining=Math.min(sufEh[t],cells*sufDensity[t]);
-          const rawUB=Math.min(base+remaining,Number.isFinite(C)?(C-rsum)/(1+B):Infinity);
-          const ub=(base+remaining)*(1+B+sufKB[t]+extra)+rsum+remaining*maxRb;
+          const remaining=cellPower?cellPower[t*width+cells]:Math.min(sufEh[t],cells*sufDensity[t]);
+          const rawUB=Math.min(base+remaining,Number.isFinite(C)?(C-rsum+base*minRb)/(1+B+minRb):Infinity);
+          const optimisticPower=(base+remaining)*(1+B+sufKB[t]+extra)+rsum+remaining*maxRb;
+          const ub=Math.min(optimisticPower,C+extra*rawUB);
           const lowerBonus=B+(rawUB>0?rsum/rawUB:0);
           if(rawFirst?(rawUB<bestBase&&!equal(rawUB,bestBase))||(equal(rawUB,bestBase)&&(lowerBonus>bestBonus||equal(lowerBonus,bestBonus))):(ub<bestP||equal(ub,bestP))){pop();continue}
           f.entered=true;f.next=same[t]&&skipped[t-1]?searchRacks.length:0;f.tried=[];f.skipVisited=false;
