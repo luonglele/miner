@@ -4331,6 +4331,8 @@ function solve(inp,notify){
   const rb=new Float64Array(r),cap=new Int32Array(r);for(let j=0;j<r;j++){rb[j]=R[j].bonus/100;cap[j]=R[j].slots}
   const asg=new Int32Array(n).fill(-1),free=Int32Array.from(cap),kc=new Int32Array(kb.length);
   const rackLimit=Math.min(r,inp.maxRacks??r);
+  // Equal-size miners on equal-bonus racks only need one packing per subset.
+  const interchangeableRacks=n>0&&sl.every(size=>size===sl[0])&&rb.every(bonus=>bonus===rb[0]);
   let base=0,rsum=0,B=0,usedRackCount=0;
   const canPlace=(i,j)=>free[j]>=sl[i]&&(free[j]<cap[j]||usedRackCount<rackLimit);
   const placed=new Int32Array(n),pos=new Int32Array(n);let np=0;
@@ -4366,7 +4368,10 @@ function solve(inp,notify){
     idx.slice().sort((a,b)=>eh[b]/sl[b]-eh[a]/sl[a]),
     idx.slice().sort((a,b)=>rawFirst?eh[b]-eh[a]||kb[mk[a]]-kb[mk[b]]:(eh[b]+kb[mk[b]]*1e3)-(eh[a]+kb[mk[a]]*1e3))
   ];
-  if(Array.isArray(inp.initial)&&inp.initial.length===n&&evaluateLayout(M,R,inp.initial,inp).ok){load(inp.initial);consider()}
+  if(Array.isArray(inp.initial)&&inp.initial.length===n){
+    const previous=evaluateLayout(M,R,inp.initial,inp);
+    if(previous.ok&&previous.rankPower<C){load(inp.initial);consider()}
+  }
   for(const o of gOrders){
     greedy(o);
     if(rackLimit<r)greedy(o,racksBySize);
@@ -4412,7 +4417,16 @@ function solve(inp,notify){
         f.entered=true;f.next=same[t]&&skipped[t-1]?r:0;f.tried=[];f.skipVisited=false;
       }
       const i=ord[t];let descended=false;
-      while(f.next<r){const j=rackOrder[f.next++];if(!canPlace(i,j))continue;if(f.tried.some(q=>rb[q]===rb[j]&&free[q]===free[j]&&(free[q]===cap[q])===(free[j]===cap[j])))continue;f.tried.push(j);place(i,j);skipped[t]=0;stack.push({t:t+1,entered:false,placed:i});descended=true;break}
+      while(f.next<r){
+        const j=rackOrder[f.next++];
+        if(!canPlace(i,j))continue;
+        if(interchangeableRacks)f.next=r;
+        else {
+          if(f.tried.some(q=>rb[q]===rb[j]&&free[q]===free[j]&&(free[q]===cap[q])===(free[j]===cap[j])))continue;
+          f.tried.push(j);
+        }
+        place(i,j);skipped[t]=0;stack.push({t:t+1,entered:false,placed:i});descended=true;break;
+      }
       if(descended)continue;
       if(!f.skipVisited){f.skipVisited=true;skipped[t]=1;stack.push({t:t+1,entered:false,placed:-1});continue}
       skipped[t]=0;pop();
@@ -4574,8 +4588,8 @@ function save(){/* Chỉ giữ dữ liệu trong phiên hiện tại; không lư
 function dictionary(type){const s=new Set(type==='rack'?BUILTIN_RACKS:BUILTIN_MINERS);for(const x of (type==='rack'?racks:miners))if(x.name.trim())s.add(x.name.trim());return [...s]}
 
 /* ---------- Danh sách Miner/Rack ---------- */
-function expandMiners(){return miners.filter(m=>m.power>0&&FACTOR[m.unit]).flatMap(m=>Array.from({length:m.qty},(_,i)=>({name:m.name,power:m.power,unit:m.unit,src:m.id,eh:m.power*FACTOR[m.unit],slots:m.slots,bonus:m.bonus,key:norm(m.name)?norm(m.name)+'|'+Number(m.bonus).toFixed(6):''})))}
-function expandRacks(){return racks.filter(r=>r.slots>0).flatMap(r=>Array.from({length:r.qty},(_,i)=>({name:r.name||'Rack',bonus:r.bonus,slots:r.slots,instance:i+1})))}
+function expandMiners(){return miners.filter(m=>m.power>0&&FACTOR[m.unit]).flatMap(m=>Array.from({length:m.qty},(_,i)=>({name:m.name,power:m.power,unit:m.unit,src:m.id,instance:i+1,eh:m.power*FACTOR[m.unit],slots:m.slots,bonus:m.bonus,key:norm(m.name)?norm(m.name)+'|'+Number(m.bonus).toFixed(6):''})))}
+function expandRacks(){return racks.filter(r=>r.slots>0).flatMap(r=>Array.from({length:r.qty},(_,i)=>({name:r.name||'Rack',bonus:r.bonus,slots:r.slots,src:r.id,instance:i+1})))}
 function field(type,value,onchange){const e=document.createElement(type==='select'?'select':'input');if(type==='select'){for(const u of Object.keys(FACTOR)){const o=document.createElement('option');o.value=u;o.textContent=u;e.append(o)}e.value=value}else{e.type=type==='number'?'number':'text';e.value=value;if(e.type==='number'){e.step='any';e.min='0'}}e.addEventListener('change',()=>onchange(e.value));e.addEventListener('input',()=>onchange(e.value));return e}
 function render(){for(const [kind,data,wrap] of [['miner',miners,$('miners')],['rack',racks,$('racks')]]){wrap.replaceChildren();for(const x of data){const row=document.createElement('div');row.className='entry '+(kind==='rack'?'rack':'');
   const add=(typ,v,key)=>row.append(field(typ,v,val=>{x[key]=typ==='number'?Math.max(0,Number(val)||0):val;if(key==='slots'||key==='qty')x[key]=Math.max(1,Math.round(x[key]));save();refreshSoon()}));
@@ -5372,14 +5386,42 @@ function initRanks(){RANKS.forEach((r,i)=>{const op=document.createElement('opti
 /* ---------- Chạy bộ tối ưu trong Web Worker ---------- */
 let jobId=0;const pending=new Map();
 function cancelSolvers(){for(const job of pending.values()){job.worker.terminate();job.reject(Object.assign(Error('Đã dừng tìm.'),{name:'AbortError'}))}pending.clear()}
+const previousPlacements=new Map();
+const inventoryCopyId=item=>item.src+':'+item.instance;
+function reusePlacement(previous,miners,racks){
+ if(!previous)return undefined;
+ const minerIndexes=new Map(miners.map((miner,i)=>[inventoryCopyId(miner),i]));
+ const rackIndexes=new Map(racks.map((rack,j)=>[inventoryCopyId(rack),j]));
+ const assign=new Array(miners.length).fill(-1);
+ for(const [miner,rack] of previous){
+  const i=minerIndexes.get(miner),j=rackIndexes.get(rack);
+  if(i===undefined||j===undefined)return undefined;
+  assign[i]=j;
+ }
+ return assign;
+}
 function runSolve(inp,onProgress){
  const roomCount=inp.roomCount??Number($('roomCount').value);
  inp={...inp,roomCount,maxRacks:roomRackLimit(roomCount),objective:inp.objective||'raw',hamster:inp.hamster||hamsterConfig()};
+ const {miners,racks,objective,quick}=inp;
+ if(!quick)inp.initial=inp.initial??reusePlacement(previousPlacements.get(objective),miners,racks);
+ function remember(res){
+  if(quick||!res.found||!res.assign.some(j=>j>=0))return;
+  previousPlacements.set(objective,res.assign.flatMap((j,i)=>j<0?[]:
+   [[inventoryCopyId(miners[i]),inventoryCopyId(racks[j])]]));
+ }
  return new Promise((resolve,reject)=>{
   let w,url,settled=false;const id=++jobId;
   const finish=(res,error)=>{if(settled)return;settled=true;pending.delete(id);if(w){w.onmessage=null;w.onerror=null;w.terminate()}if(url)URL.revokeObjectURL(url);error?reject(error):resolve(res)};
   try{const src=$('solver-src').textContent+'\nonmessage=e=>{const {id,inp}=e.data;try{const res=solve(inp,res=>postMessage({id,progress:true,res}));postMessage({id,res})}catch(err){postMessage({id,error:String(err&&err.message||err)})}}';url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));w=new Worker(url);pending.set(id,{worker:w,reject:error=>finish(null,error)});
-   w.onmessage=e=>{if(settled||!pending.has(id))return;const d=e.data;if(d.progress){if(onProgress)onProgress(d.res);return}if(d.error)finish(null,Error(d.error));else finish(d.res)};
+   w.onmessage=e=>{
+    if(settled||!pending.has(id))return;
+    const d=e.data;
+    if(d.error){finish(null,Error(d.error));return}
+    remember(d.res);
+    if(d.progress){if(onProgress)onProgress(d.res);return}
+    finish(d.res);
+   };
    w.onerror=e=>finish(null,Error(e.message||'Không chạy được bộ tìm kiếm.'));w.postMessage({id,inp});
   }catch(e){finish(null,Error('Không khởi chạy được Web Worker để tìm kiếm. Hãy mở bằng trình duyệt hỗ trợ Web Worker.'))}
  });
