@@ -4454,7 +4454,52 @@ function solve(inp,notify){
   // Complete branch-and-bound; no time, node, iteration or miner-count limit.
   // Only automatic sidebar previews use quick greedy results.
   let nodes=0,exactDone=!n||!r;
-  function result(exact){const v=evaluateLayout(M,R,bestA,inp);return {found:bestP>-Infinity,exact,objective:rawFirst?'raw':'power',base:v.base,bonusPercent:v.base>0?(v.rankPower/v.base-1)*100:0,assign:Array.from(bestA),power:v.power,rankPower:v.rankPower,hamster:inp.hamster||{},iterations:0,nodes,elapsed:Math.round(nowMs()-T_START),ceiling:C,roomCount:inp.roomCount,maxRacks:inp.maxRacks};}
+  function compactRacks(){
+    const assignment=Array.from(bestA);
+    if(inp.quick)return assignment;
+    const groups=new Map();
+    for(let i=0;i<n;i++){
+      const j=bestA[i];
+      if(j<0)continue;
+      const bonus=rb[j];
+      if(!groups.has(bonus))groups.set(bonus,{miners:[],racks:new Map()});
+      const group=groups.get(bonus);
+      group.miners.push(i);
+      if(!group.racks.has(j))group.racks.set(j,[]);
+      group.racks.get(j).push(i);
+    }
+    for(const [bonus,group] of groups){
+      // Repacking within one bonus preserves rank power. Cap the rack
+      // count at the original count so Room limits remain satisfied.
+      const racks=racksBySize.filter(j=>rb[j]===bonus).slice(0,group.racks.size);
+      const free=cap.slice(),packed=[];
+      for(const i of group.miners.slice().sort((a,b)=>sl[b]-sl[a]||a-b)){
+        const j=racks.find(j=>free[j]>=sl[i]);
+        if(j===undefined)break;
+        free[j]-=sl[i];
+        packed.push([i,j]);
+      }
+      if(packed.length===group.miners.length){
+        for(const [i,j] of packed)assignment[i]=j;
+        continue;
+      }
+      // For irregular sizes, a fresh packing may fail even with enough
+      // cells in total. Keep the valid layout and fill earlier gaps.
+      const used=[...group.racks.keys()].sort((a,b)=>a-b);
+      for(const j of used)free[j]=cap[j]-group.racks.get(j).reduce((sum,i)=>sum+sl[i],0);
+      for(const j of used){
+        for(const i of group.racks.get(j)){
+          const earlier=used.find(k=>k<j&&free[k]>=sl[i]);
+          if(earlier===undefined)continue;
+          assignment[i]=earlier;
+          free[j]+=sl[i];
+          free[earlier]-=sl[i];
+        }
+      }
+    }
+    return assignment;
+  }
+  function result(exact){const assignment=compactRacks(),v=evaluateLayout(M,R,assignment,inp);return {found:bestP>-Infinity,exact,objective:rawFirst?'raw':'power',base:v.base,bonusPercent:v.base>0?(v.rankPower/v.base-1)*100:0,assign:assignment,power:v.power,rankPower:v.rankPower,hamster:inp.hamster||{},iterations:0,nodes,elapsed:Math.round(nowMs()-T_START),ceiling:C,roomCount:inp.roomCount,maxRacks:inp.maxRacks};}
   if(!inp.quick&&n>0&&r>0){
     if(Number.isFinite(C)&&C>0&&solveByQuantity())return result(true);
     const order=idx.slice().sort((a,b)=>(packPairsFirst?sl[b]-sl[a]:0)||eh[b]-eh[a]||mk[a]-mk[b]||sl[a]-sl[b]);
