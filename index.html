@@ -4332,6 +4332,8 @@ function solve(inp,notify){
   const asg=new Int32Array(n).fill(-1),free=Int32Array.from(cap),kc=new Int32Array(kb.length);
   const rackLimit=Math.min(r,inp.maxRacks??r);
   const uniformMinerSize=n>0&&sl.every(size=>size===sl[0]);
+  const packPairsFirst=!uniformMinerSize&&sl.every(size=>size===1||size===2)&&cap.every(c=>c%2===0);
+  const canonicalPacking=uniformMinerSize||packPairsFirst;
   let base=0,rsum=0,B=0,usedRackCount=0;
   const canPlace=(i,j)=>free[j]>=sl[i]&&(free[j]<cap[j]||usedRackCount<rackLimit);
   const placed=new Int32Array(n),pos=new Int32Array(n);let np=0;
@@ -4441,52 +4443,88 @@ function solve(inp,notify){
   let nodes=0,exactDone=!n||!r;
   function result(exact){const v=evaluateLayout(M,R,bestA,inp);return {found:bestP>-Infinity,exact,objective:rawFirst?'raw':'power',base:v.base,bonusPercent:v.base>0?(v.rankPower/v.base-1)*100:0,assign:Array.from(bestA),power:v.power,rankPower:v.rankPower,hamster:inp.hamster||{},iterations:0,nodes,elapsed:Math.round(nowMs()-T_START),ceiling:C,roomCount:inp.roomCount,maxRacks:inp.maxRacks};}
   if(!inp.quick&&n>0&&r>0){
-    const ord=idx.slice().sort((a,b)=>eh[b]-eh[a]||mk[a]-mk[b]||sl[a]-sl[b]);
-    const sufEh=new Float64Array(n+1),sufKB=new Float64Array(n+1),sufDensity=new Float64Array(n+1),seenK=new Set();
-    for(let t=n-1;t>=0;t--){const i=ord[t];sufEh[t]=sufEh[t+1]+eh[i];sufDensity[t]=Math.max(sufDensity[t+1],eh[i]/sl[i]);sufKB[t]=sufKB[t+1];if(!seenK.has(mk[i])){seenK.add(mk[i]);sufKB[t]+=kb[mk[i]]}}
-    const maxRb=r?Math.max(...rb):0,same=new Uint8Array(n),skipped=new Uint8Array(n);
-    for(let t=1;t<n;t++){const a=ord[t],b=ord[t-1];same[t]=(eh[a]===eh[b]&&sl[a]===sl[b]&&mk[a]===mk[b])?1:0}
-    clearAll();
-    const stack=[{t:0,entered:false,placed:-1}];
-    const pop=()=>{const f=stack.pop();if(f.placed>=0)unplace(f.placed)};
-    if(notify)notify(result(false));
-    while(stack.length){
-      const f=stack[stack.length-1],t=f.t;
-      if(!f.entered){
-        nodes++;if(notify&&(nodes&32767)===0)notify(result(false));
-        if(!feasible(power())){pop();continue}consider();
-        if(t===n){pop();continue}
-        let cells=0,newRacks=rackLimit-usedRackCount;
-        for(const j of racksBySize){
-          if(free[j]<cap[j])cells+=free[j];
-          else if(newRacks>0){cells+=free[j];newRacks--}
-        }
-        const remaining=Math.min(sufEh[t],cells*sufDensity[t]);
-        const rawUB=Math.min(base+remaining,Number.isFinite(C)?(C-rsum)/(1+B):Infinity);
-        const ub=(base+remaining)*(1+B+sufKB[t]+extra)+rsum+remaining*maxRb;
-        const lowerBonus=B+(rawUB>0?rsum/rawUB:0);
-        if(rawFirst?(rawUB<bestBase&&!equal(rawUB,bestBase))||(equal(rawUB,bestBase)&&(lowerBonus>bestBonus||equal(lowerBonus,bestBonus))):(ub<bestP||equal(ub,bestP))){pop();continue}
-        f.entered=true;f.next=same[t]&&skipped[t-1]?r:0;f.tried=[];f.skipVisited=false;
-      }
-      const i=ord[t];let descended=false;
-      while(f.next<r){
-        const j=rackOrder[f.next++];
-        if(!canPlace(i,j))continue;
-        if(uniformMinerSize){
-          // For one rack bonus, fill the largest racks first. Equal-size
-          // miners fit in the same number of racks or fewer in this order.
-          while(f.next<r&&rb[rackOrder[f.next]]===rb[j])f.next++;
-        }else{
-          if(f.tried.some(q=>rb[q]===rb[j]&&free[q]===free[j]&&(free[q]===cap[q])===(free[j]===cap[j])))continue;
-          f.tried.push(j);
-        }
-        place(i,j);skipped[t]=0;stack.push({t:t+1,entered:false,placed:i});descended=true;break;
-      }
-      if(descended)continue;
-      if(!f.skipVisited){f.skipVisited=true;skipped[t]=1;stack.push({t:t+1,entered:false,placed:-1});continue}
-      skipped[t]=0;pop();
+    const order=idx.slice().sort((a,b)=>(packPairsFirst?sl[b]-sl[a]:0)||eh[b]-eh[a]||mk[a]-mk[b]||sl[a]-sl[b]);
+    let searchRacks=rackOrder;
+    if(rawFirst&&canonicalPacking){
+      const lowestBonus=rackOrder.filter(j=>rb[j]===rb[rackOrder[0]]).slice(0,rackLimit);
+      const capacity=lowestBonus.reduce((sum,j)=>sum+(uniformMinerSize?Math.floor(cap[j]/sl[0]):cap[j]),0);
+      const required=uniformMinerSize?n:sl.reduce((sum,c)=>sum+c,0);
+      // If all miners fit on the lowest-bonus racks, any subset can be
+      // moved there with the same raw power and no greater rank power.
+      if(capacity>=required)searchRacks=lowestBonus;
     }
-    exactDone=true;clearAll();
+    const searchRacksBySize=searchRacks.slice().sort((a,b)=>cap[b]-cap[a]);
+    const maxRb=searchRacks.reduce((max,j)=>Math.max(max,rb[j]),0);
+    let nextProgress=nowMs()+150;
+    if(notify)notify(result(false));
+
+    function search(ord,limit=Infinity){
+      const n=ord.length,end=nodes+limit;
+      const sufEh=new Float64Array(n+1),sufKB=new Float64Array(n+1),sufDensity=new Float64Array(n+1),seenK=new Set();
+      for(let t=n-1;t>=0;t--){const i=ord[t];sufEh[t]=sufEh[t+1]+eh[i];sufDensity[t]=Math.max(sufDensity[t+1],eh[i]/sl[i]);sufKB[t]=sufKB[t+1];if(!seenK.has(mk[i])){seenK.add(mk[i]);sufKB[t]+=kb[mk[i]]}}
+      const same=new Uint8Array(n),skipped=new Uint8Array(n);
+      for(let t=1;t<n;t++){const a=ord[t],b=ord[t-1];same[t]=(eh[a]===eh[b]&&sl[a]===sl[b]&&mk[a]===mk[b])?1:0}
+      clearAll();
+      const stack=[{t:0,entered:false,placed:-1}];
+      const pop=()=>{const f=stack.pop();if(f.placed>=0)unplace(f.placed)};
+      while(stack.length&&nodes<end){
+        const f=stack[stack.length-1],t=f.t;
+        if(!f.entered){
+          nodes++;
+          if(notify&&(nodes&8191)===0&&nowMs()>=nextProgress){
+            nextProgress=nowMs()+150;
+            notify(result(false));
+          }
+          if(!feasible(power())){pop();continue}consider();
+          if(t===n){pop();continue}
+          let cells=0,newRacks=rackLimit-usedRackCount;
+          for(const j of searchRacksBySize){
+            if(free[j]<cap[j])cells+=free[j];
+            else if(newRacks>0){cells+=free[j];newRacks--}
+          }
+          const remaining=Math.min(sufEh[t],cells*sufDensity[t]);
+          const rawUB=Math.min(base+remaining,Number.isFinite(C)?(C-rsum)/(1+B):Infinity);
+          const ub=(base+remaining)*(1+B+sufKB[t]+extra)+rsum+remaining*maxRb;
+          const lowerBonus=B+(rawUB>0?rsum/rawUB:0);
+          if(rawFirst?(rawUB<bestBase&&!equal(rawUB,bestBase))||(equal(rawUB,bestBase)&&(lowerBonus>bestBonus||equal(lowerBonus,bestBonus))):(ub<bestP||equal(ub,bestP))){pop();continue}
+          f.entered=true;f.next=same[t]&&skipped[t-1]?searchRacks.length:0;f.tried=[];f.skipVisited=false;
+        }
+        const i=ord[t];let descended=false;
+        while(f.next<searchRacks.length){
+          const j=searchRacks[f.next++];
+          if(!canPlace(i,j))continue;
+          if(canonicalPacking){
+            // With uniform sizes, or 2-cell miners packed before 1-cell
+            // miners in even racks, filling the largest racks needs no
+            // more racks than any other packing at this bonus.
+            while(f.next<searchRacks.length&&rb[searchRacks[f.next]]===rb[j])f.next++;
+          }else{
+            if(f.tried.some(q=>rb[q]===rb[j]&&free[q]===free[j]&&(free[q]===cap[q])===(free[j]===cap[j])))continue;
+            f.tried.push(j);
+          }
+          place(i,j);skipped[t]=0;stack.push({t:t+1,entered:false,placed:i});descended=true;break;
+        }
+        if(descended)continue;
+        if(!f.skipVisited){f.skipVisited=true;skipped[t]=1;stack.push({t:t+1,entered:false,placed:-1});continue}
+        skipped[t]=0;pop();
+      }
+      clearAll();
+    }
+
+    if(rawFirst&&Number.isFinite(C)){
+      // Give alternatives that leave out a high-power type an early
+      // search budget before exploring the complete inventory.
+      const types=new Set();
+      for(const i of gOrders[0]){
+        if(types.has(mk[i]))continue;
+        types.add(mk[i]);
+        search(order.filter(j=>mk[j]!==mk[i]),32768);
+        if(types.size===3)break;
+      }
+      if(notify)notify(result(false));
+    }
+    search(order);
+    exactDone=true;
   }
   return result(exactDone);
 }
