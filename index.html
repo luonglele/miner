@@ -310,13 +310,13 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 <section class="panel"><h2>3. Miner sở hữu</h2><form id="minerFilterForm" class="inventory-filter" novalidate>
 <h3>Lọc Miner</h3>
 <div class="inventory-filter-fields" data-filter-field="power">
-<label>Power<select name="powerMode"><option value="gt">Lớn hơn (&#62;)</option><option value="lt" selected>Nhỏ hơn (&#60;)</option><option value="range">Trong khoảng</option></select></label>
+<label>Power<select name="powerMode"><option value="gt">Lớn hơn (&#62;)</option><option value="lt" selected>Nhỏ hơn (&#60;)</option><option value="gte">Lớn hơn hoặc bằng (≥)</option><option value="lte">Nhỏ hơn hoặc bằng (≤)</option><option value="range">Trong khoảng</option></select></label>
 <label><span data-filter-start>Giá trị</span><input name="power" type="number" min="0" step="any"></label>
 <label data-filter-end hidden>Đến<input name="powerEnd" type="number" min="0" step="any"></label>
 <label>Đơn vị<select name="unit"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option><option>YH/s</option></select></label>
 </div>
 <div class="inventory-filter-fields" data-filter-field="bonus">
-<label>Bonus (%)<select name="bonusMode"><option value="gt" selected>Lớn hơn (&#62;)</option><option value="lt">Nhỏ hơn (&#60;)</option><option value="range">Trong khoảng</option></select></label>
+<label>Bonus (%)<select name="bonusMode"><option value="gt" selected>Lớn hơn (&#62;)</option><option value="lt">Nhỏ hơn (&#60;)</option><option value="gte">Lớn hơn hoặc bằng (≥)</option><option value="lte">Nhỏ hơn hoặc bằng (≤)</option><option value="range">Trong khoảng</option></select></label>
 <label><span data-filter-start>Giá trị</span><input name="bonus" type="number" min="0" step="any"></label>
 <label data-filter-end hidden>Đến<input name="bonusEnd" type="number" min="0" step="any"></label>
 </div>
@@ -328,7 +328,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 <label>Số Cells bằng (=)<input name="cells" type="number" min="1" step="1"></label>
 </div>
 <div class="inventory-filter-fields" data-filter-field="bonus">
-<label>Bonus (%)<select name="bonusMode"><option value="gt" selected>Lớn hơn (&#62;)</option><option value="lt">Nhỏ hơn (&#60;)</option><option value="range">Trong khoảng</option></select></label>
+<label>Bonus (%)<select name="bonusMode"><option value="gt" selected>Lớn hơn (&#62;)</option><option value="lt">Nhỏ hơn (&#60;)</option><option value="gte">Lớn hơn hoặc bằng (≥)</option><option value="lte">Nhỏ hơn hoặc bằng (≤)</option><option value="range">Trong khoảng</option></select></label>
 <label><span data-filter-start>Giá trị</span><input name="bonus" type="number" min="0" step="any"></label>
 <label data-filter-end hidden>Đến<input name="bonusEnd" type="number" min="0" step="any"></label>
 </div>
@@ -4613,6 +4613,8 @@ function inventoryConditionMatches(value,{mode,start,last},tolerateConversion=fa
   const first=compare(start);
   if(mode==='lt')return first<0;
   if(mode==='gt')return first>0;
+  if(mode==='lte')return first<=0;
+  if(mode==='gte')return first>=0;
   return first>=0&&compare(last)<=0;
 }
 function applyInventoryFilter(kind,form){
