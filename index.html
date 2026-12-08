@@ -5566,7 +5566,7 @@ function renderExpeditionResults() {
   chance:exact ? sample.rates[expedition.name] :
    consistent ? expeditionChance(stats, expedition.difficulty, bonus, guaranteed && ultimate.checked) : null,
  })).sort((a,b) => b.chance - a.chance);
- const source = exact ? ' · Tỷ lệ từ Minar y Ganar' :
+ const source = exact ? '' :
   consistent ? ' · Tỷ lệ ước tính' : ' · Chưa có tỷ lệ cho cấu hình này ở nguồn.';
  $('exp-summary').textContent = hamster.name + ' · Level ' + level + ' · Tổng chỉ số ' + (exact ? sample.stats : stats) +
   (bonus ? ' · Hiệu ứng sống sót ' + (bonus > 0 ? '+' : '') + bonus + '%' : '') + source;
