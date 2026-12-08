@@ -40,7 +40,15 @@
 .plan-layout .plan-rack-name{color:#e9f0ff}
 .plan-layout .plan-miners{margin:8px 0 0;padding-left:24px}
 .plan-layout .plan-miner{margin:5px 0;line-height:1.6;color:#bdd0eb;white-space:normal;overflow-wrap:anywhere}
-</style><style id="plan-access-style">.plan-lock{margin:16px 0;padding:16px;border:1px solid #435a7d;border-radius:10px;background:#0e1b33}.plan-lock p{margin:8px 0}.plan-lock form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.plan-lock label{flex:1;min-width:180px;max-width:360px}.plan-lock input{margin-top:6px}.plan-lock button{min-height:42px}.plan-access-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#8fe0bb}.plan-access-bar button{padding:6px 10px;font-size:13px}</style><style id="inventory-filter-style">.inventory-filter{border-bottom:1px solid #304364;margin:0 0 14px;padding:0 0 12px}.inventory-filter-fields{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:8px}.inventory-filter-fields label{flex:1 1 150px;margin:0;min-width:0}.inventory-filter-fields label:first-child{flex:2 1 260px}.inventory-filter-fields input,.inventory-filter-fields select{display:block;margin-top:5px}.inventory-filter-fields button{flex:0 0 auto}.inventory-filter-fields [hidden]{display:none}@media(max-width:690px){.inventory-filter-fields label:first-child{flex-basis:100%}.inventory-filter-fields button{width:100%}}</style>
+</style><style id="plan-access-style">.plan-lock{margin:16px 0;padding:16px;border:1px solid #435a7d;border-radius:10px;background:#0e1b33}.plan-lock p{margin:8px 0}.plan-lock form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.plan-lock label{flex:1;min-width:180px;max-width:360px}.plan-lock input{margin-top:6px}.plan-lock button{min-height:42px}.plan-access-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;color:#8fe0bb}.plan-access-bar button{padding:6px 10px;font-size:13px}</style><style id="inventory-filter-style">
+.inventory-filter{border-bottom:1px solid #304364;margin:0 0 14px;padding:0 0 12px}
+.inventory-filter-fields{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.inventory-filter-fields label{flex:1 1 120px;margin:0;min-width:0;max-width:240px}
+.inventory-filter-fields input,.inventory-filter-fields select{display:block;margin-top:5px}
+.inventory-filter-fields [hidden]{display:none}
+.inventory-filter-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+@media(max-width:480px){.inventory-filter-fields label{max-width:none}}
+</style>
 <style id="guild-shell-style">
 .guild-shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
 .guild-sidebar{position:sticky;top:0;align-self:start;min-height:100vh;max-height:100vh;overflow:auto;padding:24px 14px;background:#101c30;border-right:1px solid #2b3d57}
@@ -299,8 +307,33 @@ Power 185.000 Ph/s
 Bonus 0.5 %
 Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="button">Phân tích</button><button id="rc-import-text" type="button" class="secondary">Thêm Miner / Rack vào danh sách</button></div><p class="rc-text-note" id="rc-text-status">Dữ liệu nhận diện cần kiểm tra trước khi nhập.</p><div class="rc-text-review"><table><thead><tr><th>Chọn</th><th>Loại</th><th>Tên Miner / Rack</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th></tr></thead><tbody id="rc-text-rows"></tbody></table></div></section>
 <section class="panel" id="rc-old-image-import" hidden><h2>1. Dán ảnh Miner / Rack</h2><div class="drop" id="drop" tabindex="0">Dán ảnh bằng <b>Ctrl + V</b>, kéo thả hoặc bấm để chọn nhiều ảnh</div><input id="files" type="file" accept="image/*" multiple hidden><div id="shots" class="shots"></div><div class="actions"><button id="ocrStart">Nhận diện</button><button class="secondary" id="clearShots">Xóa toàn bộ</button></div><p id="ocrStatus" class="muted">Khung xanh trên ảnh là vùng thẻ sẽ được đọc; nếu lệch, đổi "Khung thẻ" sang Lưới và chỉnh số cột/hàng.</p><div id="reviewWrap" class="hidden"><h3>Kiểm tra kết quả OCR trước khi nhập</h3><p class="help">Dòng tô cam cần kiểm tra. Sửa tên/bonus ở đây: kiểm tra lại thông số trước khi nhập.</p><div class="scroll"><table class="review"><thead><tr><th>Chọn</th><th>Loại</th><th>Tên</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Ghi chú</th></tr></thead><tbody id="review"></tbody></table></div><datalist id="nameList"></datalist><div class="actions"><button id="append">Thêm kết quả</button><button class="secondary" id="replace">Thay danh sách</button></div><details><summary>Văn bản OCR gốc</summary><pre id="raw"></pre></details></div></section>
-<section class="panel"><h2>3. Miner sở hữu</h2><form id="minerFilterForm" class="inventory-filter"><h3>Lọc Miner</h3><div class="inventory-filter-fields"><label>Điều kiện<select id="minerFilterMode"><option value="power">Bỏ máy có power nhỏ hơn (&lt;)</option><option value="bonus">Bỏ máy có bonus lớn hơn (&gt;)</option></select></label><label><span id="minerFilterLabel">Power nhỏ hơn</span><input id="minerFilterValue" type="number" min="0" step="any" placeholder="Ví dụ: 100" required></label><label id="minerFilterUnitField">Đơn vị<select id="minerFilterUnit"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option><option>YH/s</option></select></label><button type="submit" class="danger">Bỏ máy</button></div><small id="minerFilterStatus" role="status" aria-live="polite"></small></form><div class="scroll"><div style="min-width:690px"><div class="entry muted"><span>Tên máy</span><span>Power</span><span>Đơn vị</span><span>Bonus %</span><span>Cells/máy</span><span>Số lượng</span><span></span></div><div id="miners"></div></div></div><div class="actions"><button id="addMiner">+ Thêm Miner</button><button class="danger" id="clearMiners">Xóa Miner</button></div></section>
-<section class="panel"><h2>4. Rack sở hữu</h2><form id="rackFilterForm" class="inventory-filter"><h3>Lọc Rack</h3><div class="inventory-filter-fields"><label>Điều kiện<select id="rackFilterMode"><option value="cells">Bỏ rack có số Cells bằng (=)</option><option value="bonus">Bỏ rack có bonus lớn hơn (&gt;)</option></select></label><label><span id="rackFilterLabel">Số Cells bằng</span><input id="rackFilterValue" type="number" min="1" step="1" placeholder="Ví dụ: 6" required></label><button type="submit" class="danger">Bỏ rack</button></div><small id="rackFilterStatus" role="status" aria-live="polite"></small></form><div class="scroll"><div style="min-width:510px"><div class="entry rack muted"><span>Tên Rack</span><span>Bonus %</span><span>Cells/Rack</span><span>Số lượng</span><span></span></div><div id="racks"></div></div></div><div class="actions"><button id="addRack">+ Thêm Rack</button><button class="danger" id="clearRacks">Xóa Rack</button></div></section>
+<section class="panel"><h2>3. Miner sở hữu</h2><form id="minerFilterForm" class="inventory-filter" novalidate>
+<h3>Lọc Miner</h3>
+<div class="inventory-filter-fields" data-filter-field="power">
+<label>Power<select name="powerMode"><option value="gt">Lớn hơn (&#62;)</option><option value="lt" selected>Nhỏ hơn (&#60;)</option><option value="range">Trong khoảng</option></select></label>
+<label><span data-filter-start>Giá trị</span><input name="power" type="number" min="0" step="any"></label>
+<label data-filter-end hidden>Đến<input name="powerEnd" type="number" min="0" step="any"></label>
+<label>Đơn vị<select name="unit"><option>GH/s</option><option>TH/s</option><option selected>PH/s</option><option>EH/s</option><option>ZH/s</option><option>YH/s</option></select></label>
+</div>
+<div class="inventory-filter-fields" data-filter-field="bonus">
+<label>Bonus (%)<select name="bonusMode"><option value="gt" selected>Lớn hơn (&#62;)</option><option value="lt">Nhỏ hơn (&#60;)</option><option value="range">Trong khoảng</option></select></label>
+<label><span data-filter-start>Giá trị</span><input name="bonus" type="number" min="0" step="any"></label>
+<label data-filter-end hidden>Đến<input name="bonusEnd" type="number" min="0" step="any"></label>
+</div>
+<div class="inventory-filter-actions"><button type="submit" class="danger">Bỏ máy</button><small id="minerFilterStatus" role="status" aria-live="polite"></small></div>
+</form><div class="scroll"><div style="min-width:690px"><div class="entry muted"><span>Tên máy</span><span>Power</span><span>Đơn vị</span><span>Bonus %</span><span>Cells/máy</span><span>Số lượng</span><span></span></div><div id="miners"></div></div></div><div class="actions"><button id="addMiner">+ Thêm Miner</button><button class="danger" id="clearMiners">Xóa Miner</button></div></section>
+<section class="panel"><h2>4. Rack sở hữu</h2><form id="rackFilterForm" class="inventory-filter" novalidate>
+<h3>Lọc Rack</h3>
+<div class="inventory-filter-fields">
+<label>Số Cells bằng (=)<input name="cells" type="number" min="1" step="1"></label>
+</div>
+<div class="inventory-filter-fields" data-filter-field="bonus">
+<label>Bonus (%)<select name="bonusMode"><option value="gt" selected>Lớn hơn (&#62;)</option><option value="lt">Nhỏ hơn (&#60;)</option><option value="range">Trong khoảng</option></select></label>
+<label><span data-filter-start>Giá trị</span><input name="bonus" type="number" min="0" step="any"></label>
+<label data-filter-end hidden>Đến<input name="bonusEnd" type="number" min="0" step="any"></label>
+</div>
+<div class="inventory-filter-actions"><button type="submit" class="danger">Bỏ rack</button><small id="rackFilterStatus" role="status" aria-live="polite"></small></div>
+</form><div class="scroll"><div style="min-width:510px"><div class="entry rack muted"><span>Tên Rack</span><span>Bonus %</span><span>Cells/Rack</span><span>Số lượng</span><span></span></div><div id="racks"></div></div></div><div class="actions"><button id="addRack">+ Thêm Rack</button><button class="danger" id="clearRacks">Xóa Rack</button></div></section>
 
 <section class="panel" id="hamster-panel"><h2>5. Hamster và set sở hữu</h2>
 <div class="actions hamster-actions"><a href="?page=hamsters" data-guild-route="hamsters">Quản lý sở hữu ở trang Hamsters</a><button type="button" id="hamster-clear" class="secondary">Tắt hiệu ứng</button></div>
@@ -4549,46 +4582,78 @@ function render(){for(const [kind,data,wrap] of [['miner',miners,$('miners')],['
   add('text',x.name,'name');if(kind==='miner'){add('number',x.power,'power');add('select',x.unit,'unit')}add('number',x.bonus,'bonus');add('number',x.slots,'slots');add('number',x.qty,'qty');
   const del=document.createElement('button');del.className='danger';del.textContent='×';del.title='Xóa';del.onclick=()=>{const arr=kind==='miner'?miners:racks;arr.splice(arr.findIndex(z=>z.id===x.id),1);render();save()};row.append(del);wrap.append(row)}}refreshSoon()}
 // Bộ lọc áp dụng cho từng dòng sở hữu; không nhân power theo số lượng khi so ngưỡng.
-function inventoryFilterMatches(kind,mode,value,unit,item){
-  if(kind==='miner'&&mode==='power'){
-    if(!FACTOR[unit]||!FACTOR[item.unit]||!Number.isFinite(Number(item.power)))return false;
-    const power=Number(item.power)*FACTOR[item.unit],limit=value*FACTOR[unit];
-    return power<limit&&limit-power>8*Number.EPSILON*Math.max(Math.abs(power),Math.abs(limit));
+function readInventoryCondition(form,name,label,scale=1){
+  const input=form.elements.namedItem(name);
+  const mode=form.elements.namedItem(name+'Mode')?.value||'eq';
+  const end=mode==='range'?form.elements.namedItem(name+'End'):null;
+  const fields=end?[input,end]:[input];
+  if(fields.every(field=>!field.value&&!field.validity.badInput))return null;
+  const invalid=fields.find(field=>!field.value||!field.validity.valid||
+    !Number.isFinite(field.valueAsNumber*scale)||(mode==='eq'&&!Number.isSafeInteger(field.valueAsNumber)));
+  if(invalid){
+    invalid.focus();
+    throw Error(mode==='eq'?'Nhập số Cells nguyên lớn hơn 0.':
+      end?'Nhập đủ hai giá trị hợp lệ, không âm cho '+label+'.':'Nhập giá trị hợp lệ, không âm cho '+label+'.');
   }
-  if(mode==='bonus')return Number.isFinite(Number(item.bonus))&&Number(item.bonus)>value;
-  return kind==='rack'&&mode==='cells'&&Number(item.slots)===value;
+  const start=input.valueAsNumber*scale,last=end?.valueAsNumber*scale;
+  if(end&&input.valueAsNumber>end.valueAsNumber){
+    end.focus();
+    throw Error('Giá trị “Đến” của '+label+' phải lớn hơn hoặc bằng “Từ”.');
+  }
+  return {mode,start,last};
 }
-function updateInventoryFilter(kind){
-  const mode=$(kind+'FilterMode').value,input=$(kind+'FilterValue');
-  $(kind+'FilterLabel').textContent=mode==='power'?'Power nhỏ hơn':mode==='cells'?'Số Cells bằng':'Bonus lớn hơn (%)';
-  input.min=mode==='cells'?'1':'0';input.step=mode==='cells'?'1':'any';
-  input.placeholder=mode==='power'?'Ví dụ: 100':mode==='cells'?'Ví dụ: 6':kind==='miner'?'Ví dụ: 8':'Ví dụ: 5';
-  input.value='';
-  if(kind==='miner')$('minerFilterUnitField').hidden=mode!=='power';
-  $(kind+'FilterStatus').textContent='';
+function inventoryConditionMatches(value,{mode,start,last},tolerateConversion=false){
+  if(!Number.isFinite(value))return false;
+  if(mode==='eq')return value===start;
+  const compare=limit=>{
+    const difference=value-limit;
+    const tolerance=tolerateConversion?8*Number.EPSILON*Math.max(Math.abs(value),Math.abs(limit)):0;
+    return Math.abs(difference)<=tolerance?0:difference;
+  };
+  const first=compare(start);
+  if(mode==='lt')return first<0;
+  if(mode==='gt')return first>0;
+  return first>=0&&compare(last)<=0;
 }
-function applyInventoryFilter(kind){
+function applyInventoryFilter(kind,form){
   if($('optimize').disabled)return;
-  const mode=$(kind+'FilterMode').value,input=$(kind+'FilterValue'),raw=input.value.trim(),value=Number(raw);
-  const status=$(kind+'FilterStatus'),label=kind==='miner'?'Miner':'Rack';
-  if(!raw||!Number.isFinite(value)||value<0||(mode==='cells'&&(!Number.isSafeInteger(value)||value<1))){
-    status.textContent=mode==='cells'?'Nhập số Cells nguyên lớn hơn 0.':'Nhập giá trị hợp lệ, không âm.';input.focus();return;
-  }
-  const data=kind==='miner'?miners:racks,unit=kind==='miner'?$('minerFilterUnit').value:null;
+  const status=$(kind+'FilterStatus'),isMiner=kind==='miner',label=isMiner?'Miner':'Rack';
+  let primary,bonus;
+  try{
+    primary=isMiner?readInventoryCondition(form,'power','Power',FACTOR[form.elements.namedItem('unit').value]):
+      readInventoryCondition(form,'cells','Cells');
+    bonus=readInventoryCondition(form,'bonus','Bonus');
+  }catch(error){status.textContent=error.message;return;}
+  if(!primary&&!bonus){status.textContent='Nhập ít nhất một điều kiện để lọc.';return;}
   const removed=[],kept=[];
-  for(const item of data)(inventoryFilterMatches(kind,mode,value,unit,item)?removed:kept).push(item);
+  for(const item of isMiner?miners:racks){
+    const value=isMiner?item.power*FACTOR[item.unit]:item.slots;
+    const match=(!primary||inventoryConditionMatches(value,primary,isMiner))&&
+      (!bonus||inventoryConditionMatches(item.bonus,bonus));
+    (match?removed:kept).push(item);
+  }
   if(!removed.length){status.textContent='Không có '+label+' nào khớp điều kiện.';return;}
   const quantity=removed.reduce((sum,item)=>sum+item.qty,0);
-  if(kind==='miner')miners=kept;else racks=kept;
-  status.textContent='Đã bỏ '+removed.length+' dòng '+label+' ('+quantity+' '+(kind==='miner'?'máy':'rack')+').';
+  if(isMiner)miners=kept;else racks=kept;
+  status.textContent='Đã bỏ '+removed.length+' dòng '+label+' ('+quantity+' '+(isMiner?'máy':'rack')+').';
   output('');window.__maxPower=null;render();save();
   $('status').textContent='Danh sách đã thay đổi. Bấm tìm phương án tối ưu để tính lại bố trí.';
 }
 function initInventoryFilters(){
   for(const kind of ['miner','rack']){
-    $(kind+'FilterMode').onchange=()=>updateInventoryFilter(kind);
-    $(kind+'FilterForm').onsubmit=event=>{event.preventDefault();applyInventoryFilter(kind)};
-    updateInventoryFilter(kind);
+    const form=$(kind+'FilterForm'),status=$(kind+'FilterStatus');
+    for(const row of form.querySelectorAll('[data-filter-field]')){
+      const mode=row.querySelector('select'),start=row.querySelector('[data-filter-start]'),end=row.querySelector('[data-filter-end]');
+      const update=()=>{
+        const range=mode.value==='range';
+        start.textContent=range?'Từ':'Giá trị';
+        end.hidden=!range;
+      };
+      mode.addEventListener('change',update);
+      update();
+    }
+    form.addEventListener('input',()=>{status.textContent=''});
+    form.addEventListener('submit',event=>{event.preventDefault();applyInventoryFilter(kind,form)});
   }
 }
 /* Catalog-driven hamster selection. Pure functions are shared by UI and tests. */
