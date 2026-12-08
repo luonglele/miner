@@ -4331,8 +4331,7 @@ function solve(inp,notify){
   const rb=new Float64Array(r),cap=new Int32Array(r);for(let j=0;j<r;j++){rb[j]=R[j].bonus/100;cap[j]=R[j].slots}
   const asg=new Int32Array(n).fill(-1),free=Int32Array.from(cap),kc=new Int32Array(kb.length);
   const rackLimit=Math.min(r,inp.maxRacks??r);
-  // Equal-size miners on equal-bonus racks only need one packing per subset.
-  const interchangeableRacks=n>0&&sl.every(size=>size===sl[0])&&rb.every(bonus=>bonus===rb[0]);
+  const uniformMinerSize=n>0&&sl.every(size=>size===sl[0]);
   let base=0,rsum=0,B=0,usedRackCount=0;
   const canPlace=(i,j)=>free[j]>=sl[i]&&(free[j]<cap[j]||usedRackCount<rackLimit);
   const placed=new Int32Array(n),pos=new Int32Array(n);let np=0;
@@ -4360,7 +4359,19 @@ function solve(inp,notify){
 
   // 1) Tham lam: ưu tiên rack bonus thấp khi tối ưu power gốc, cao khi tối đa tổng đào. Nếu lắp vào rack mạnh bị vượt trần thì thử rack yếu hơn;
   // máy không vừa trần thì để ngoài. Không bắt buộc dùng hết rack.
-  function greedy(order,use){clearAll();const racks=use||rackOrder;for(const i of order){for(const j of racks){if(!canPlace(i,j))continue;place(i,j);if(feasible(power()))break;unplace(i)}}consider()}
+  function greedy(order,racks=rackOrder){
+    clearAll();
+    for(const i of order){
+      for(const j of racks){
+        if(!canPlace(i,j))continue;
+        place(i,j);
+        if(feasible(power()))break;
+        unplace(i);
+      }
+    }
+    consider();
+    return np;
+  }
   const racksBySize=rackOrder.slice().sort((a,b)=>cap[b]-cap[a]);
   const idx=[...Array(n).keys()];
   const gOrders=[
@@ -4375,6 +4386,47 @@ function solve(inp,notify){
   for(const o of gOrders){
     greedy(o);
     if(rackLimit<r)greedy(o,racksBySize);
+  }
+  if(!inp.quick&&rawFirst){
+    const byPower=gOrders[0];
+    const bySpec=new Map();
+    for(const i of byPower){
+      const spec=mk[i]+':'+eh[i]+':'+sl[i];
+      if(!bySpec.has(spec))bySpec.set(spec,[]);
+      bySpec.get(spec).push(i);
+    }
+    const groups=[...bySpec.values()].filter(group=>group.length>=2);
+    if(groups.length){
+      const grouped=groups.flat(),duplicates=new Set(grouped);
+      greedy(grouped.concat(byPower.filter(i=>!duplicates.has(i))));
+
+      // Bonus is charged once per type. Test the strongest repeat groups
+      // with several quantities before filling the remaining rack space.
+      for(const group of groups.slice(0,8)){
+        const maxCopies=greedy(group);
+        if(maxCopies<2)continue;
+        const members=new Set(group);
+        const rest=byPower.filter(i=>!members.has(i));
+        // Bound the opening trials. The full search still explores all counts.
+        const counts=new Set([maxCopies-1,maxCopies]);
+        const step=Math.max(1,Math.ceil((maxCopies-2)/7));
+        for(let count=2;count<=maxCopies;count+=step)counts.add(count);
+        for(const count of counts)if(count>=2)greedy(group.slice(0,count).concat(rest));
+      }
+    }
+  }
+  if(!inp.quick&&rawFirst&&Number.isFinite(C)){
+    // Try leaving out large miners, including their duplicate copies, before
+    // reporting the first candidate. Their bonus can crowd out more raw power.
+    const byPower=gOrders[0];
+    const excludedTypes=new Set();
+    for(const i of byPower.slice(0,8)){
+      greedy(byPower.filter(j=>j!==i));
+      if(excludedTypes.has(mk[i]))continue;
+      excludedTypes.add(mk[i]);
+      greedy(byPower.filter(j=>mk[j]!==mk[i]));
+    }
+    greedy(byPower.slice().sort((a,b)=>kb[mk[a]]-kb[mk[b]]||eh[b]-eh[a]));
   }
   if(r>1){
     const ks=new Set(rackLimit<r?[rackLimit]:[]);
@@ -4420,8 +4472,11 @@ function solve(inp,notify){
       while(f.next<r){
         const j=rackOrder[f.next++];
         if(!canPlace(i,j))continue;
-        if(interchangeableRacks)f.next=r;
-        else {
+        if(uniformMinerSize){
+          // For one rack bonus, fill the largest racks first. Equal-size
+          // miners fit in the same number of racks or fewer in this order.
+          while(f.next<r&&rb[rackOrder[f.next]]===rb[j])f.next++;
+        }else{
           if(f.tried.some(q=>rb[q]===rb[j]&&free[q]===free[j]&&(free[q]===cap[q])===(free[j]===cap[j])))continue;
           f.tried.push(j);
         }
