@@ -4347,14 +4347,27 @@ function solve(inp,notify){
   const power=()=>rankPower()+base*extra;
   function clearAll(){while(np)unplace(placed[np-1]);base=0;rsum=0;B=0}
   function load(a){clearAll();for(let i=0;i<n;i++)if(a[i]>=0)place(i,a[i])}
-  const feasible=p=>rankPower()<C;
+  const rankTolerance=Number.isFinite(C)?4*(n+8)*Number.EPSILON*Math.abs(C):0;
+  const underLimit=value=>value<C-rankTolerance;
+  const feasible=()=>rankPower()<C+rankTolerance;
   const equal=(a,b)=>a===b||Math.abs(a-b)<=1e-12*Math.max(Math.abs(a),Math.abs(b),1e-9);
   const bonusRate=()=>base>0?B+rsum/base:0;
-  let bestA=new Int32Array(n).fill(-1),bestP=0,bestBase=0,bestBonus=0;if(!feasible(bestP))bestP=-Infinity;
+  let bestA=new Int32Array(n).fill(-1),bestP=0,bestBase=0,bestBonus=0;if(!underLimit(0))bestP=-Infinity;
+  function improves(raw,p,bonus){
+    if(bestP===-Infinity)return true;
+    if(!rawFirst)return p>bestP&&!equal(p,bestP);
+    return !equal(raw,bestBase)?raw>bestBase:!equal(bonus,bestBonus)&&bonus<bestBonus;
+  }
+  function considerChecked(assignment){
+    const layout=evaluateLayout(M,R,assignment,inp);
+    if(!layout.ok||!underLimit(layout.rankPower))return false;
+    const bonus=layout.base>0?layout.mb/100+layout.rackPower/layout.base:0;
+    if(!improves(layout.base,layout.power,bonus))return false;
+    bestP=layout.power;bestBase=layout.base;bestBonus=bonus;bestA.set(assignment);
+    return true;
+  }
   function consider(){
-    const p=power(),bonus=bonusRate();if(!feasible(p))return false;
-    const better=bestP===-Infinity||(rawFirst?(!equal(base,bestBase)?base>bestBase:!equal(bonus,bestBonus)&&bonus<bestBonus):p>bestP&&!equal(p,bestP));
-    if(better){bestP=p;bestBase=base;bestBonus=bonus;bestA.set(asg);return true}return false;
+    return feasible()&&improves(base,power(),bonusRate())&&considerChecked(asg);
   }
   const rackOrder=[...Array(r).keys()].sort((a,b)=>(rawFirst?rb[a]-rb[b]:rb[b]-rb[a])||cap[b]-cap[a]||a-b);
 
@@ -4367,7 +4380,7 @@ function solve(inp,notify){
       for(const j of racks){
         if(!canPlace(i,j))continue;
         place(i,j);
-        if(feasible(power()))break;
+        if(feasible())break;
         unplace(i);
       }
     }
@@ -4383,7 +4396,7 @@ function solve(inp,notify){
   ];
   if(Array.isArray(inp.initial)&&inp.initial.length===n){
     const previous=evaluateLayout(M,R,inp.initial,inp);
-    if(previous.ok&&previous.rankPower<C){load(inp.initial);consider()}
+    if(previous.ok&&underLimit(previous.rankPower)){load(inp.initial);consider()}
   }
   for(const o of gOrders){
     greedy(o);
@@ -4443,6 +4456,7 @@ function solve(inp,notify){
   let nodes=0,exactDone=!n||!r;
   function result(exact){const v=evaluateLayout(M,R,bestA,inp);return {found:bestP>-Infinity,exact,objective:rawFirst?'raw':'power',base:v.base,bonusPercent:v.base>0?(v.rankPower/v.base-1)*100:0,assign:Array.from(bestA),power:v.power,rankPower:v.rankPower,hamster:inp.hamster||{},iterations:0,nodes,elapsed:Math.round(nowMs()-T_START),ceiling:C,roomCount:inp.roomCount,maxRacks:inp.maxRacks};}
   if(!inp.quick&&n>0&&r>0){
+    if(Number.isFinite(C)&&C>0&&solveByQuantity())return result(true);
     const order=idx.slice().sort((a,b)=>(packPairsFirst?sl[b]-sl[a]:0)||eh[b]-eh[a]||mk[a]-mk[b]||sl[a]-sl[b]);
     let searchRacks=rackOrder;
     if(rawFirst&&canonicalPacking){
@@ -4492,7 +4506,7 @@ function solve(inp,notify){
             nextProgress=nowMs()+150;
             notify(result(false));
           }
-          if(!feasible(power())){pop();continue}consider();
+          if(!feasible()){pop();continue}consider();
           if(t===n){pop();continue}
           let cells=0,newRacks=rackLimit-usedRackCount;
           for(const j of searchRacksBySize){
@@ -4545,6 +4559,105 @@ function solve(inp,notify){
     exactDone=true;
   }
   return result(exactDone);
+
+  function solveByQuantity(){
+    // Pack the entire inventory on racks with one bonus. Every subset
+    // inherits a valid packing; for raw power the lowest bonus dominates.
+    const rate=rb[rackOrder[0]];
+    if(!rawFirst&&rb.some(bonus=>bonus!==rate))return false;
+    const eligible=rackOrder.filter(j=>rb[j]===rate).slice(0,rackLimit);
+    const freeCells=cap.slice(),packing=new Int32Array(n);
+    for(const i of idx.slice().sort((a,b)=>sl[b]-sl[a])){
+      const j=eligible.find(j=>freeCells[j]>=sl[i]);
+      if(j===undefined)return false;
+      packing[i]=j;
+      freeCells[j]-=sl[i];
+    }
+    const byType=Array.from({length:kb.length},()=>[]);
+    for(const i of idx)byType[mk[i]].push(i);
+    // Power can differ on records sharing a bonus key. Keep the general
+    // assignment search for such inventories.
+    if(byType.some(group=>group.some(i=>eh[i]!==eh[group[0]])))return false;
+
+    const leftTypes=[],rightTypes=[];
+    let leftSize=1,rightSize=1;
+    for(const group of byType.sort((a,b)=>b.length-a.length)){
+      if(leftSize<=rightSize){leftTypes.push(group);leftSize*=group.length+1}
+      else{rightTypes.push(group);rightSize*=group.length+1}
+      if(Math.max(leftSize,rightSize)>200000)return false;
+    }
+    const bonusUnits=kb.map(value=>Math.round(value*1e8));
+    const useBonusUnits=Number.isSafeInteger(bonusUnits.reduce((sum,value)=>sum+value,0))&&
+      bonusUnits.every((value,i)=>value/1e6/100===kb[i]);
+    const typeBonus=useBonusUnits?bonusUnits:kb;
+    const bonusScale=useBonusUnits?1e8:1;
+    function enumerate(groups){
+      let states=[{raw:0,bonus:0,code:0}];
+      let stride=1;
+      for(const group of groups){
+        const previous=states;
+        states=[];
+        const i=group[0];
+        for(const entry of previous){
+          states.push(entry);
+          for(let count=1;count<=group.length;count++)states.push({
+            raw:entry.raw+eh[i]*count,bonus:entry.bonus+typeBonus[mk[i]],code:entry.code+count*stride
+          });
+        }
+        stride*=group.length+1;
+      }
+      return states;
+    }
+    const buckets=new Map();
+    for(const entry of enumerate(rightTypes)){
+      if(!buckets.has(entry.bonus))buckets.set(entry.bonus,[]);
+      buckets.get(entry.bonus).push(entry);
+    }
+    // Fall back to the unrestricted search if combining many distinct
+    // bonus buckets would cost more than this bounded setup allows.
+    if(leftSize*buckets.size>12000000)return false;
+    for(const entries of buckets.values())entries.sort((a,b)=>a.raw-b.raw);
+
+    const candidate=new Int32Array(n);
+    function unpack(groups,code){
+      for(const group of groups){
+        const radix=group.length+1,count=code%radix;
+        code=Math.floor(code/radix);
+        for(let i=0;i<count;i++)candidate[group[i]]=packing[group[i]];
+      }
+    }
+    let nextProgress=nowMs()+150;
+    if(notify)notify(result(false));
+    for(const left of enumerate(leftTypes)){
+      for(const [rightBonus,entries] of buckets){
+        nodes++;
+        if(notify&&(nodes&8191)===0&&nowMs()>=nextProgress){
+          nextProgress=nowMs()+150;
+          notify(result(false));
+        }
+        const bonus=(left.bonus+rightBonus)/bonusScale+rate;
+        const gain=1+bonus;
+        const last=entries[entries.length-1];
+        const bestPossible=Math.min(left.raw+last.raw,(C+rankTolerance)/gain);
+        if(!improves(bestPossible,bestPossible*(gain+extra),bonus))continue;
+        let lo=0,hi=entries.length;
+        while(lo<hi){
+          const mid=(lo+hi)>>>1;
+          if((left.raw+entries[mid].raw)*gain<=C+rankTolerance)lo=mid+1;
+          else hi=mid;
+        }
+        for(let index=lo-1;index>=0;index--){
+          const right=entries[index],raw=left.raw+right.raw;
+          if(!improves(raw,raw*(gain+extra),bonus))break;
+          candidate.fill(-1);
+          unpack(leftTypes,left.code);
+          unpack(rightTypes,right.code);
+          if(considerChecked(candidate))break;
+        }
+      }
+    }
+    return true;
+  }
 }
 
 if(typeof module!=='undefined')module.exports={solve,evaluateLayout,mulberry32};
