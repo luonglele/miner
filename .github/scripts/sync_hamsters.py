@@ -1,7 +1,6 @@
 """Refresh the hamster catalog and the public Expedition table for GitHub Pages."""
 import argparse
 import json
-import os
 import re
 import unicodedata
 from pathlib import Path
@@ -103,6 +102,24 @@ def known_level_bounds(row, level):
     return None
 
 
+def stat_total(cell):
+    if cell is None:
+        return None
+    match = re.match(r"^(\d+)(?=\D|$)", display_text(cell))
+    return int(match[1]) if match else None
+
+
+def recover_default_level(cell, stats, previous_row):
+    """The unhydrated level picker can be empty while the raw rates are present."""
+    if cell is None or display_text(cell) or not cell.xpath(".//button[@role='combobox']"):
+        return None
+    if stats is None or not is_base_sample(previous_row) or previous_row.get("stats") != stats:
+        return None
+    level = previous_row["level"]
+    bounds = known_level_bounds(previous_row, level)
+    return (level, *bounds) if bounds else None
+
+
 def is_base_sample(sample):
     return bool(sample and sample.get("levelBoundsKnown", True)
                 and sample["level"] == sample["minLevel"])
@@ -119,37 +136,10 @@ def read_rate(cell):
     return None
 
 
-def log_expedition_row(name, fields, stat_index, maps):
-    """Log one public sample row, not the page or request headers."""
-    print("EXP-DIAG row " + json.dumps({
-        "name": name, "columns": len(fields), "stats_column": stat_index,
-        "map_columns": [index for index, _ in maps],
-    }, ensure_ascii=True))
-    for i, cell in enumerate(fields[:20]):
-        if cell is None:
-            print(f"EXP-DIAG cell {i}: colspan")
-            continue
-        native = read_levels(cell)
-        custom = read_combobox_level(cell)
-        text = display_text(cell)[:180]
-        controls = [
-            {"tag": el.tag, "role": el.get("role"), "type": el.get("type"),
-             "value": (el.get("aria-valuenow") or el.get("value") or "")[:40],
-             "text": clean(el.text_content())[:100]}
-            for el in cell.xpath(".//select | .//button | .//input | .//*[@role='combobox']")[:8]
-        ]
-        print(f"EXP-DIAG cell {i}: " + json.dumps({
-            "text": text, "native_level": native, "combo_level": custom,
-            "rate": read_rate(cell), "controls": controls,
-            "tokens": [x[:60] for x in tokens(cell)[:8]],
-        }, ensure_ascii=True))
-
-
 def parse_expeditions(source, previous=None):
     root = html.fromstring(source)
     tables = list(root.iter("table"))
     best = (0, 0, 0)
-    diagnostic_pending = os.environ.get("GITHUB_ACTIONS") == "true"
     old_baseline = (previous or {}).get("baseline", [])
     old_by_name = {key(row["name"]): row for row in old_baseline
                    if isinstance(row, dict) and isinstance(row.get("name"), str)}
@@ -180,44 +170,47 @@ def parse_expeditions(source, previous=None):
                                key(display_text(cell)) in {"totalstats", "tongchiso", "totalstatistics"}), None)
             if stat_index is not None and maps[0][0] != stat_index + 1:
                 continue
-            baseline, candidates = [], 0
+            baseline, candidates, reused_levels = [], 0, 0
             for entry in rows[n+1:]:
                 name, url = hamster_link(entry)
                 if not url:
                     continue
                 candidates += 1
                 fields = column_cells(entry)
-                if diagnostic_pending:
-                    log_expedition_row(name, fields, stat_index, maps)
-                    diagnostic_pending = False
                 if not name or len(fields) <= maps[-1][0]:
                     continue
                 level_info = [(i, read_levels(cell)) for i, cell in enumerate(fields[:maps[0][0]])]
                 level_info = [(i, v) for i, v in level_info if v is not None]
                 bounds_known = True
+                reused_level = False
                 if len(level_info) == 1:
                     level_col, (level, min_level, max_level) = level_info[0]
                 elif not level_info and stat_index is not None and stat_index > 0:
-                    # The public page exposes the selected level in a custom control.
-                    # Its list of options is not part of the initial HTML.
                     level_col = stat_index - 1
+                    old_row = old_by_name.get(key(name))
                     level = read_combobox_level(fields[level_col])
                     if level is None:
-                        continue
-                    bounds = known_level_bounds(old_by_name.get(key(name)), level)
-                    bounds_known = bounds is not None
-                    min_level, max_level = bounds if bounds_known else (level, level)
+                        recovered = recover_default_level(fields[level_col], stat_total(fields[stat_index]), old_row)
+                        if recovered is None:
+                            continue
+                        level, min_level, max_level = recovered
+                        reused_level = True
+                    else:
+                        bounds = known_level_bounds(old_row, level)
+                        bounds_known = bounds is not None
+                        min_level, max_level = bounds if bounds_known else (level, level)
                 else:
                     continue
                 idx = stat_index if stat_index is not None else level_col + 1
-                if idx >= maps[0][0] or fields[idx] is None:
+                if idx >= maps[0][0]:
                     continue
-                stat = re.match(r"^(\d+)(?=\D|$)", display_text(fields[idx]))
+                stat = stat_total(fields[idx])
                 rates = [read_rate(fields[i]) for i, _ in maps]
-                if not stat or any(rate is None for rate in rates):
+                if stat is None or any(rate is None for rate in rates):
                     continue
+                reused_levels += reused_level
                 baseline.append({
-                    "name": name, "url": url, "level": level, "stats": int(stat[1]),
+                    "name": name, "url": url, "level": level, "stats": stat,
                     "minLevel": min_level, "maxLevel": max_level,
                     **({} if bounds_known else {"levelBoundsKnown": False}),
                     "rates": {m["name"]: rate for (_, m), rate in zip(maps, rates)},
@@ -228,6 +221,8 @@ def parse_expeditions(source, previous=None):
             if (baseline and len(baseline) == candidates
                     and len(maps) >= old_count and len(baseline) >= old_rows
                     and len({key(row["name"]) for row in baseline}) == len(baseline)):
+                if reused_levels:
+                    print(f"Expeditions: reused {reused_levels} verified starting levels; rates parsed from the current page")
                 return {"maps": [m for _, m in maps], "baseline": baseline}
     maps, usable, candidates = best
     raise ValueError(f"Could not read the Expedition table (tables={len(tables)}, maps={maps}, rows={usable}/{candidates}; previous={len((previous or {}).get('baseline', []))} rows)")
@@ -453,8 +448,6 @@ def main():
     for lang in ("vi", "en"):
         try:
             url = EXPEDITIONS if lang == "vi" else EXPEDITIONS.replace("lang=vi", "lang=en")
-            if os.environ.get("GITHUB_ACTIONS") == "true":
-                print(f"EXP-DIAG source [{lang}]")
             expeditions = parse_expeditions(fetch_html(url), previous=expeditions)
             expedition_live = True
             print(f"Expeditions live [{lang}]: {len(expeditions['maps'])} maps, {len(expeditions['baseline'])} rows")
