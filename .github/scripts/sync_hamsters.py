@@ -64,7 +64,7 @@ def column_cells(row):
 
 def level_value(value):
     match = re.fullmatch(r"(?:level\s*|lv\.?\s*|cấp\s*)?(\d+)", clean(value), re.I)
-    return int(match[1]) if match and int(match[1]) >= 1 else None
+    return int(match[1]) if match and 1 <= int(match[1]) <= 200 else None
 
 
 def read_levels(cell):
@@ -84,6 +84,29 @@ def read_levels(cell):
             min(v for v, _ in options), max(v for v, _ in options))
 
 
+def read_combobox_level(cell):
+    if cell is None:
+        return None
+    controls = cell.xpath(".//*[@role='combobox']")
+    if len(controls) != 1:
+        return None
+    control = controls[0]
+    return level_value(control.get("aria-valuenow", "")) or level_value(display_text(control))
+
+
+def known_level_bounds(row, level):
+    if row and row.get("levelBoundsKnown", True):
+        lo, hi = row.get("minLevel"), row.get("maxLevel")
+        if type(lo) is int and type(hi) is int and 1 <= lo <= level <= hi <= 200:
+            return lo, hi
+    return None
+
+
+def is_base_sample(sample):
+    return bool(sample and sample.get("levelBoundsKnown", True)
+                and sample["level"] == sample["minLevel"])
+
+
 def read_rate(cell):
     if cell is None:
         return None
@@ -99,6 +122,9 @@ def parse_expeditions(source, previous=None):
     root = html.fromstring(source)
     tables = list(root.iter("table"))
     best = (0, 0, 0)
+    old_baseline = (previous or {}).get("baseline", [])
+    old_by_name = {key(row["name"]): row for row in old_baseline
+                   if isinstance(row, dict) and isinstance(row.get("name"), str)}
     for table in tables:
         rows = [r for r in table.iter("tr") if next(r.iterancestors("table"), None) is table]
         for n, row in enumerate(rows):
@@ -137,9 +163,21 @@ def parse_expeditions(source, previous=None):
                     continue
                 level_info = [(i, read_levels(cell)) for i, cell in enumerate(fields[:maps[0][0]])]
                 level_info = [(i, v) for i, v in level_info if v is not None]
-                if len(level_info) != 1:
+                bounds_known = True
+                if len(level_info) == 1:
+                    level_col, (level, min_level, max_level) = level_info[0]
+                elif not level_info and stat_index is not None and stat_index > 0:
+                    # The public page exposes the selected level in a custom control.
+                    # Its list of options is not part of the initial HTML.
+                    level_col = stat_index - 1
+                    level = read_combobox_level(fields[level_col])
+                    if level is None:
+                        continue
+                    bounds = known_level_bounds(old_by_name.get(key(name)), level)
+                    bounds_known = bounds is not None
+                    min_level, max_level = bounds if bounds_known else (level, level)
+                else:
                     continue
-                level_col, (level, min_level, max_level) = level_info[0]
                 idx = stat_index if stat_index is not None else level_col + 1
                 if idx >= maps[0][0] or fields[idx] is None:
                     continue
@@ -150,11 +188,12 @@ def parse_expeditions(source, previous=None):
                 baseline.append({
                     "name": name, "url": url, "level": level, "stats": int(stat[1]),
                     "minLevel": min_level, "maxLevel": max_level,
+                    **({} if bounds_known else {"levelBoundsKnown": False}),
                     "rates": {m["name"]: rate for (_, m), rate in zip(maps, rates)},
                 })
             best = max(best, (len(maps), len(baseline), candidates))
             old_count = len((previous or {}).get("maps", []))
-            old_rows = len((previous or {}).get("baseline", []))
+            old_rows = len(old_baseline)
             if (baseline and len(baseline) == candidates
                     and len(maps) >= old_count and len(baseline) >= old_rows
                     and len({key(row["name"]) for row in baseline}) == len(baseline)):
@@ -347,7 +386,7 @@ def merge_hamsters(catalog, details, reference):
         stats = detail["base_stats"]
         sample = reference.get(name)
         # A known starting-level total is a check against grabbing the wrong card.
-        if sample and sample["level"] == sample["minLevel"] and stats["sum"] != sample["stats"]:
+        if is_base_sample(sample) and stats["sum"] != sample["stats"]:
             print(f"::warning::Chỉ số nguồn chưa khớp cho {detail['name']}")
             continue
         if name not in updated:
@@ -362,7 +401,7 @@ def merge_hamsters(catalog, details, reference):
         if detail.get("sourceAbilities"):
             record["sourceAbilities"] = detail["sourceAbilities"]
     for name, sample in reference.items():
-        if name not in updated and sample["level"] == sample["minLevel"]:
+        if name not in updated and is_base_sample(sample):
             updated[name] = {"id": "live_" + name, "name": sample["name"], "generation": None,
                              "base_stats": {"sum": sample["stats"]}, "abilities": [],
                              "ultimate": None, "record_status": "live_total_only"}
@@ -408,7 +447,7 @@ def main():
                 sample = reference.get(name)
                 existing = details.get(name)
                 # Prefer the source whose total matches the same starting level.
-                if existing is None or (expedition_live and sample and sample["level"] == sample["minLevel"]
+                if existing is None or (expedition_live and is_base_sample(sample)
                                         and existing["base_stats"]["sum"] != sample["stats"]
                                         and detail["base_stats"]["sum"] == sample["stats"]):
                     details[name] = detail
@@ -419,7 +458,7 @@ def main():
     verified_reference = reference if expedition_live else {}
     # Fetch only new/mismatching detail cards, not the entire roster on each run.
     checks = [name for name, row in reference.items() if name not in known or known[name].get("record_status") == "live_total_only" or
-              (row["level"] == row["minLevel"] and row["stats"] != (known[name].get("base_stats") or {}).get("sum"))]
+              (is_base_sample(row) and row["stats"] != (known[name].get("base_stats") or {}).get("sum"))]
     for name in checks[:10]:
         sample = reference[name]
         if not sample.get("url"):
@@ -433,8 +472,8 @@ def main():
             print(f"::warning::Hamster {sample['name']}: {error}.")
     accepted = sum(
         1 for name, detail in details.items()
-        if (sample := verified_reference.get(name)) is None
-        or sample["level"] != sample["minLevel"] or detail["base_stats"]["sum"] == sample["stats"]
+        if not is_base_sample(sample := verified_reference.get(name))
+        or detail["base_stats"]["sum"] == sample["stats"]
     )
     print(f"Hamsters live: {accepted} usable cards / {len(names)} known names")
     if args.check_only:
