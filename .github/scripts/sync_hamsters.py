@@ -9,22 +9,22 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlsplit, urlunsplit
 from lxml import etree, html
 
 from sync_events import fetch_html
-
 CRYPTO = "https://cryptogametools.com/hamsters/"
 MINAR = "https://minaryganar.com"
 EXPEDITIONS = MINAR + "/rollercoin/hamsters/expeditions?lang=vi"
+MINAR_CATALOG = MINAR + "/rollercoin/hamsters?lang=vi"
 STATS = {"health": "health", "strength": "strength", "luck": "luck"}
 DIGITS = re.compile(r"^\d{1,3}$")
 MAP = re.compile(
-    r"^(.*?)\s+Duration\s*:\s*(\d+(?:[.,]\d+)?)\s*h\s+"
-    r"Difficulty\s*:\s*(\d+)\s+Reward value\s*:\s*(\d+)\s+"
-    r"Reward amount\s*:\s*(\d+)\s*$", re.I,
+    r"^(.+?)\s*(?:Duration|Thời lượng|Thời gian)\s*:?\s*(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h|giờ)\s*"
+    r"(?:Difficulty|Độ khó)\s*:?\s*(\d+)\s*"
+    r"(?:Reward value|Giá trị phần thưởng)\s*:?\s*(\d+)\s*"
+    r"(?:Reward amount|Số lượng phần thưởng)\s*:?\s*(\d+)\s*$", re.I,
 )
 RATE = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
 GEN = re.compile(r"\b([1-9])(?:st|nd|rd|th)?\s*(?:gen(?:eration)?|thế hệ)\b", re.I)
 HEADING = {"h1", "h2", "h3", "h4", "strong"}
 IGNORE = {"health", "strength", "luck", "level", "stats", "base stats", "ultimate", "hamsters"}
-
 
 def clean(s):
     return " ".join(s.split())
@@ -37,85 +37,168 @@ def key(s):
 def tokens(node):
     return [clean(text) for text in node.itertext() if clean(text)]
 
-
 def hamster_link(node):
     for a in node.iter("a"):
-        url = urlsplit(urljoin(MINAR, a.get("href", "")))
-        if url.scheme == "https" and url.netloc == "minaryganar.com" and url.path == "/rollercoin/hamsters":
+        url = urlsplit(urljoin(MINAR + "/rollercoin/hamsters/expeditions", a.get("href", "")))
+        if url.scheme == "https" and url.netloc in {"minaryganar.com", "www.minaryganar.com"} and url.path.rstrip("/") == "/rollercoin/hamsters":
             hamster = parse_qs(url.query).get("hamster")
             if hamster:
+                name = clean(a.text_content()) or clean(a.get("aria-label", "") or a.get("title", ""))
                 query = urlencode({"hamster": hamster[0], "lang": "vi"})
-                return clean(a.text_content()), urlunsplit(("https", url.netloc, url.path, query, ""))
+                return name, urlunsplit(("https", "minaryganar.com", url.path.rstrip("/"), query, ""))
     return "", ""
 
 
-def parse_expeditions(source):
+def display_text(cell):
+    parts = cell.xpath(".//text()[not(ancestor::script or ancestor::style or ancestor::svg or ancestor::select or ancestor::*[@aria-hidden='true' or @hidden])]")
+    return clean(" ".join(parts))
+
+
+def column_cells(row):
+    cells = []
+    for cell in row.iterchildren("th", "td"):
+        span = cell.get("colspan", "1")
+        cells.extend([cell] + [None] * (int(span) - 1 if span.isdecimal() and 1 <= int(span) <= 100 else 0))
+    return cells
+
+
+def level_value(value):
+    match = re.fullmatch(r"(?:level\s*|lv\.?\s*|cấp\s*)?(\d+)", clean(value), re.I)
+    return int(match[1]) if match and int(match[1]) >= 1 else None
+
+
+def read_levels(cell):
+    if cell is None:
+        return None
+    select = next(cell.iter("select"), None)
+    if select is None:
+        return None
+    options = []
+    for opt in select.iter("option"):
+        value = level_value(opt.get("value", "")) or level_value(opt.text_content())
+        if value is not None and "disabled" not in opt.attrib:
+            options.append((value, "selected" in opt.attrib))
+    if not options:
+        return None
+    return (next((v for v, selected in options if selected), options[0][0]),
+            min(v for v, _ in options), max(v for v, _ in options))
+
+
+def read_rate(cell):
+    if cell is None:
+        return None
+    for label in (display_text(cell), cell.get("aria-label", ""), cell.get("title", "")):
+        match = RATE.fullmatch(clean(label))
+        if match:
+            rate = float(match[1].replace(",", "."))
+            return rate if 0 <= rate <= 100 else None
+    return None
+
+
+def parse_expeditions(source, previous=None):
     root = html.fromstring(source)
-    for table in root.iter("table"):
-        for row in table.iter("tr"):
-            headers = list(row.iterchildren("th", "td"))
+    tables = list(root.iter("table"))
+    best = (0, 0, 0)
+    for table in tables:
+        rows = [r for r in table.iter("tr") if next(r.iterancestors("table"), None) is table]
+        for n, row in enumerate(rows):
+            headers = column_cells(row)
             maps = []
             for i, cell in enumerate(headers):
-                match = MAP.fullmatch(clean(" ".join(cell.itertext())))
+                if cell is None:
+                    continue
+                match = MAP.fullmatch(display_text(cell)) or MAP.fullmatch(clean(cell.text_content()))
                 if match:
                     name, hours, difficulty, value, amount = match.groups()
                     maps.append((i, {
-                        "name": name.strip(), "hours": float(hours.replace(",", ".")),
+                        "name": clean(name), "hours": float(hours.replace(",", ".")),
                         "difficulty": int(difficulty), "rewardValue": int(value), "rewardAmount": int(amount),
                     }))
-            if len(maps) < 2 or len({m["name"] for _, m in maps}) != len(maps):
+            best = max(best, (len(maps), 0, 0))
+            if len(maps) < 2 or len({key(m["name"]) for _, m in maps}) != len(maps):
                 continue
-            baseline = []
-            for entry in table.iter("tr"):
-                fields = list(entry.iterchildren("th", "td"))
-                if len(fields) <= maps[-1][0]:
-                    continue
+            # A partially recognized header must not silently lose a map.
+            if any(cell is not None and i not in {ix for ix, _ in maps}
+                   for i, cell in enumerate(headers[maps[0][0]:], maps[0][0])):
+                continue
+            before_maps = headers[:maps[0][0]]
+            stat_index = next((i for i, cell in enumerate(before_maps) if cell is not None and
+                               key(display_text(cell)) in {"totalstats", "tongchiso", "totalstatistics"}), None)
+            if stat_index is not None and maps[0][0] != stat_index + 1:
+                continue
+            baseline, candidates = [], 0
+            for entry in rows[n+1:]:
                 name, url = hamster_link(entry)
-                level_input = next(entry.iter("select"), None)
-                if not name or level_input is None:
+                if not url:
                     continue
-                options = [(int(opt.get("value") or clean(opt.text_content())), "selected" in opt.attrib)
-                           for opt in level_input.iter("option")
-                           if (opt.get("value") or clean(opt.text_content())).isdigit()]
-                if not options:
+                candidates += 1
+                fields = column_cells(entry)
+                if not name or len(fields) <= maps[-1][0]:
                     continue
-                level = next((v for v, selected in options if selected), options[0][0])
-                stat_col = next((i+1 for i, cell in enumerate(fields) if level_input in list(cell.iter("select"))), -1)
-                if not 0 <= stat_col < len(fields):
+                level_info = [(i, read_levels(cell)) for i, cell in enumerate(fields[:maps[0][0]])]
+                level_info = [(i, v) for i, v in level_info if v is not None]
+                if len(level_info) != 1:
                     continue
-                stat = re.match(r"\s*(\d+)", clean(" ".join(fields[stat_col].itertext())))
-                found = [RATE.fullmatch(clean(fields[i].text_content())) for i, _ in maps]
-                if not stat or not all(found):
+                level_col, (level, min_level, max_level) = level_info[0]
+                idx = stat_index if stat_index is not None else level_col + 1
+                if idx >= maps[0][0] or fields[idx] is None:
                     continue
-                rates = [float(rate[1].replace(",", ".")) for rate in found]
-                if all(0 <= rate <= 100 for rate in rates):
-                    baseline.append({
-                        "name": name, "url": url, "level": level, "stats": int(stat[1]),
-                        "minLevel": min(v for v, _ in options), "maxLevel": max(v for v, _ in options),
-                        "rates": {m["name"]: rate for (_, m), rate in zip(maps, rates)},
-                    })
-            if baseline and len({key(row["name"]) for row in baseline}) == len(baseline):
+                stat = re.match(r"^(\d+)(?=\D|$)", display_text(fields[idx]))
+                rates = [read_rate(fields[i]) for i, _ in maps]
+                if not stat or any(rate is None for rate in rates):
+                    continue
+                baseline.append({
+                    "name": name, "url": url, "level": level, "stats": int(stat[1]),
+                    "minLevel": min_level, "maxLevel": max_level,
+                    "rates": {m["name"]: rate for (_, m), rate in zip(maps, rates)},
+                })
+            best = max(best, (len(maps), len(baseline), candidates))
+            old_count = len((previous or {}).get("maps", []))
+            old_rows = len((previous or {}).get("baseline", []))
+            if (baseline and len(baseline) == candidates
+                    and len(maps) >= old_count and len(baseline) >= old_rows
+                    and len({key(row["name"]) for row in baseline}) == len(baseline)):
                 return {"maps": [m for _, m in maps], "baseline": baseline}
-    raise ValueError("Could not read the Expedition map and survival table")
+    maps, usable, candidates = best
+    raise ValueError(f"Could not read the Expedition table (tables={len(tables)}, maps={maps}, rows={usable}/{candidates}; previous={len((previous or {}).get('baseline', []))} rows)")
+
+
+def image_stat(img):
+    for field in ("alt", "aria-label", "title"):
+        label = clean(img.get(field, "")).casefold()
+        match = re.match(r"^(health|strength|luck)(?=$|[\s:])", label)
+        if match:
+            return match[1]
+    return None
 
 
 def stat_images(node):
-    return [img for img in node.iter("img") if img.get("alt", "").strip().lower() in STATS]
+    return [img for img in node.iter("img") if image_stat(img)]
 
 
 def stat_group(node):
     values = {}
     for img in stat_images(node):
-        stat = img.get("alt").strip().lower()
+        stat = image_stat(img)
         if stat in values:
             return {}
         cell = img.getparent()
         while cell is not None and len(stat_images(cell)) == 1:
-            value = next((part for part in tokens(cell) if DIGITS.fullmatch(part)), None)
-            if value is not None:
-                values[stat] = int(value)
+            parts = {int(part) for part in tokens(cell) if DIGITS.fullmatch(part)}
+            displayed = clean(" ".join(cell.itertext()))
+            match = re.fullmatch(rf"{stat}\s*:?\s*(\d{{1,3}})", displayed, re.I)
+            if match:
+                parts.add(int(match[1]))
+            if not parts:
+                for attr in ("alt", "aria-label", "title"):
+                    label = clean(img.get(attr, ""))
+                    match = re.fullmatch(rf"{stat}\s*:?\s*(\d{{1,3}})", label, re.I)
+                    if match:
+                        parts.add(int(match[1]))
+            if len(parts) == 1:
+                values[stat] = parts.pop()
                 break
-            if cell is node:
+            if len(parts) > 1 or cell is node:
                 break
             cell = cell.getparent()
     if len(values) == 3:
@@ -138,7 +221,6 @@ def named_card(node, known_names):
             return label
     return ""
 
-
 def usable_name(label):
     return (
         2 < len(label) <= 55 and bool(re.search("[a-zA-Z]", label))
@@ -147,30 +229,52 @@ def usable_name(label):
         and not re.search(r"[%]|\d\s*/\s*\d", label)
     )
 
+def parse_minar_catalog(source, names):
+    # The public overview includes all base-stat cards, not just new names.
+    return parse_stat_cards(source, names, require_known=True)
 
-def parse_crypto(source, names):
+
+def parse_stat_cards(source, names, require_known=False):
     root = html.fromstring(source)
-    data = {}
+    data, ambiguous = {}, set()
     for img in stat_images(root):
-        if img.get("alt", "").strip().lower() != "health":
+        if image_stat(img) != "health":
             continue
         for node in img.iterancestors():
-            stats = stat_group(node)
+            if node.tag in {"html", "body", "main"}:
+                break
             group = stat_images(node)
             if len(group) > 3:
                 break
-            if not stats:
+            if len(group) != 3 or not (stats := stat_group(node)):
                 continue
-            name = named_card(node, names)
+            if require_known:
+                labels = [clean(el.text_content()) for el in node.iter() if el.tag in HEADING] + tokens(node)
+                matches = {key(label) for label in labels if key(label) in names}
+                if len(matches) != 1:
+                    continue
+                name = names[next(iter(matches))]
+            else:
+                name = named_card(node, names)
             if not name:
                 continue
             abilities = [clean(el.get("alt", "")) for el in node.iter("img")
                          if el not in group and "%" in el.get("alt", "")]
-            data[key(name)] = {"name": name, "base_stats": stats, "sourceAbilities": list(dict.fromkeys(abilities))}
+            identity = key(name)
+            if identity in data and data[identity]["base_stats"] != stats:
+                ambiguous.add(identity)
+            data[identity] = {"name": name, "base_stats": stats, "sourceAbilities": list(dict.fromkeys(abilities))}
             break
+    for identity in ambiguous:
+        data.pop(identity, None)
     if not data:
-        raise ValueError("Could not read any CryptoGameTools hamster cards")
+        labels = len(stat_images(root))
+        raise ValueError(f"Could not read hamster cards (recognized stat icons={labels})")
     return data
+
+
+def parse_crypto(source, names):
+    return parse_stat_cards(source, names)
 
 
 def parse_minar_hamster(source, name):
@@ -210,7 +314,6 @@ def parse_minar_hamster(source, name):
             "base_stats": {**values, "sum": sum(values.values())},
             "sourceAbilities": list(dict.fromkeys(abilities))}
 
-
 def previous_data(directory, published, filename, valid):
     local = directory / filename
     if published:
@@ -225,7 +328,6 @@ def previous_data(directory, published, filename, valid):
         raise ValueError(f"Invalid initial data: {local}")
     return snapshot
 
-
 def valid_catalog(value):
     return isinstance(value, dict) and bool(value.get("hamsters")) and isinstance(value.get("sets"), list)
 
@@ -238,7 +340,6 @@ def write_json(path, data):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(path)
-
 
 def merge_hamsters(catalog, details, reference):
     updated = {key(item["name"]): item for item in catalog["hamsters"]}
@@ -268,30 +369,54 @@ def merge_hamsters(catalog, details, reference):
     catalog["hamsters"] = list(updated.values())
     return catalog
 
-
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument("site", type=Path)
     cli.add_argument("--published", default="")
+    cli.add_argument("--check-only", action="store_true", help="Check live sources without writing JSON")
     args = cli.parse_args()
     location = args.site
     catalog = previous_data(location, args.published, "hamsters.json", valid_catalog)
     expeditions = previous_data(location, args.published, "expeditions.json", valid_expeditions)
-    try:
-        expeditions = parse_expeditions(fetch_html(EXPEDITIONS))
-    except (OSError, ValueError, etree.LxmlError) as error:
-        print(f"::warning::Expeditions: {error}. Keeping the preceding snapshot.")
-
+    expedition_live = False
+    failures = []
+    for lang in ("vi", "en"):
+        try:
+            url = EXPEDITIONS if lang == "vi" else EXPEDITIONS.replace("lang=vi", "lang=en")
+            expeditions = parse_expeditions(fetch_html(url), previous=expeditions)
+            expedition_live = True
+            print(f"Expeditions live [{lang}]: {len(expeditions['maps'])} maps, {len(expeditions['baseline'])} rows")
+            break
+        except (OSError, ValueError, etree.LxmlError) as error:
+            failures.append(f"{lang}: {error}")
+    if not expedition_live:
+        print("::warning::Expeditions: " + "; ".join(failures) + ". Keeping the preceding snapshot.")
     reference = {key(row["name"]): row for row in expeditions["baseline"]}
     names = {name: row["name"] for name, row in reference.items()}
     known = {key(item["name"]): item for item in catalog["hamsters"]}
     names.update({name: item["name"] for name, item in known.items()})
     try:
         details = parse_crypto(fetch_html(CRYPTO), names)
+        print(f"CryptoGameTools live: {len(details)} cards")
     except (OSError, ValueError, etree.LxmlError) as error:
         print(f"::warning::CryptoGameTools: {error}. Using Minar y Ganar or the preceding snapshot.")
         details = {}
-
+    if set(names) - set(details):
+        try:
+            from_minar = parse_minar_catalog(fetch_html(MINAR_CATALOG), names)
+            for name, detail in from_minar.items():
+                sample = reference.get(name)
+                existing = details.get(name)
+                # Prefer the source whose total matches the same starting level.
+                if existing is None or (expedition_live and sample and sample["level"] == sample["minLevel"]
+                                        and existing["base_stats"]["sum"] != sample["stats"]
+                                        and detail["base_stats"]["sum"] == sample["stats"]):
+                    details[name] = detail
+            print(f"Minar y Ganar live: {len(from_minar)} cards")
+        except (OSError, ValueError, etree.LxmlError) as error:
+            print(f"::warning::Minar y Ganar catalog: {error}. Missing cards keep their saved values.")
+    # An older Expedition snapshot must not veto freshly fetched basic stats.
+    verified_reference = reference if expedition_live else {}
     # Fetch only new/mismatching detail cards, not the entire roster on each run.
     checks = [name for name, row in reference.items() if name not in known or known[name].get("record_status") == "live_total_only" or
               (row["level"] == row["minLevel"] and row["stats"] != (known[name].get("base_stats") or {}).get("sum"))]
@@ -306,9 +431,18 @@ def main():
             details[name] = parse_minar_hamster(fetch_html(sample["url"]), sample["name"])
         except (OSError, ValueError, etree.LxmlError) as error:
             print(f"::warning::Hamster {sample['name']}: {error}.")
-    write_json(location / "hamsters.json", merge_hamsters(catalog, details, reference))
+    accepted = sum(
+        1 for name, detail in details.items()
+        if (sample := verified_reference.get(name)) is None
+        or sample["level"] != sample["minLevel"] or detail["base_stats"]["sum"] == sample["stats"]
+    )
+    print(f"Hamsters live: {accepted} usable cards / {len(names)} known names")
+    if args.check_only:
+        if not expedition_live or not accepted:
+            cli.exit(1, "Live verification failed; no JSON was written.\n")
+        return
+    write_json(location / "hamsters.json", merge_hamsters(catalog, details, verified_reference))
     write_json(location / "expeditions.json", expeditions)
-
 
 if __name__ == "__main__":
     main()
