@@ -1,6 +1,7 @@
 """Refresh the hamster catalog and the public Expedition table for GitHub Pages."""
 import argparse
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
@@ -118,10 +119,37 @@ def read_rate(cell):
     return None
 
 
+def log_expedition_row(name, fields, stat_index, maps):
+    """Log one public sample row, not the page or request headers."""
+    print("EXP-DIAG row " + json.dumps({
+        "name": name, "columns": len(fields), "stats_column": stat_index,
+        "map_columns": [index for index, _ in maps],
+    }, ensure_ascii=True))
+    for i, cell in enumerate(fields[:20]):
+        if cell is None:
+            print(f"EXP-DIAG cell {i}: colspan")
+            continue
+        native = read_levels(cell)
+        custom = read_combobox_level(cell)
+        text = display_text(cell)[:180]
+        controls = [
+            {"tag": el.tag, "role": el.get("role"), "type": el.get("type"),
+             "value": (el.get("aria-valuenow") or el.get("value") or "")[:40],
+             "text": clean(el.text_content())[:100]}
+            for el in cell.xpath(".//select | .//button | .//input | .//*[@role='combobox']")[:8]
+        ]
+        print(f"EXP-DIAG cell {i}: " + json.dumps({
+            "text": text, "native_level": native, "combo_level": custom,
+            "rate": read_rate(cell), "controls": controls,
+            "tokens": [x[:60] for x in tokens(cell)[:8]],
+        }, ensure_ascii=True))
+
+
 def parse_expeditions(source, previous=None):
     root = html.fromstring(source)
     tables = list(root.iter("table"))
     best = (0, 0, 0)
+    diagnostic_pending = os.environ.get("GITHUB_ACTIONS") == "true"
     old_baseline = (previous or {}).get("baseline", [])
     old_by_name = {key(row["name"]): row for row in old_baseline
                    if isinstance(row, dict) and isinstance(row.get("name"), str)}
@@ -159,6 +187,9 @@ def parse_expeditions(source, previous=None):
                     continue
                 candidates += 1
                 fields = column_cells(entry)
+                if diagnostic_pending:
+                    log_expedition_row(name, fields, stat_index, maps)
+                    diagnostic_pending = False
                 if not name or len(fields) <= maps[-1][0]:
                     continue
                 level_info = [(i, read_levels(cell)) for i, cell in enumerate(fields[:maps[0][0]])]
@@ -422,6 +453,8 @@ def main():
     for lang in ("vi", "en"):
         try:
             url = EXPEDITIONS if lang == "vi" else EXPEDITIONS.replace("lang=vi", "lang=en")
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"EXP-DIAG source [{lang}]")
             expeditions = parse_expeditions(fetch_html(url), previous=expeditions)
             expedition_live = True
             print(f"Expeditions live [{lang}]: {len(expeditions['maps'])} maps, {len(expeditions['baseline'])} rows")
