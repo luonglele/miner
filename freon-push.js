@@ -13,9 +13,12 @@
   async function api(path,data={},key=ticket){
     const headers={'Content-Type':'application/json'};
     if(key)headers.Authorization='Bearer '+key;
-    const res=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(8500),redirect:'error'});
-    const response=await res.json();
-    if(!res.ok||!response.ok)throw Error(response.error||'Không kết nối được dịch vụ.');
+    let res;
+    try {res=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(8500),redirect:'error'});}
+    catch{throw Error((path==='/config'?'Không tải được cấu hình Freon':'Không kết nối được Worker Freon')+'. Kiểm tra mạng rồi thử lại.');}
+    let response;
+    try{response=await res.json();}catch{throw Error('Worker trả về lỗi HTTP '+res.status+' tại '+path+'.');}
+    if(!res.ok||!response.ok)throw Error(response.error||'Worker báo lỗi HTTP '+res.status+' tại '+path+'.');
     return response;
   }
   function config(){
@@ -38,35 +41,54 @@
     finally{this.disabled=false;}
   };}
   function turnstile(){
-    if(window.turnstile)return Promise.resolve(window.turnstile);
+    if(typeof window.turnstile?.render==='function')return Promise.resolve(window.turnstile);
     if(!turnstilePromise)turnstilePromise=new Promise((resolve,reject)=>{
-      const script=document.createElement('script'), finish=()=>clearTimeout(timeout);
-      const timeout=setTimeout(()=>{script.remove();reject(Error('Không tải được xác minh Cloudflare.'));},9000);
-      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
-      script.onload=()=>{finish();window.turnstile?window.turnstile.ready(()=>resolve(window.turnstile)):reject(Error('Không tải được xác minh Cloudflare.'));};
-      script.onerror=()=>{finish();script.remove();reject(Error('Không tải được xác minh Cloudflare.'));};
+      const script=document.createElement('script'), callback='rcFreonTurnstileLoaded';
+      let settled=false;
+      const finish=(error)=>{
+        if(settled)return;settled=true;clearTimeout(timeout);delete window[callback];
+        if(error){script.remove();reject(Error(error));}else resolve(window.turnstile);
+      };
+      const timeout=setTimeout(()=>finish('Không tải được khung Cloudflare sau 12 giây. Thử đổi Wi-Fi hoặc 4G.'),12000);
+      window[callback]=()=>{
+        if(typeof window.turnstile?.render==='function')finish();
+        else finish('Cloudflare tải xong nhưng chưa mở được khung xác minh.');
+      };
+      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload='+callback+'&render=explicit';
+      script.async=true;
+      script.onerror=()=>finish('Trình duyệt không tải được khung Cloudflare. Thử đổi Wi-Fi hoặc 4G.');
       document.head.appendChild(script);
     }).catch(e=>{turnstilePromise=null;throw e;});
     return turnstilePromise;
   }
   async function human(siteKey){
+    display('Đang mở khung xác minh Cloudflare…');
     const t=await turnstile();
+    display('Xác nhận trong khung Cloudflare nếu được hỏi.');
     return new Promise((resolve,reject)=>{
-      let handle=null;
-      const close=(err,value)=>{clearTimeout(timeout);if(handle!==null)t.remove(handle);err?reject(Error(err)):resolve(value);};
-      const timeout=setTimeout(()=>close('Xác minh hết thời gian. Bấm lại để thử.'),120000);
+      let handle=null, finished=false;
+      const close=(err,value)=>{
+        if(finished)return;finished=true;clearTimeout(timeout);
+        if(handle!==null){try{t.remove(handle);}catch{}}
+        err?reject(Error(err)):resolve(value);
+      };
+      const timeout=setTimeout(()=>close('Khung xác minh không phản hồi trong 45 giây. Thử lại hoặc đổi Wi-Fi/4G.'),45000);
       try{
-        handle=t.render(el('challenge'),{sitekey:siteKey,action:'freon_enroll',appearance:'interaction-only',
+        handle=t.render(el('challenge'),{sitekey:siteKey,action:'freon_enroll',appearance:'always',size:'flexible',language:'vi',retry:'never',
+          'refresh-expired':'never','refresh-timeout':'never',
           callback:value=>close(null,value),
-          'error-callback':()=>close('Xác minh không hoàn tất. Kiểm tra kết nối và thử lại.'),
-          'expired-callback':()=>close('Xác minh đã hết hạn. Thử lại.')});
-      }catch{close('Không mở được xác minh.');}
+          'error-callback':code=>{close('Cloudflare không xác minh được'+(/^[0-9]+$/.test(String(code))?' (mã '+code+')':'')+'. Thử lại.');return true;},
+          'expired-callback':()=>close('Mã xác minh đã hết hạn. Thử lại.'),
+          'timeout-callback':()=>close('Đã hết thời gian xác minh. Thử lại.'),
+          'unsupported-callback':()=>close('Trình duyệt không hỗ trợ xác minh Cloudflare.')});
+      }catch(e){close('Không mở được khung xác minh Cloudflare.'+(e?.message?' '+e.message:''));}
     });
   }
   async function ensure(){
     if(ticket)return (await api('/key')).publicKey;
-    display('Đang xác minh kết nối lần đầu…');
+    display('Đang tải cấu hình thông báo…');
     const c=await config(), proof=await human(c.siteKey);
+    display('Cloudflare đã xác minh. Đang tạo kết nối Freon…');
     const r=await api('/new',{proof},'');store(r.ticket);return r.publicKey;
   }
   function findPair(text){
@@ -119,6 +141,7 @@
       let sub=await ready.pushManager.getSubscription();
       const prior=ticket;
       const vapid=code?await claim(code):await ensure();
+      display('Đang đăng ký điện thoại nhận thông báo…');
       if(!sub)sub=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(vapid)});
       await api('/subscribe',{subscription:sub.toJSON()});
       if(code&&prior&&prior!==ticket){
