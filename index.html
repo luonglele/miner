@@ -6350,14 +6350,14 @@ const FreonRotation = (() => {
   function simulate(roster, slots, duty, efficiency, chargeSlots = 1, horizon = HORIZON) {
     const rows = roster.map((r, i) => ({
       ...r, i, available: Math.max(0,r.available||0), last: -Infinity,
-      mode: r.reserved ? 'reserved' : !r.power ? 'normal' : !r.needsCharge ? 'exp'
+      mode: r.reserved ? 'reserved' : !r.power ? 'normal' : !r.needsCharge || r.assumeFull ? 'exp'
         : !finite(r.charge) || !finite(r.goal) || r.goal <= 0 ? 'unknown' : r.charge < r.goal ? 'charge' : 'exp'
     }));
     const need = rows.filter(r=>r.mode==='charge' || r.mode==='reserved'&&r.power&&r.needsCharge&&finite(r.charge)&&finite(r.goal)&&r.charge<r.goal);
     const free = Array(slots).fill(0);
     const log=[], departures=[];
     let area=0, used=0, recovered=0, scoreHours=0;
-    for(const r of rows) if(r.mode==='exp'||r.mode==='reserved'&&r.power&&(!r.needsCharge||finite(r.charge)&&finite(r.goal)&&r.charge>=r.goal))
+    for(const r of rows) if(r.mode==='exp'||r.mode==='reserved'&&r.power&&(!r.needsCharge||r.assumeFull||finite(r.charge)&&finite(r.goal)&&r.charge>=r.goal))
       departures.push({id:r.id,at:r.available});
     for(let t=0; slots && t<horizon-EPS;) {
       const norm=rows.filter(r=>r.available<=t+EPS && r.mode==='normal' && finite(r.total))
@@ -6518,8 +6518,9 @@ const FreonRotation = (() => {
       const base=Number.isFinite(row.total)?row.total:null;
       const fields=plannerFields.get(id)||{};
       const goal=fields.goal===undefined?row.goal:(fields.goal===''?null:Number(fields.goal));
-      const charge=fields.charge===''||fields.charge===undefined?null:Number(fields.charge);
-      return {...row,id,goal,charge,available:fields.readyAt?Math.max(0,Math.ceil((fields.readyAt-Date.now())/60000)/60):0,name:row.name+(ix>1?' #'+ix:''),level,levelChanged:level!==row.level,
+      const assumeFull=fields.charge===''||fields.charge===undefined;
+      const charge=assumeFull?(Number.isFinite(goal)?goal:null):Number(fields.charge);
+      return {...row,id,goal,charge,assumeFull,available:fields.readyAt?Math.max(0,Math.ceil((fields.readyAt-Date.now())/60000)/60):0,name:row.name+(ix>1?' #'+ix:''),level,levelChanged:level!==row.level,
         total:overrides.has(id)?overrides.get(id):level===row.level?base:null};
     });
     const byId=new Map(cards.map(row=>[row.id,row]));
@@ -6540,7 +6541,7 @@ const FreonRotation = (() => {
         +'<label>Tổng chỉ số<input type="number" data-fr-stats min="0" max="1000000" step="any" '
         +(row.total===null?'placeholder="Nhập chỉ số"':'value="'+esc(row.total)+'"')+'></label></div>'
         +'<div class="fr-bits"><label>Sẵn sàng sau (giờ)<input type="number" data-fr-field="available" min="0" max="168" step="any" value="'+Math.round(row.available*100)/100+'"></label>'
-        +(row.power&&row.needsCharge?'<label>Điểm sạc đang có<input type="number" data-fr-field="charge" min="0" max="999" step="1" placeholder="Nhập điểm sạc" value="'+esc(row.charge)+'"></label><label>Điểm cần cho Ultimate<input type="number" data-fr-field="goal" min="1" max="999" step="1" placeholder="Chưa có dữ liệu" value="'+esc(row.goal)+'"></label>':'')+'</div>'
+        +(row.power&&row.needsCharge?'<label>Điểm sạc đang có<input type="number" data-fr-field="charge" min="0" max="999" step="1" placeholder="Mặc định đủ sạc" title="Xóa giá trị để dùng mặc định đủ sạc" value="'+esc(row.charge)+'"></label><label>Điểm cần cho Ultimate<input type="number" data-fr-field="goal" min="1" max="999" step="1" placeholder="Chưa có dữ liệu" value="'+esc(row.goal)+'"></label>':'')+'</div>'
         +(row.power?'<small>x Power'+(row.needsCharge?' · Ultimate':' · Không cần sạc cho kỹ năng này')+'</small>':'')
         +(row.levelChanged && row.total===null?'<small>Cấp đã đổi. Nhập tổng chỉ số thực trong game.</small>':'')
         +'</article>';
@@ -6622,7 +6623,7 @@ const FreonRotation = (() => {
   function paintPlans(){
     if(!cards.length){$('plan').hidden=true;return;}
     const rows=cards.map(r=>({...r,reserved:reserve.has(r.id)}));
-    const skipped=rows.filter(r=> !r.reserved && (r.power&&r.needsCharge&&(r.charge===null||r.goal===null) ||
+    const skipped=rows.filter(r=> !r.reserved && (r.power&&r.needsCharge&&!r.assumeFull&&(r.charge===null||r.goal===null) ||
       r.total===null&&(!r.power || r.needsCharge&&r.charge!==null&&r.goal!==null&&r.charge<r.goal)));
     const effort=coefficients().ham, c=coefficients();
     activePlans=FreonRotation.compare(rows,ownedTiers.platform,ownedTiers.duty,effort,totalRlt,
