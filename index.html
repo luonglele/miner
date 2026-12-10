@@ -555,6 +555,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
   </div>
   <div class="fr-box">
     <div class="fr-head"><h2>Hamsters sở hữu</h2><div class="fr-actions"><a class="secondary" href="?page=hamsters" data-guild-route="hamsters">+ Thêm hamster</a><button id="fr-optimize" type="button">Tự điều phối và đề xuất nâng cấp</button></div></div>
+    <p id="fr-roster-advice" class="fr-note" role="status" hidden><strong>Không nên tham gia Freon</strong></p>
     <div id="fr-cards" class="fr-cards"></div>
     <p class="fr-note" id="fr-pick-message" aria-live="polite" hidden></p>
   </div>
@@ -6444,6 +6445,7 @@ const FreonRotation = (() => {
     $('due').textContent=num(targetCost-spent)+' RLT';
     $('target-cost').textContent=num(targetCost)+' RLT';
     $('optimize').disabled=!cards.length;
+    $('roster-advice').hidden=cards.length>=3;
     $('pick-message').textContent=message;
     $('pick-message').hidden=!message;
   }
