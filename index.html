@@ -563,7 +563,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
   </div>
   <div class="fr-box" id="fr-plan" hidden>
     <div class="fr-head"><h2>Phương án luân phiên</h2><span id="fr-plan-context"></span></div>
-    <p class="fr-note">Mô phỏng 7 ngày: chuột có x Power đi ải khi đủ sạc, quay về Freon để nạp lại sau khi dùng Ultimate. Ca Freon nghỉ 24 giờ; lịch ải giả định tối đa 4 lượt đồng thời, nghỉ 24 giờ và không dùng vật phẩm. Nếu kết quả trong game khác dự kiến, cập nhật giờ sẵn sàng và điểm sạc rồi tính lại.</p>
+    <p class="fr-note">Mô phỏng 7 ngày: chuột có x Power đi ải khi đủ sạc, dùng Build tăng sống sót nếu có, quay về Freon để nạp lại sau khi dùng Ultimate. Ca Freon nghỉ 24 giờ; lịch ải giả định tối đa 4 lượt đồng thời, nghỉ 24 giờ và không dùng vật phẩm. Nếu kết quả trong game khác dự kiến, cập nhật giờ sẵn sàng và điểm sạc rồi tính lại.</p>
     <p class="fr-note">Đề xuất ưu tiên chi phí thấp nhất đạt ít nhất 85% mức tốt nhất ở cả bonus Freon và giờ x Power. Nếu hai mục tiêu xung đột, chọn phương án có tỷ lệ thấp hơn trong hai chỉ số cao nhất. Chi phí phương án không gồm Hiệu suất Hamsters; tổng ở bảng module có tính phần đó.</p>
     <div id="fr-options"></div>
     <div id="fr-timeline"></div>
@@ -5720,21 +5720,48 @@ function refreshPublishedHamsters() {
 }
 
 
+function freonSurvivalBuild(record,row) {
+ const bonus=(effects,kind)=>effects.reduce((sum,e)=>sum+(e.type===kind?(Number(levelValue(e,row.level))||0):0),0);
+ const passive=record.abilities||[], fixed=bonus(passive,'survival');
+ const picked=[], labels=[];
+ const choices=row.config?.choices||{};
+ for(const slot of record.builder?.slots||[]){
+  const options=(slot.options||[]).map((o,i)=>({o,i,s:bonus(o.effects||[],'survival'),power:bonus(o.effects||[],'remote_power')}));
+  if(!options.length)continue;
+  const selected=options.filter(x=>x.s>=0).sort((a,b)=>b.s-a.s||b.power-a.power||
+    Number(b.o.id===choices[slot.slot])-Number(a.o.id===choices[slot.slot])||a.i-b.i)[0];
+  if(!selected)return {blocked:'Slot '+slot.slot+' không có Build không giảm sống sót'};
+  picked.push(...(selected.o.effects||[]));
+  if(selected.s>0)labels.push('Slot '+slot.slot+' '+(selected.o.name||selected.o.id)+' (+'+selected.s+' điểm % sống sót)');
+ }
+ const effects=[...passive,...picked];
+ const delta=bonus(effects,'survival');
+ if(fixed<0||delta<0)return {blocked:'Có kỹ năng cố định làm giảm sống sót'};
+ return {delta,time:bonus(effects,'expedition_time'),labels,passivePower:bonus(effects,'remote_power')>0};
+}
+
 window.rcFreonMaps = (row) => {
  const record=hamsterRecord(row.type);
- if(!record)return [];
- const applied=selectedHamsterEffects(row.config);
- const passive=(record.abilities||[]).reduce((sum,e)=>sum+(e.type==='survival'?Number(levelValue(e,row.level))||0:0),0);
- const appliedSurvival=applied.reduce((s,e)=>s+(e.type==='survival'?(Number(e.value)||0):0),0);
- const timeChange=applied.reduce((s,e)=>s+(e.type==='expedition_time'?(Number(e.value)||0):0),0);
+ if(!record)return {maps:[],blocked:null};
+ const plan=freonSurvivalBuild(record,row);
+ if(plan.blocked)return {maps:[],blocked:plan.blocked};
+ if(record.ultimate?.type!=='remote_power'&&!plan.passivePower)
+  return {maps:[],blocked:'Build tăng sống sót không còn kỹ năng x Power'};
  const sample=expeditionSample(record);
  const samplePassive=(record.abilities||[]).reduce((sum,e)=>sum+(e.type==='survival'?(Number(levelValue(e,sample?.level??row.level))||0):0),0);
- const exact=sample&&row.level===sample.level&&row.total===sample.stats&&appliedSurvival===samplePassive;
- // A new upstream formula must not silently fall back to the older estimate.
+ const exact=sample&&row.level===sample.level&&row.total===sample.stats;
+ // Reuse a source snapshot at matching stats before considering the guarded estimate.
  const consistent=sample&&expeditions.every(m=>Math.abs(expeditionChance(sample.stats,m.difficulty,samplePassive)-sample.rates[m.name])<=.06);
- return expeditions.map(m=>({name:m.name,hours:Math.max(.1, m.hours*(1+timeChange/100)),difficulty:m.difficulty,
-   chance:exact?sample.rates[m.name]:consistent&&Number.isFinite(row.total)?expeditionChance(row.total,m.difficulty,record.builder?appliedSurvival:passive):null,
-   source:exact?'Bảng Expeditions':consistent&&Number.isFinite(row.total)?'Ước tính':'Chưa có tỷ lệ phù hợp'}));
+ const clamp=x=>Math.max(0,Math.min(100,Math.round(x*100)/100));
+ return {maps:expeditions.map(m=>{
+   const published=exact&&Number.isFinite(sample.rates[m.name]);
+   const base=published?sample.rates[m.name]:null;
+   const change=plan.delta-samplePassive;
+   return {name:m.name,baseHours:m.hours,hours:Math.max(.1,m.hours*(1+plan.time/100)),difficulty:m.difficulty,
+     chance:published?clamp(base+Math.max(0,change)):consistent&&Number.isFinite(row.total)?expeditionChance(row.total,m.difficulty,plan.delta):null,
+     source:published?(change>0?'Bảng Expeditions + Build':'Bảng Expeditions'):consistent&&Number.isFinite(row.total)?'Ước tính':'Chưa có tỷ lệ phù hợp',
+     baseChance:base,build:plan.labels.join(', ')};
+ }),blocked:null};
 };
 
 window.rcFreonOwned = () => hamsterRows.flatMap(row => {
@@ -5748,7 +5775,8 @@ window.rcFreonOwned = () => hamsterRows.flatMap(row => {
     : level === first ? (record.base_stats?.sum ?? hamsterBaseTotal(record.base_stats))
     : null;
   const config={type:row.type,level,choices:{...row.choices}};
-  const passivePower=selectedHamsterEffects(config).some(e=>e.type==='remote_power'&&Number(e.value)>0);
+  const safeBuild=freonSurvivalBuild(record,{level,config});
+ const passivePower=safeBuild.passivePower||selectedHamsterEffects(config).some(e=>e.type==='remote_power'&&Number(e.value)>0);
   const ultimatePower=record.ultimate?.type==='remote_power';
   const tier=record.ultimate?.tiers?.find(t=>Number(t.tier)===Number(row.tier));
   const rawGoal=tier?.charge_points??record.ultimate?.charge_points;
@@ -6364,7 +6392,7 @@ const FreonRotation = (() => {
       r.mode=!r.power?(r.reserved?'hold':'normal'):!r.needsCharge||r.assumeFull?'exp':
         !finite(r.charge)||!finite(r.goal)||r.goal<=0?'unknown':r.charge<r.goal?'charge':'exp';
       // A manually held hamster is not available for Freon, even after using the Ultimate.
-      if(r.mode==='charge'&&r.reserved)r.mode='hold';
+      if(r.mapBlock||(r.mode==='charge'&&r.reserved))r.mode='hold';
       return r;
     });
     if(stagger>0){
@@ -6628,7 +6656,13 @@ const FreonRotation = (() => {
   for(const id of ['current','recharge']) $(id).addEventListener('input',()=>{save();top();});
   const clock=h=>h<24?num(h)+' giờ':Math.floor(h/24)+' ngày'+(h%24?' '+num(h%24)+' giờ':'');
   const getKey=p=>p.slots+':'+p.d+':'+p.chargeSlots+':'+p.stagger;
-  const mapTime=m=>num(m.hours)+' giờ'+(m.chance!=null?' · '+num(m.chance)+'% sống sót':'');
+  const duration=h=>{
+    const min=Math.round(h*60);
+    return Math.floor(min/60)+' giờ'+(min%60?' '+min%60+' phút':'');
+  };
+  const mapTime=m=>(Number.isFinite(m.baseHours)&&m.baseHours!==m.hours
+    ?'gốc '+duration(m.baseHours)+', sau Build '+duration(m.hours):duration(m.hours))
+    +(m.chance!=null?' · '+num(m.chance)+'% sống sót'+(m.baseChance!=null&&m.baseChance!==m.chance?' (gốc '+num(m.baseChance)+'%)':''):'');
   const mapLine=m=>esc(m.name)+' · '+mapTime(m);
   function paintTimeline(p,roster) {
     const all=new Map(roster.map(r=>[r.id,r]));
@@ -6638,7 +6672,7 @@ const FreonRotation = (() => {
       if(s.kind==='exp'){
         const m=s.map;
         return '<li>'+time+' · '+name+' → <strong>'+esc(m.best.name)+'</strong> · '+mapTime(m.best)
-          +(s.ultimate?' · Dùng Ultimate':' · Dùng x Power')+(m.estimated?' · Gợi ý tạm, chưa có tỷ lệ phù hợp':m.best.source==='Ước tính'?' · Tỷ lệ ước tính':'')
+          +(m.best.build?' · '+esc(m.best.build):'')+(s.ultimate?' · Dùng Ultimate':' · Dùng x Power')+(m.estimated?' · Gợi ý tạm, chưa có tỷ lệ phù hợp':m.best.source==='Ước tính'?' · Tỷ lệ ước tính':'')
           +(m.safe&&m.safe.name!==m.best.name?' · An toàn hơn: '+mapLine(m.safe):'')
           +' · Dự kiến nghỉ đến '+clock(s.until)+'</li>';
       }
@@ -6660,10 +6694,12 @@ const FreonRotation = (() => {
     const label=x=>x.slots+' ô Freon · Ca '+x.duty+' giờ';
     const recharge=x=>x.recovered?x.recovered+' lượt · TB '+clock(x.avgReady):'—';
     const expedition=x=>x.unknownTrips?num(x.expHours)+' giờ đã tính + lượt chưa rõ tỷ lệ':num(x.expHours)+' giờ';
-    const incomplete=rows.filter(r=> !r.reserved &&
+    const blocked=rows.filter(r=>r.mapBlock);
+    const incomplete=rows.filter(r=> !r.reserved && !r.mapBlock &&
       (r.power&&(r.needsCharge&&((!r.assumeFull&&r.charge===null)||r.goal===null)||!r.mapOptions?.length)
        ||r.total===null&&(!r.power||r.needsCharge)));
     $('options').innerHTML='<p class="fr-recommend"><strong>'+ (p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · '+num(p.cost)+' RLT cho ô và ca trực · Bonus Hamsters TB '+plus(p.avg)+'</p>'
+      +(blocked.length?'<p class="fr-note">Không xếp ải: '+blocked.map(r=>esc(r.name)+' ('+esc(r.mapBlock)+')').join(', ')+'.</p>':'')
       +(incomplete.length?'<p class="fr-note">Thông tin chưa đủ để mô phỏng trọn vòng cho: '+incomplete.map(r=>esc(r.name)).join(', ')+'.</p>':'')
       +'<details'+($('options').querySelector?.('details')?.open?' open':'')+'><summary>Các phương án khác và chi tiết chi phí</summary><div class="fr-table-wrap">'
       +'<table><thead><tr><th>Ô / Ca trực</th><th>RLT</th><th>Bonus TB</th><th>Giờ x Power kỳ vọng</th><th>Sạc đủ + nghỉ xong</th><th></th></tr></thead><tbody>'
@@ -6676,7 +6712,10 @@ const FreonRotation = (() => {
     if(!cards.length){
       $('plan').hidden=true;tiers.platform=ownedTiers.platform;tiers.duty=ownedTiers.duty;syncTargets();top();return;
     }
-    currentRows=cards.map(r=>({...r,reserved:reserve.has(r.id),mapOptions:r.power?(window.rcFreonMaps?.({...r,config:{...r.config,level:r.level}})||[]):[]}));
+    currentRows=cards.map(r=>{
+      const result=r.power?window.rcFreonMaps?.({...r,config:{...r.config,level:r.level}}):null;
+      return {...r,reserved:reserve.has(r.id),mapOptions:result?.maps||[],mapBlock:result?.blocked||null};
+    });
     activePlans=FreonRotation.compare(currentRows,ownedTiers.platform,ownedTiers.duty,coefficients().ham,totalRlt,modules.find(m=>m[0]==='duty')[2]);
     recommendedPlan=FreonRotation.recommend(activePlans);
     $('plan').hidden=false;
