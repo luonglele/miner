@@ -220,6 +220,7 @@
 #guild-freon .fr-owned-tier{font:inherit;color:inherit;background:#18263a;border:1px solid #536581;border-radius:.3rem;padding:.14rem .25rem}
 #guild-freon .fr-tier:disabled{opacity:.45;cursor:not-allowed}
 
+#guild-freon [data-fr-auto]:disabled{cursor:default;opacity:.78} #guild-freon [data-fr-auto][aria-pressed="true"]{opacity:1} #guild-freon .fr-recommend{padding:.65rem .8rem;border-left:3px solid #47d6cb;background:#172f37}
 #guild-freon #fr-options button{padding:.34rem .5rem;white-space:nowrap}
 #guild-freon #fr-options tr[aria-selected="true"]{background:#183842}
 #guild-freon #fr-timeline h3{margin-top:16px}
@@ -545,6 +546,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <div class="fr-head"><h2>Nâng cấp Modules</h2><strong id="fr-upgrades"></strong></div>
     <progress id="fr-progress" max="18" value="0" aria-label="Số lượt nâng cấp"></progress>
     <div id="fr-modules"></div>
+    <details class="fr-reference"><summary>Cấp đang có của Ô Hamsters và Thời gian trực (nếu đã nâng)</summary><div id="fr-baseline" class="fr-inputs"></div></details>
     <div class="fr-results">
       <div><span>Chi phí từ cấp I đến cấu hình đang có</span><strong id="fr-spent"></strong></div>
       <div><span>RLT cần trả thêm</span><strong id="fr-due" aria-live="polite"></strong></div>
@@ -555,14 +557,15 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     </details>
   </div>
   <div class="fr-box">
-    <div class="fr-head"><h2>Hamsters sở hữu</h2><div class="fr-actions"><a class="secondary" href="?page=hamsters" data-guild-route="hamsters">+ Thêm hamster</a><button id="fr-optimize" type="button">So sánh và xếp lịch</button></div></div>
+    <div class="fr-head"><h2>Hamsters sở hữu</h2><div class="fr-actions"><a class="secondary" href="?page=hamsters" data-guild-route="hamsters">+ Thêm hamster</a><button id="fr-optimize" type="button">Tự điều phối và đề xuất nâng cấp</button></div></div>
     <div id="fr-cards" class="fr-cards"></div>
     <p class="fr-note" id="fr-pick-message" aria-live="polite" hidden></p>
   </div>
   <div class="fr-box" id="fr-plan" hidden>
     <div class="fr-head"><h2>Phương án luân phiên</h2><span id="fr-plan-context"></span></div>
-    <p class="fr-note">So trong 7 ngày từ lúc bắt đầu, mỗi ca xong nghỉ 24 giờ. RLT trong bảng chỉ tính phần nâng thêm Ô Hamsters và Thời gian trực. Gợi ý ải ưu tiên thời lượng × tỷ lệ sống sót và cho thêm lựa chọn an toàn nhất nếu khác.</p>
-    <div class="fr-table-wrap" id="fr-options"></div>
+    <p class="fr-note">Mô phỏng 7 ngày: chuột có x Power đi ải khi đủ sạc, quay về Freon để nạp lại sau khi dùng Ultimate. Ca Freon nghỉ 24 giờ; lịch ải giả định tối đa 4 lượt đồng thời, nghỉ 24 giờ và không dùng vật phẩm. Nếu kết quả trong game khác dự kiến, cập nhật giờ sẵn sàng và điểm sạc rồi tính lại.</p>
+    <p class="fr-note">Đề xuất ưu tiên chi phí thấp nhất đạt ít nhất 85% mức tốt nhất ở cả bonus Freon và giờ x Power. Nếu hai mục tiêu xung đột, chọn phương án có tỷ lệ thấp hơn trong hai chỉ số cao nhất. Chi phí phương án không gồm Hiệu suất Hamsters; tổng ở bảng module có tính phần đó.</p>
+    <div id="fr-options"></div>
     <div id="fr-timeline"></div>
   </div>
 </section>
@@ -6344,88 +6347,108 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
 </script>
 <script id="guild-freon-script">
 const FreonRotation = (() => {
-  const HORIZON = 168, REST = 24, EPS = 1e-7;
-  const finite = n => typeof n === 'number' && Number.isFinite(n);
-  const earliest = (time, next) => next > time + EPS;
-  function simulate(roster, slots, duty, efficiency, chargeSlots = 1, horizon = HORIZON) {
-    const rows = roster.map((r, i) => ({
-      ...r, i, available: Math.max(0,r.available||0), last: -Infinity,
-      mode: r.reserved ? 'reserved' : !r.power ? 'normal' : !r.needsCharge || r.assumeFull ? 'exp'
-        : !finite(r.charge) || !finite(r.goal) || r.goal <= 0 ? 'unknown' : r.charge < r.goal ? 'charge' : 'exp'
-    }));
-    const need = rows.filter(r=>r.mode==='charge' || r.mode==='reserved'&&r.power&&r.needsCharge&&finite(r.charge)&&finite(r.goal)&&r.charge<r.goal);
-    const free = Array(slots).fill(0);
-    const log=[], departures=[];
-    let area=0, used=0, recovered=0, scoreHours=0;
-    for(const r of rows) if(r.mode==='exp'||r.mode==='reserved'&&r.power&&(!r.needsCharge||r.assumeFull||finite(r.charge)&&finite(r.goal)&&r.charge>=r.goal))
-      departures.push({id:r.id,at:r.available});
-    for(let t=0; slots && t<horizon-EPS;) {
-      const norm=rows.filter(r=>r.available<=t+EPS && r.mode==='normal' && finite(r.total))
-        .sort((a,b)=>b.total-a.total||a.last-b.last||a.i-b.i);
-      const charging=rows.filter(r=>r.available<=t+EPS&&r.mode==='charge'&&finite(r.total))
-        .sort((a,b)=>Math.ceil((a.goal-a.charge)/duty)-Math.ceil((b.goal-b.charge)/duty)
-          ||b.total-a.total||a.last-b.last||a.i-b.i);
-      let chargersOn=free.reduce((n,end,i)=>n+(end>t+EPS&&free.types?.[i]==='charge'?1:0),0);
-      for(let i=0;i<free.length;i++){
-        if(free[i]>t+EPS)continue;
-        let r;
-        if(charging.length&&chargersOn<chargeSlots)r=charging.shift();
-        else r=norm.shift()||charging.shift();
-        if(!r)break;
-        const end=t+duty, until=end+REST, chargingNow=r.mode==='charge';
-        const before=chargingNow?r.charge:null;
-        if(chargingNow){r.charge=Math.min(r.goal,r.charge+duty);chargersOn++;}
-        r.available=until;r.last=t;
-        free[i]=end;(free.types??=[])[i]=chargingNow?'charge':'normal';
-        if(chargingNow&&r.charge>=r.goal){
-          r.mode='exp';
-          r.readyAt=until;
-          departures.push({id:r.id,at:until});
-        }
-        const hours=Math.max(0,Math.min(end,horizon)-t);
-        area+=r.total*efficiency*hours;used+=hours;
-        log.push({id:r.id,slot:i+1,start:t,end,until,bonus:r.total*efficiency,before,after:chargingNow?r.charge:null});
-      }
-      const future=[...free,...rows.filter(r=>(r.mode==='normal'||r.mode==='charge')&&finite(r.total)).map(r=>r.available)].filter(x=>earliest(t,x));
-      t=future.length?Math.min(...future):horizon;
-    }
-    for(const r of need) {
-      if(r.readyAt!==undefined&&r.readyAt<=horizon+EPS)recovered++;
-      scoreHours+=Math.min(horizon,r.readyAt??horizon);
-    }
-    return {log,departures:departures.sort((a,b)=>a.at-b.at),avg:area/horizon,util:slots?used/(slots*horizon):0,
-      count:need.length,recovered,avgReady:recovered?need.filter(r=>r.readyAt!==undefined&&r.readyAt<=horizon+EPS).reduce((n,r)=>n+r.readyAt,0)/recovered:null,
-      scoreHours:need.length?scoreHours/need.length:0,chargeSlots,slots,duty};
-  }
-  function compare(roster, startSlots, startDuty, efficiency, totalRlt, duties, horizon=HORIZON){
-    const candidates=[];
-    for(let slots=startSlots;slots<=3;slots++)for(let d=startDuty;d<=3;d++){
-      if(!slots&&d!==startDuty)continue;
-      const cost=totalRlt[slots]-totalRlt[startSlots]+totalRlt[d]-totalRlt[startDuty];
-      const policies=[...new Set([0,Math.min(1,slots),slots])];
-      for(const p of policies){
-        const c={...simulate(roster,slots,duties[d],efficiency,p,horizon),cost,d};
-        const same=candidates.find(x=>x.slots===slots&&x.d===d&&Math.abs(x.avg-c.avg)<EPS&&x.recovered===c.recovered&&Math.abs(x.scoreHours-c.scoreHours)<EPS);
-        if(!same)candidates.push(c);
-        else if(p===1)same.chargeSlots=1;
-      }
-    }
-    const dominates=(a,b)=>a.cost<=b.cost&&a.avg>=b.avg-EPS&&a.recovered>=b.recovered&&a.scoreHours<=b.scoreHours+EPS&&
-      (a.cost<b.cost||a.avg>b.avg+EPS||a.recovered>b.recovered||a.scoreHours<b.scoreHours-EPS);
-    const ranked=candidates.filter(b=>!candidates.some(a=>a!==b&&dominates(a,b)))
-      .sort((a,b)=>a.cost-b.cost||b.recovered-a.recovered||a.scoreHours-b.scoreHours||b.avg-a.avg||a.slots-b.slots||a.d-b.d);
-    return ranked.filter((b,i)=>!ranked.slice(0,i).some(a=>a.cost===b.cost&&Math.abs(a.avg-b.avg)<EPS&&a.recovered===b.recovered&&Math.abs(a.scoreHours-b.scoreHours)<EPS));
-  }
-  function maps(all) {
-    const known=all.filter(m=>finite(m.chance));
-    const chance=(a,b)=>b.chance-a.chance||b.hours-a.hours||a.name.localeCompare(b.name);
+  const HORIZON=168, REST=24, EXP_REST=24, EXP_SLOTS=4, EPS=1e-7;
+  const finite=n=>typeof n==='number'&&Number.isFinite(n);
+  function maps(all, overhead=0) {
+    const known=all.filter(m=>finite(m.chance)), byChance=(a,b)=>b.chance-a.chance||b.hours-a.hours||a.name.localeCompare(b.name);
     if(!known.length)return {best:[...all].sort((a,b)=>a.difficulty-b.difficulty||a.hours-b.hours||a.name.localeCompare(b.name))[0]||null,safe:null,estimated:true};
-    const safe=[...known].sort(chance)[0];
-    const best=[...known].sort((a,b)=>b.chance*b.hours-a.chance*a.hours||chance(a,b))[0];
+    const safe=[...known].sort(byChance)[0];
+    const utility=m=>m.chance*m.hours/(m.hours+overhead);
+    const best=[...known].sort((a,b)=>utility(b)-utility(a)||byChance(a,b))[0];
     return {best,safe,estimated:false};
   }
-  return {simulate,compare,maps,HORIZON,REST};
+  function simulate(roster,slots,duty,efficiency,chargeSlots=1,horizon=HORIZON,stagger=0) {
+    const rows=roster.map((input,i)=>{
+      const r={...input,i,available:Math.max(0,input.available||0),last:-Infinity,lowSince:0,tripCount:0};
+      if(Array.isArray(r.mapOptions))r.map=maps(r.mapOptions,EXP_REST+(r.needsCharge&&finite(r.goal)?Math.ceil(r.goal/duty)*(duty+REST):0));
+      r.mode=!r.power?(r.reserved?'hold':'normal'):!r.needsCharge||r.assumeFull?'exp':
+        !finite(r.charge)||!finite(r.goal)||r.goal<=0?'unknown':r.charge<r.goal?'charge':'exp';
+      // A manually held hamster is not available for Freon, even after using the Ultimate.
+      if(r.mode==='charge'&&r.reserved)r.mode='hold';
+      return r;
+    });
+    if(stagger>0){
+      const initial=rows.filter(r=>r.mode==='exp'&&r.needsCharge&&r.map?.best).sort((a,b)=>a.available-b.available||a.i-b.i);
+      for(let i=1;i<initial.length;i++)initial[i].available=Math.max(initial[i].available,initial[0].available+(i%4)*stagger);
+    }
+    const free=Array.from({length:slots},()=>({until:0,charging:false})), eFree=Array(EXP_SLOTS).fill(0);
+    const log=[], departures=[], rechargeTimes=[];
+    let area=0, used=0, expHours=0, expTime=0, complete=0, expExpected=0, unknownTrips=0, firstReadyCount=0;
+    for(let t=0;t<horizon-EPS;){
+      const available=rows.filter(r=>r.available<=t+EPS);
+      const exp=available.filter(r=>r.mode==='exp'&&r.map?.best)
+        .sort((a,b)=>a.available-b.available||a.tripCount-b.tripCount||b.total-a.total||a.i-b.i);
+      for(let i=0;i<eFree.length&&exp.length;i++){
+        if(eFree[i]>t+EPS)continue;
+        const r=exp.shift(),m=r.map.best;
+        const end=t+m.hours, until=end+EXP_REST, inside=Math.min(horizon,end)-t;
+        r.available=until;r.last=t;r.tripCount++;
+        eFree[i]=end;
+        departures.push({id:r.id,at:t,end,until,slot:i+1,map:r.map,ultimate:r.needsCharge});
+        if(finite(m.chance)){expHours+=inside*m.chance/100;if(end<=horizon+EPS)expExpected+=m.chance/100;}
+        else unknownTrips++;
+        expTime+=inside;
+        if(end<=horizon+EPS)complete++;
+        if(r.needsCharge) {
+          r.charge=0;r.lowSince=until;
+          r.mode=r.reserved?'hold':finite(r.goal)&&r.goal>0?'charge':'unknown';
+        }
+      }
+      const normal=available.filter(r=>r.mode==='normal'&&finite(r.total))
+        .sort((a,b)=>b.total-a.total||a.last-b.last||a.i-b.i);
+      const charging=available.filter(r=>r.mode==='charge'&&r.available<=t+EPS&&finite(r.total))
+        .sort((a,b)=>Math.ceil((a.goal-a.charge)/duty)-Math.ceil((b.goal-b.charge)/duty)
+          ||a.lowSince-b.lowSince||b.total-a.total||a.i-b.i);
+      let chargersOn=free.filter(s=>s.until>t+EPS&&s.charging).length;
+      for(let i=0;i<free.length;i++){
+        if(free[i].until>t+EPS)continue;
+        const r=(chargersOn<chargeSlots?charging.shift():null)||normal.shift()||charging.shift();
+        if(!r)break;
+        const end=t+duty,until=end+REST,chargingNow=r.mode==='charge',before=chargingNow?r.charge:null;
+        if(chargingNow){r.charge=Math.min(r.goal,r.charge+duty);chargersOn++;}
+        r.available=until;r.last=t;free[i]={until:end,charging:chargingNow};
+        if(chargingNow&&r.charge>=r.goal){
+          r.mode='exp';
+          if(until<=horizon+EPS){rechargeTimes.push(until-Math.max(0,r.lowSince)); if(!r.tripCount)firstReadyCount++;}
+        }
+        const inside=Math.max(0,Math.min(end,horizon)-t);
+        area+=r.total*efficiency*inside;used+=inside;
+        log.push({id:r.id,slot:i+1,start:t,end,until,bonus:r.total*efficiency,before,after:chargingNow?r.charge:null});
+      }
+      const future=[...free.map(s=>s.until),...eFree,...rows.filter(r=>r.mode==='exp'&&r.map?.best||slots&&(r.mode==='normal'||r.mode==='charge')&&finite(r.total)).map(r=>r.available)].filter(v=>v>t+EPS);
+      t=future.length?Math.min(...future):horizon;
+    }
+    return {slots,duty,chargeSlots,stagger,log,departures,avg:area/horizon,util:slots?used/(slots*horizon):0,
+      expHours,expExpected,expTime,complete,unknownTrips,recovered:rechargeTimes.length,firstReadyCount,
+      avgReady:rechargeTimes.length?rechargeTimes.reduce((s,v)=>s+v,0)/rechargeTimes.length:null};
+  }
+  function compare(roster,ownsSlots,ownsDuty,eff,prices,duties) {
+    const candidates=[], canStagger=roster.filter(r=>r.power&&r.needsCharge).length>1, hasKnown=roster.some(r=>finite(r.map?.best?.chance)||r.mapOptions?.some(m=>finite(m.chance)));
+    for(let slots=ownsSlots;slots<=3;slots++)for(let d=ownsDuty;d<=3;d++){
+      if(!slots&&d!==ownsDuty)continue;
+      const cost=prices[slots]-prices[ownsSlots]+prices[d]-prices[ownsDuty];
+      for(const p of new Set([Math.min(1,slots),0,slots]))for(const stagger of canStagger&&slots?[0,duties[d]/2,duties[d]]:[0]){
+        const sim={...simulate(roster,slots,duties[d],eff,p,HORIZON,stagger),cost,d};
+        sim.expScore=hasKnown?sim.expHours:sim.expTime;
+        if(!candidates.some(x=>x.slots===slots&&x.d===d&&equalMetrics(x,sim)))candidates.push(sim);
+      }
+    }
+    const dominates=(a,b)=>a.cost<=b.cost&&a.avg>=b.avg-EPS&&a.expScore>=b.expScore-EPS&&a.recovered>=b.recovered&&
+      (a.cost<b.cost||a.avg>b.avg+EPS||a.expScore>b.expScore+EPS||a.recovered>b.recovered);
+    const ranked=candidates.filter(b=>!candidates.some(a=>a!==b&&dominates(a,b)))
+      .sort((a,b)=>a.cost-b.cost||a.slots-b.slots||a.d-b.d||b.avg-a.avg||b.expScore-a.expScore);
+    return ranked.filter((b,i)=>!ranked.slice(0,i).some(a=>a.cost===b.cost&&equalMetrics(a,b)));
+  }
+  function equalMetrics(a,b){return Math.abs(a.avg-b.avg)<EPS&&Math.abs(a.expScore-b.expScore)<EPS&&a.recovered===b.recovered;}
+  function recommend(plans){
+    const maxFreon=Math.max(0,...plans.map(p=>p.avg)), maxExp=Math.max(0,...plans.map(p=>p.expScore));
+    const ratio=p=>Math.min(maxFreon?p.avg/maxFreon:1,maxExp?p.expScore/maxExp:1);
+    const best=Math.max(0,...plans.map(ratio)), target=Math.min(.85,best);
+    return plans.filter(p=>ratio(p)>=target-EPS).sort((a,b)=>a.cost-b.cost||ratio(b)-ratio(a)||b.recovered-a.recovered||a.slots-b.slots||a.d-b.d)[0];
+  }
+  return {simulate,compare,recommend,maps,HORIZON,REST,EXP_REST,EXP_SLOTS};
 })();
+
 (() => {
   const page = document.getElementById('guild-freon');
   if (!page) return;
@@ -6452,10 +6475,14 @@ const FreonRotation = (() => {
   let saved;
   try { saved=JSON.parse(localStorage.getItem(key)||'{}')||{}; } catch { saved={}; }
   const tiers = Object.fromEntries(modules.map(([id])=>[id,Math.floor(n(saved.tiers?.[id],3))]));
-  const ownedTiers = Object.fromEntries(modules.map(([id])=>[id,Math.min(tiers[id],Math.floor(n(saved.ownedTiers?.[id],3)))]));
+  const ownedTiers = Object.fromEntries(modules.map(([id])=>[id,Math.floor(n(saved.ownedTiers?.[id],3))]));
+  for(const [id] of modules)tiers[id]=Math.max(tiers[id],ownedTiers[id]);
   const planCost = selected => modules.reduce((sum,[id])=>sum+totalRlt[selected[id]],0);
   const plannerFields = new Map(Object.entries(saved.plannerFields||{}));
   let planned=false, planKey='', activePlans=[];
+  // Slots and duty are outputs, not saved target inputs from an older version.
+  tiers.platform=ownedTiers.platform;
+  tiers.duty=ownedTiers.duty;
   const picked = new Set(), reserve = new Set(), overrides = new Map(), levels = new Map();
   let cards = [], message = '';
   $('current').value=Math.floor(n(saved.current,1e9));
@@ -6548,13 +6575,14 @@ const FreonRotation = (() => {
     }).join(''):'';
   }
   function update() { refreshCards(); paintCards(); top(); if(planned)paintPlans(); }
+  const automatic = id=>id==='platform'||id==='duty';
   function table(all,ham) {
     return '<div class="fr-table-wrap '+(ham?'fr-ham':'')+'"><table><thead><tr><th class="'+(ham?'fr-ham-head':'fr-gas-head')+'">'+(ham?'HAMSTERS':'FREON')+'</th><th scope="col">Đang có</th>'
       +roman.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'
-      +all.map(([id,label,,values])=>'<tr><th scope="row">'+label+'</th><td><select class="fr-owned-tier" data-fr-owned-tier="'+id+'" aria-label="Cấp đang có: '+label+'">'
-      +roman.map((x,i)=>'<option value="'+i+'"'+(ownedTiers[id]===i?' selected':'')+'>'+x+'</option>').join('')+'</select></td>'
+      +all.map(([id,label,,values])=>'<tr><th scope="row">'+label+'</th><td>'+(automatic(id)?'<span data-fr-owned-view="'+id+'">'+roman[ownedTiers[id]]+'</span>':'<select class="fr-owned-tier" data-fr-owned-tier="'+id+'" aria-label="Cấp đang có: '+label+'">'
+      +roman.map((x,i)=>'<option value="'+i+'"'+(ownedTiers[id]===i?' selected':'')+'>'+x+'</option>').join('')+'</select>')+'</td>'
       +values.map((v,i)=>'<td><button type="button" class="fr-tier" data-fr-tier="'+id+'" data-fr-choice="'+i+'" aria-pressed="'+(tiers[id]===i)+'" aria-label="'+label+' cấp '+roman[i]+(i?', giá bước nâng '+stepRlt[i]+' RLT':', cấp gốc')+'"'
-      +(i<ownedTiers[id]?' disabled':'')+'>'+v+'<small>'+(i?stepRlt[i]+' RLT':'Mặc định')+'</small></button></td>').join('')+'</tr>').join('')
+      +(automatic(id)?' data-fr-auto disabled title="Do bộ xếp lịch đề xuất"':i<ownedTiers[id]?' disabled':'')+'>'+v+'<small>'+(i?stepRlt[i]+' RLT':'Mặc định')+'</small></button></td>').join('')+'</tr>').join('')
       +'</tbody></table></div>';
   }
   const paintModules = () => {$('modules').innerHTML=table(modules.slice(0,3),true)+table(modules.slice(3),false);};
@@ -6562,15 +6590,22 @@ const FreonRotation = (() => {
     for(const x of $('modules').querySelectorAll('[data-fr-tier]')) {
       const id=x.dataset.frTier, choice=Number(x.dataset.frChoice);
       x.setAttribute('aria-pressed',tiers[id]===choice);
-      x.disabled=choice<ownedTiers[id];
+      x.disabled=automatic(id)||choice<ownedTiers[id];
     }
   };
   paintModules();
+  $('baseline').innerHTML=modules.filter(([id])=>automatic(id)).map(([id,label])=>'<label>'+label+'<select data-fr-owned-tier="'+id+'">'
+    +roman.map((x,i)=>'<option value="'+i+'"'+(ownedTiers[id]===i?' selected':'')+'>'+x+'</option>').join('')+'</select></label>').join('');
+  $('baseline').addEventListener('change',e=>{
+    const id=e.target.dataset.frOwnedTier, choice=Number(e.target.value);
+    if(!automatic(id)||!Number.isInteger(choice)||choice<0||choice>3)return;
+    ownedTiers[id]=choice; tiers[id]=choice; paintModules();syncTargets();save();update();
+  });
   $('modules').addEventListener('click',e=>{
     const b=e.target.closest('[data-fr-tier]');
     if(!b)return;
     const id=b.dataset.frTier, choice=Number(b.dataset.frChoice);
-    if(!Object.hasOwn(tiers,id)||!Number.isInteger(choice)||choice<ownedTiers[id]||choice>3)return;
+    if(automatic(id)||!Object.hasOwn(tiers,id)||!Number.isInteger(choice)||choice<ownedTiers[id]||choice>3)return;
     tiers[id]=choice;
     syncTargets();
     message='';save();update();
@@ -6591,73 +6626,70 @@ const FreonRotation = (() => {
     save();top();
   });
   for(const id of ['current','recharge']) $(id).addEventListener('input',()=>{save();top();});
-  const clock = h => h < 24 ? num(h)+' giờ' : Math.floor(h/24)+' ngày'+(h%24?' '+num(h%24)+' giờ':'');
-  const getKey = p => p.slots+':'+p.d+':'+p.chargeSlots;
-  const policyLabel = p => p.chargeSlots===0?'Ưu tiên chuột thường':p.chargeSlots===1?'Giữ 1 ô ưu tiên sạc':'Ưu tiên sạc trước';
-  const mapLine = m => esc(m.name)+' · '+num(m.hours)+' giờ'+(m.chance!=null?' · '+num(m.chance)+'% sống sót':'');
-  function departureMarkup(entries, roster) {
-    if(!entries.length)return '';
-    return '<h3>Đủ điều kiện đi Expeditions</h3><ul>'+entries.map(({id,at})=>{
-      const r=roster.get(id);
-      const map=FreonRotation.maps(window.rcFreonMaps?.({...r,config:{...r.config,level:r.level}})||[]);
-      const choice=map.best?(map.estimated?'Gợi ý tạm theo độ khó: ':'Nên đi ')+mapLine(map.best)
-        +(map.estimated?' (chưa có tỷ lệ phù hợp)':map.best.source==='Ước tính'?' (ước tính)':'')
-        +(map.safe&&map.safe.name!==map.best.name?' · An toàn nhất: '+mapLine(map.safe):'')
-        :'Chưa có danh sách ải';
-      return '<li><strong>'+esc(r.name)+'</strong> · '+(at===0?'Sẵn sàng ngay':'Sau '+clock(at))+' · '+choice+'</li>';
-    }).join('')+'</ul>';
+  const clock=h=>h<24?num(h)+' giờ':Math.floor(h/24)+' ngày'+(h%24?' '+num(h%24)+' giờ':'');
+  const getKey=p=>p.slots+':'+p.d+':'+p.chargeSlots+':'+p.stagger;
+  const mapTime=m=>num(m.hours)+' giờ'+(m.chance!=null?' · '+num(m.chance)+'% sống sót':'');
+  const mapLine=m=>esc(m.name)+' · '+mapTime(m);
+  function paintTimeline(p,roster) {
+    const all=new Map(roster.map(r=>[r.id,r]));
+    const steps=[...p.log.map(s=>({...s,kind:'fr'})),...p.departures.map(s=>({...s,start:s.at,kind:'exp'}))].sort((a,b)=>a.start-b.start||a.kind.localeCompare(b.kind)||a.slot-b.slot);
+    const line=s=>{
+      const name='<strong>'+esc(all.get(s.id)?.name)+'</strong>', time=clock(s.start)+' → '+clock(s.end);
+      if(s.kind==='exp'){
+        const m=s.map;
+        return '<li>'+time+' · '+name+' → <strong>'+esc(m.best.name)+'</strong> · '+mapTime(m.best)
+          +(s.ultimate?' · Dùng Ultimate':' · Dùng x Power')+(m.estimated?' · Gợi ý tạm, chưa có tỷ lệ phù hợp':m.best.source==='Ước tính'?' · Tỷ lệ ước tính':'')
+          +(m.safe&&m.safe.name!==m.best.name?' · An toàn hơn: '+mapLine(m.safe):'')
+          +' · Dự kiến nghỉ đến '+clock(s.until)+'</li>';
+      }
+      return '<li>'+time+' · '+name+' → <strong>Freon ô '+s.slot+'</strong> · '+plus(s.bonus)
+        +(s.before!==null?' · Sạc '+s.before+' → '+s.after:'')+' · Nghỉ đến '+clock(s.until)+'</li>';
+    };
+    const list=items=>'<ol>'+items.map(line).join('')+'</ol>';
+    const soon=steps.filter(s=>s.start<72), later=steps.filter(s=>s.start>=72);
+    $('timeline').innerHTML='<h3>Lịch Freon và Expeditions trong 72 giờ đầu</h3>'
+      +(soon.length?list(soon):'<p class="fr-note">Chưa có lượt nào trong 72 giờ đầu.</p>')
+      +(later.length?'<details><summary>Lịch còn lại trong 7 ngày ('+later.length+' lượt)</summary>'+list(later)+'</details>':'');
   }
-  function paintTimeline() {
-    const p=activePlans.find(x=>getKey(x)===planKey);
-    if(!p){$('timeline').innerHTML='';return;}
-    const all=new Map(cards.map(x=>[x.id,x]));
-    const lines=items=>'<ul>'+items.map(s=>'<li><strong>'+esc(all.get(s.id)?.name)+'</strong> · Ô '+s.slot
-       +' · '+clock(s.start)+' → '+clock(s.end)+' · '+plus(s.bonus)
-       +(s.before!==null?' · Sạc '+s.before+' → '+s.after:'')+' · Nghỉ đến mốc '+clock(s.until)+'</li>').join('')+'</ul>';
-    const soon=p.log.filter(s=>s.start<72), later=p.log.filter(s=>s.start>=72);
-    $('timeline').innerHTML='<h3>Ca Freon trong 72 giờ đầu</h3>'
-      +(soon.length?lines(soon):'<p class="fr-note">Không có ca Freon trong 72 giờ đầu của phương án này.</p>')
-      +(later.length?'<details><summary>Các ca còn lại trong 7 ngày ('+later.length+')</summary>'+lines(later)+'</details>':'')
-      +departureMarkup(p.departures.filter(x=>x.at<=FreonRotation.HORIZON),all);
+  function renderPlan(p, recommended, rows) {
+    planKey=getKey(p);
+    tiers.platform=p.slots;tiers.duty=p.d;syncTargets();
+    picked.clear();p.log.filter(s=>s.start===0).forEach(s=>picked.add(s.id));
+    paintCards();top();
+    $('plan-context').textContent='Hiệu suất Hamsters: '+num(coefficients().ham)+'% mỗi điểm chỉ số';
+    const label=x=>x.slots+' ô Freon · Ca '+x.duty+' giờ';
+    const recharge=x=>x.recovered?x.recovered+' lượt · TB '+clock(x.avgReady):'—';
+    const expedition=x=>x.unknownTrips?num(x.expHours)+' giờ đã tính + lượt chưa rõ tỷ lệ':num(x.expHours)+' giờ';
+    const incomplete=rows.filter(r=> !r.reserved &&
+      (r.power&&(r.needsCharge&&((!r.assumeFull&&r.charge===null)||r.goal===null)||!r.mapOptions?.length)
+       ||r.total===null&&(!r.power||r.needsCharge)));
+    $('options').innerHTML='<p class="fr-recommend"><strong>'+ (p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · '+num(p.cost)+' RLT cho ô và ca trực · Bonus Hamsters TB '+plus(p.avg)+'</p>'
+      +(incomplete.length?'<p class="fr-note">Thông tin chưa đủ để mô phỏng trọn vòng cho: '+incomplete.map(r=>esc(r.name)).join(', ')+'.</p>':'')
+      +'<details'+($('options').querySelector?.('details')?.open?' open':'')+'><summary>Các phương án khác và chi tiết chi phí</summary><div class="fr-table-wrap">'
+      +'<table><thead><tr><th>Ô / Ca trực</th><th>RLT</th><th>Bonus TB</th><th>Giờ x Power kỳ vọng</th><th>Sạc đủ + nghỉ xong</th><th></th></tr></thead><tbody>'
+      +activePlans.map((x,i)=>'<tr aria-selected="'+(getKey(x)===planKey)+'"><th scope="row">'+label(x)+(x.stagger?' · Lệch giờ đi ải':'')+(x===recommended?' · Đề xuất':'')+'</th><td>'+num(x.cost)+'</td><td>'+plus(x.avg)+'</td><td>'+expedition(x)+'</td><td>'+recharge(x)
+       +'</td><td><button type="button" class="secondary" data-fr-plan="'+i+'">Xem lịch</button></td></tr>').join('')+'</tbody></table></div></details>';
+    paintTimeline(p,rows);
   }
-  function paintPlans(){
-    if(!cards.length){$('plan').hidden=true;return;}
-    const rows=cards.map(r=>({...r,reserved:reserve.has(r.id)}));
-    const skipped=rows.filter(r=> !r.reserved && (r.power&&r.needsCharge&&!r.assumeFull&&(r.charge===null||r.goal===null) ||
-      r.total===null&&(!r.power || r.needsCharge&&r.charge!==null&&r.goal!==null&&r.charge<r.goal)));
-    const effort=coefficients().ham, c=coefficients();
-    activePlans=FreonRotation.compare(rows,ownedTiers.platform,ownedTiers.duty,effort,totalRlt,
-      modules.find(m=>m[0]==='duty')[2]);
-    const currPlan={...FreonRotation.simulate(rows,c.platform,c.duty,effort,Math.min(1,c.platform)),d:tiers.duty,
-      cost:totalRlt[tiers.platform]-totalRlt[ownedTiers.platform]+totalRlt[tiers.duty]-totalRlt[ownedTiers.duty],current:true};
-    const matchesCurrent=activePlans.some(x=>getKey(x)===getKey(currPlan));
-    if(!matchesCurrent)activePlans.unshift(currPlan);
-    if(!activePlans.some(x=>getKey(x)===planKey))planKey=getKey(activePlans.find(p=>p.slots>0&&(p.avg>0||p.recovered))||activePlans[0]);
+  let currentRows=[], recommendedPlan=null;
+  function paintPlans() {
+    if(!cards.length){
+      $('plan').hidden=true;tiers.platform=ownedTiers.platform;tiers.duty=ownedTiers.duty;syncTargets();top();return;
+    }
+    currentRows=cards.map(r=>({...r,reserved:reserve.has(r.id),mapOptions:r.power?(window.rcFreonMaps?.({...r,config:{...r.config,level:r.level}})||[]):[]}));
+    activePlans=FreonRotation.compare(currentRows,ownedTiers.platform,ownedTiers.duty,coefficients().ham,totalRlt,modules.find(m=>m[0]==='duty')[2]);
+    recommendedPlan=FreonRotation.recommend(activePlans);
     $('plan').hidden=false;
-    $('plan-context').textContent='Hiệu suất '+num(effort)+'% mỗi điểm chỉ số';
-    const reportCharge=p=>p.count?p.recovered+'/'+p.count+(p.recovered?' · TB '+clock(p.avgReady):' · Chưa sẵn sàng trong 7 ngày'):'—';
-    $('options').innerHTML='<table><thead><tr><th>Ô / Ca trực</th><th>Ưu tiên</th><th>RLT thêm</th><th>Bonus TB</th><th>Sạc đủ &amp; hết nghỉ</th><th></th></tr></thead><tbody>'
-      +activePlans.map((p,i)=>'<tr aria-selected="'+(getKey(p)===planKey)+'"><th scope="row">'+p.slots+' ô / '+p.duty+' giờ'+(p.current?' · Đang mô phỏng':'')
-      +'</th><td>'+policyLabel(p)+'</td><td>'+num(p.cost)+'</td><td>'+plus(p.avg)+'</td><td>'+reportCharge(p)
-      +'</td><td><button type="button" class="secondary" data-fr-plan="'+i+'">Xem lịch</button> <button type="button" data-fr-apply="'+i+'">Áp dụng</button></td></tr>').join('')+'</tbody></table>'
-      +(skipped.length?'<p class="fr-note">Cần bổ sung điểm sạc hoặc tổng chỉ số: '+skipped.map(r=>esc(r.name)).join(', ')+'.</p>':'');
-    paintTimeline();
+    if(recommendedPlan)renderPlan(recommendedPlan,recommendedPlan,currentRows);
   }
   $('optimize').addEventListener('click',()=>{
     planned=true;refreshCards();paintPlans();
     $('plan').scrollIntoView?.({behavior:'smooth',block:'start'});
   });
   $('options').addEventListener('click',e=>{
-    const apply=e.target.closest('[data-fr-apply]'), show=e.target.closest('[data-fr-plan]');
-    if(!apply&&!show)return;
-    const p=activePlans[Number(apply?apply.dataset.frApply:show.dataset.frPlan)];
-    if(!p)return;
-    planKey=getKey(p);
-    if(apply){
-      tiers.platform=p.slots;tiers.duty=p.d;syncTargets();
-      picked.clear();p.log.filter(s=>s.start===0).forEach(s=>picked.add(s.id));
-      message='';save();update();
-    }else paintPlans();
+    const b=e.target.closest('[data-fr-plan]');
+    const p=b&&activePlans[Number(b.dataset.frPlan)];
+    if(p)renderPlan(p,recommendedPlan,currentRows);
   });
   $('cards').addEventListener('click',e=>{
     const button=e.target.closest('[data-fr-reserve]');
