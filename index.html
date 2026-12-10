@@ -6337,27 +6337,45 @@ const FreonRotation = (() => {
   const HORIZON=7*24*60, REST=24*60;
   const priority=(a,b)=>Number(!!a.power)-Number(!!b.power)||b.total-a.total;
   const eligible=rows=>rows.filter(r=>Number.isFinite(r.total)&&r.total>0);
-  function simulate(rows,slots,duty,ham) {
+  function schedule(rows,slots,duty,ham,repeat=false) {
     const duration=duty*60;
     const roster=eligible(rows).sort(priority).map(r=>({...r,ready:Math.max(0,Math.round((r.available||0)*60))}));
-    const free=Array(slots).fill(0), log=[];
+    const free=Array(slots).fill(0), owners=Array(slots).fill(-1), log=[], seen=new Map();
     let used=0, bonusMinutes=0, peak=0, time=0;
-    while(time<HORIZON&&slots&&roster.length){
+    while((repeat||time<HORIZON)&&slots&&roster.length){
+      if(repeat){
+        // Ready hamsters are equivalent regardless of how long they have been waiting.
+        const state=free.map((t,i)=>t>time?owners[i]+':'+(t-time):'-').join(',')
+          +'|'+roster.map(r=>Math.max(0,r.ready-time)).join(',');
+        if(seen.has(state)){
+          let from=seen.get(state), period=time-from;
+          const phases=log.filter(s=>s.start>=from);
+          const pattern=new Set(phases.map(s=>s.slot+':'+(s.start%period)+':'+s.id));
+          const count=phases.reduce((sum,s)=>sum+Math.ceil((time-(s.start%period))/period),0);
+          const carriesAtZero=phases.some(s=>s.start%period+duration>period);
+          // The visible shift sequence can already be periodic before the full rest state repeats.
+          if(!carriesAtZero&&count===log.length&&log.every(s=>pattern.has(s.slot+':'+(s.start%period)+':'+s.id)))from=0;
+          return {from,period,log:log.filter(s=>s.start<from+period)};
+        }
+        seen.set(state,time);
+      }
       for(let s=0;s<slots;s++){
         if(free[s]>time)continue;
-        const r=roster.find(r=>r.ready<=time);
+        const owner=roster.findIndex(r=>r.ready<=time),r=roster[owner];
         if(!r)break;
         const end=time+duration, bonus=r.total*ham;
-        free[s]=end;r.ready=end+REST;
-        const inside=Math.min(end,HORIZON)-time;
+        free[s]=end;owners[s]=owner;r.ready=end+REST;
+        const inside=repeat?0:Math.min(end,HORIZON)-time;
         used+=inside;bonusMinutes+=inside*bonus;
         log.push({id:r.id,slot:s+1,start:time,end,until:r.ready,bonus});
       }
       peak=Math.max(peak,free.filter(t=>t>time).length);
-      time=Math.min(HORIZON,...free.filter(t=>t>time),...roster.map(r=>r.ready).filter(t=>t>time));
+      time=Math.min(repeat?Infinity:HORIZON,...free.filter(t=>t>time),...roster.map(r=>r.ready).filter(t=>t>time));
     }
     return {slots,duty,log,avg:bonusMinutes/HORIZON,util:slots?used/(slots*HORIZON):0,peak};
   }
+  const simulate=(rows,slots,duty,ham)=>schedule(rows,slots,duty,ham);
+  const cycle=(rows,slots,duty,ham)=>eligible(rows).length&&slots?schedule(rows,slots,duty,ham,true):null;
   function compare(rows,baseSlots,baseDuty,ham,prices,durations){
     const plans=[],count=eligible(rows).length;
     if(!count)return [];
@@ -6376,7 +6394,7 @@ const FreonRotation = (() => {
     const best=Math.max(0,...pool.map(p=>p.avg));
     return pool.find(p=>p.avg>=best*.85-1e-8);
   }
-  return {simulate,compare,recommend,priority};
+  return {simulate,cycle,compare,recommend,priority};
 })();
 
 (() => {
@@ -6556,15 +6574,16 @@ const FreonRotation = (() => {
     const days=Math.floor(min/1440), h=Math.floor(min%1440/60), m=min%60;
     return [days?days+' ngày':'',h?h+' giờ':'',m?m+' phút':''].filter(Boolean).join(' ')||'0 giờ';
   };
-  const timerKey='rc_freon_shift_timer_v1', week=7*24*60, minute=60000;
+  const timerKey='rc_freon_shift_timer_v2', minute=60000;
   let run=null,shown=null,ticking=null,lastActive=null;
   function readRun() {
     try {
       const data=JSON.parse(localStorage.getItem(timerKey)||'null'), p=data?.plan;
       if(!Number.isFinite(data?.started)||!p||!Number.isInteger(p.slots)||p.slots<1||p.slots>3
         ||!Number.isInteger(p.d)||p.d<0||p.d>3||p.duty!==[6,12,18,24][p.d]||!Number.isFinite(p.avg)
-        ||!Number.isFinite(p.util)||!Number.isFinite(data.ham)||!Array.isArray(p.log)||!p.log.length||p.log.length>100
-        ||!p.log.every(s=>s&&Number.isInteger(s.slot)&&s.slot>=1&&s.slot<=p.slots&&Number.isFinite(s.start)&&s.start>=0&&s.start<week
+        ||!Number.isFinite(p.util)||!Number.isFinite(data.ham)||!Number.isInteger(p.from)||p.from<0
+        ||!Number.isInteger(p.period)||p.period<1||!Array.isArray(p.log)||!p.log.length
+        ||!p.log.every(s=>s&&Number.isInteger(s.slot)&&s.slot>=1&&s.slot<=p.slots&&Number.isFinite(s.start)&&s.start>=0&&s.start<p.from+p.period
           &&Number.isFinite(s.end)&&s.end>s.start&&Number.isFinite(s.bonus)&&typeof s.name==='string'))return null;
       return data;
     } catch {return null;}
@@ -6578,14 +6597,35 @@ const FreonRotation = (() => {
     const seconds=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60);
     return (h?h+' giờ ':'')+(h||m?m+' phút ':'' )+seconds%60+' giây';
   }
+  const shiftKey=s=>s.slot+':'+s.start;
+  function cycleAt(p, elapsed) {
+    const active=[];
+    let delay=Infinity;
+    if(elapsed<p.from){
+      for(const s of p.log){
+        if(s.start<=elapsed&&elapsed<s.end)active.push(s);
+        if(s.start>elapsed)delay=Math.min(delay,s.start-elapsed);
+        if(s.end>elapsed)delay=Math.min(delay,s.end-elapsed);
+      }
+      return {active,delay};
+    }
+    const phase=(elapsed-p.from)%p.period;
+    for(const s of p.log){
+      if(s.start<p.from)continue;
+      const offset=s.start-p.from, dur=s.end-s.start;
+      const age=(phase-offset+p.period)%p.period;
+      if(age<dur){active.push(s);delay=Math.min(delay,dur-age);}
+      delay=Math.min(delay,p.period-age);
+    }
+    return {active:active.sort((a,b)=>a.slot-b.slot),delay};
+  }
   function tick() {
     if(!run||page.hidden)return;
-    const elapsed=Math.max(0,Date.now()-run.started)/minute, done=elapsed>=week;
-    const active=done?[]:run.plan.log.filter(s=>s.start<=elapsed&&elapsed<s.end);
-    const id=s=>s.slot+':'+s.start, key=active.map(id).join(',');
+    const elapsed=Math.max(0,Date.now()-run.started)/minute;
+    const {active,delay}=cycleAt(run.plan,elapsed), key=active.map(shiftKey).join(',');
     if(lastActive!==key){
       lastActive=key;
-      const activeKeys=new Set(active.map(id));
+      const activeKeys=new Set(active.map(shiftKey));
       for(const row of $('timeline').querySelectorAll('[data-fr-shift]')){
         if(activeKeys.has(row.dataset.frShift)){
           row.setAttribute('aria-current','true');
@@ -6594,14 +6634,7 @@ const FreonRotation = (() => {
       }
       $('timer-active').textContent=active.length?'Đang trực: '+active.map(s=>'Ô '+s.slot+' · '+s.name).join(' | '):'';
     }
-    if(done){
-      $('timer-status').textContent='Đã hết lịch 7 ngày.';
-      $('timer-toggle').textContent='Tính lịch mới';
-      setTicking(false);
-      return;
-    }
-    const next=Math.min(week,...active.map(s=>s.end),...run.plan.log.filter(s=>s.start>elapsed).map(s=>s.start));
-    $('timer-status').textContent=(active.length?'Đổi ca sau ':'Ca tiếp theo sau ')+remaining(run.started+next*minute-Date.now());
+    $('timer-status').textContent=(active.length?'Đổi ca sau ':'Ca tiếp theo sau ')+remaining(delay*minute);
   }
   function setTicking(enabled) {
     if(enabled&&ticking===null)ticking=setInterval(tick,1000);
@@ -6615,12 +6648,16 @@ const FreonRotation = (() => {
   }
   $('timer-toggle').addEventListener('click',()=>{
     if(run){
-      setTicking(false);run=null;saveRun();paintPlans();return;
+      setTicking(false);run=null;saveRun();refreshCards();paintPlans();return;
     }
     if(!shown?.log.length)return;
+    // Waiting times are measured at the instant Start is pressed, not at preview time.
+    refreshCards();
+    const ham=coefficients().ham, cycle=FreonRotation.cycle(cards,shown.slots,shown.duty,ham);
+    if(!cycle){paintPlans();return;}
     const roster=new Map(cards.map(r=>[r.id,r]));
-    const log=shown.log.map(({id,slot,start,end,bonus})=>({id,slot,start,end,bonus,name:roster.get(id)?.name??'Hamster',power:!!roster.get(id)?.power}));
-    run={started:Date.now(),ham:coefficients().ham,plan:{...shown,log}};
+    const log=cycle.log.map(({id,slot,start,end,bonus})=>({id,slot,start,end,bonus,name:roster.get(id)?.name??'Hamster',power:!!roster.get(id)?.power}));
+    run={started:Date.now(),ham,plan:{...shown,...cycle,log}};
     saveRun();
     paintPlans();
   });
@@ -6629,17 +6666,18 @@ const FreonRotation = (() => {
   const fill=p=>num(p.util*100)+'%';
   function paintTimeline(p) {
     const all=new Map(cards.map(r=>[r.id,r]));
-    const list=items=>'<ol>'+items.map(s=>{
+    const list=(items,offset)=>'<ol>'+items.map(s=>{
       const row=s.name!==undefined?s:all.get(s.id);
-      return '<li data-fr-shift="'+s.slot+':'+s.start+'"><span class="fr-live-check" aria-hidden="true">✓</span>'
-        +clock(s.start)+' → '+clock(s.end)+' · <strong>'+esc(row?.name)+'</strong>'
+      const carry=offset===p.from&&s.start>=p.from&&s.end>p.from+p.period;
+      return '<li data-fr-shift="'+shiftKey(s)+'"><span class="fr-live-check" aria-hidden="true">✓</span>'
+        +clock(s.start-offset)+' → '+clock(carry?s.end-offset-p.period:s.end-offset)+(carry?' (vòng sau)':'')+' · <strong>'+esc(row?.name)+'</strong>'
         +(row?.power?' (x Power)':'')+' · Ô '+s.slot+' · '+plus(s.bonus)+'</li>';
     }).join('')+'</ol>';
     lastActive=null;
-    const soon=p.log.filter(s=>s.start<72*60),later=p.log.filter(s=>s.start>=72*60);
-    $('timeline').innerHTML='<h3>Lịch Freon trong 72 giờ đầu</h3>'
-      +(soon.length?list(soon):'<p class="fr-note">Chưa có ca trong 72 giờ đầu.</p>')
-      +(later.length?'<details><summary>Lịch còn lại trong 7 ngày ('+later.length+' ca)</summary>'+list(later)+'</details>':'');
+    const first=p.log.filter(s=>s.start<p.from), repeating=p.log.filter(s=>s.start>=p.from);
+    $('timeline').innerHTML=(p.from?'<details'+(!run||Date.now()-run.started<p.from*minute?' open':'')+'><summary>Giai đoạn đầu ('+clock(p.from)+', chỉ chạy một lần)</summary>'
+      +(first.length?list(first,0):'<p class="fr-note">Chờ hamster sẵn sàng.</p>')+'</details>':'')
+      +'<h3>Chu trình Freon · '+clock(p.period)+'</h3>'+list(repeating,p.from);
   }
   const missingStats=()=>cards.filter(r=>r.total===null).map(r=>esc(r.name));
   function renderPlan(p,recommended) {
@@ -6648,14 +6686,15 @@ const FreonRotation = (() => {
     picked.clear();p.log.filter(s=>s.start===0).forEach(s=>picked.add(s.id));
     paintCards();top();
     const unknown=missingStats();
-    $('options').innerHTML='<p class="fr-recommend"><strong>'+(run?'Lịch đã bắt đầu: ':p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · Bonus Hamsters TB '+plus(p.avg)+' · Tỷ lệ lấp ô trong 7 ngày: '+fill(p)+'</p>'
+    $('options').innerHTML='<p class="fr-recommend"><strong>'+(run?'Lịch đã bắt đầu: ':p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · Bonus Hamsters TB (7 ngày) '+plus(p.avg)+' · Tỷ lệ lấp ô trong 7 ngày: '+fill(p)+'</p>'
       +(unknown.length?'<p class="fr-note">Chưa xếp do thiếu tổng chỉ số: '+unknown.join(', ')+'.</p>':'')
       +(!run&&activePlans.length>1?'<details'+($('options').querySelector?.('details')?.open?' open':'')+'><summary>So sánh các phương án</summary><div class="fr-table-wrap">'
       +'<table><thead><tr><th>Ô Hamster / Ca trực</th><th>RLT nâng ô và ca trực</th><th>Bonus TB</th><th>Tỷ lệ lấp ô (7 ngày)</th><th></th></tr></thead><tbody>'
       +activePlans.map((x,i)=>'<tr aria-selected="'+(x===p)+'"><th scope="row">'+label(x)+(x===recommended?' · Đề xuất':'')+'</th><td>'+num(x.cost)+'</td><td>'+plus(x.avg)+'</td><td>'+fill(x)
        +'</td><td><button type="button" class="secondary" data-fr-plan="'+i+'">Xem lịch</button></td></tr>').join('')+'</tbody></table></div></details>':'');
-    timerControls(true);
-    paintTimeline(p);
+    const timeline=run?p:FreonRotation.cycle(cards,p.slots,p.duty,coefficients().ham);
+    timerControls(!!timeline);
+    if(timeline)paintTimeline(timeline);else $('timeline').innerHTML='';
     if(run){setTicking(true);tick();}
   }
   let recommendedPlan=null;
