@@ -1,0 +1,1 @@
+{"id":"./?app=freon","name":"Lịch Freon","short_name":"Freon","start_url":"./?page=freon","scope":"./","display":"standalone","theme_color":"#121e38","background_color":"#0c1428","icons":[{"src":"freon-icon.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"freon-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]}

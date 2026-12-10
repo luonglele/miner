@@ -275,6 +275,9 @@
 .event-plan-coin dd{color:#85f4d8;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
 
 </style>
+<link rel="manifest" href="./freon.webmanifest">
+<link rel="apple-touch-icon" href="./freon-icon.png">
+<script src="./freon-push.js" defer></script>
 </head><body>
 
 <div class="guild-shell">
@@ -566,6 +569,28 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <div id="fr-cards" class="fr-cards"></div>
     <p class="fr-note" id="fr-pick-message" aria-live="polite" hidden></p>
   </div>
+  <details class="fr-box" id="fr-push">
+    <summary>Thông báo đổi ca trên điện thoại (trước 5 phút)</summary>
+    <div class="fr-inputs">
+      <label>URL dịch vụ<input id="fr-push-url" type="url" autocomplete="off" placeholder="https://freon-push.…workers.dev"></label>
+      <label>Mã kết nối riêng<input id="fr-push-token" type="password" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="fr-actions">
+      <button id="fr-push-save" type="button" class="secondary">Lưu kết nối</button>
+      <button id="fr-push-copy" type="button" class="secondary">Sao chép mã ghép</button>
+    </div>
+    <div class="fr-inputs"><label>Mã ghép từ máy khác<input id="fr-push-pair" autocomplete="off" spellcheck="false"></label>
+      <button id="fr-push-import" type="button" class="secondary">Ghép thiết bị</button></div>
+    <div class="fr-actions">
+      <button id="fr-push-enable" type="button">Bật thông báo</button>
+      <button id="fr-push-test" type="button" class="secondary">Gửi thử</button>
+      <button id="fr-push-disable" type="button" class="secondary">Tắt trên thiết bị này</button>
+    </div>
+    <details><summary>Xử lý khi mất thiết bị</summary>
+      <button id="fr-push-reset" type="button" class="secondary">Hủy lịch báo trên dịch vụ</button>
+    </details>
+    <p id="fr-push-message" class="fr-note" role="status"></p>
+  </details>
   <div class="fr-box" id="fr-plan" hidden>
     <div class="fr-head"><h2>Phương án luân phiên</h2><span id="fr-plan-context"></span></div>
     <div id="fr-options"></div>
@@ -6646,8 +6671,15 @@ const FreonRotation = (() => {
     $('timer-status').textContent='';
     $('timer-toggle').textContent=run?'Dừng':'Bắt đầu';
   }
-  $('timer-toggle').addEventListener('click',()=>{
+  $('timer-toggle').addEventListener('click',async()=>{
+    if($('timer-toggle').disabled)return;
     if(run){
+      if(run.remote){
+        $('timer-toggle').disabled=true;
+        try{await window.rcFreonPush.stop(run.remote);}
+        catch(e){$('timer-active').textContent='Chưa hủy được thông báo. Kết nối mạng rồi bấm Dừng lại. '+e.message;return;}
+        finally{$('timer-toggle').disabled=false;}
+      }
       setTicking(false);run=null;saveRun();refreshCards();paintPlans();return;
     }
     if(!shown?.log.length)return;
@@ -6657,7 +6689,21 @@ const FreonRotation = (() => {
     if(!cycle){paintPlans();return;}
     const roster=new Map(cards.map(r=>[r.id,r]));
     const log=cycle.log.map(({id,slot,start,end,bonus})=>({id,slot,start,end,bonus,name:roster.get(id)?.name??'Hamster',power:!!roster.get(id)?.power}));
-    run={started:Date.now(),ham,plan:{...shown,...cycle,log}};
+    const proposed={started:Date.now(),ham,plan:{...shown,...cycle,log}};
+    const push=window.rcFreonPush;
+    if(push?.ready()){
+      const id=push.newRunId();
+      $('timer-toggle').disabled=true;
+      try{proposed.remote=await push.start(id,proposed);}
+      catch(e){
+        // Never say it failed for sure after a network error; seek confirmed cancellation.
+        try{await push.stop({id,url:$('push-url').value.trim().replace(/\/$/,'')});}
+        catch{$('timer-active').textContent='Chưa xác nhận được trạng thái báo. Kiểm tra mạng hoặc mục Xử lý khi mất thiết bị.';return;}
+        if(!confirm(e.message+' Bạn có muốn chỉ chạy bộ đếm mà không báo?'))return;
+      }
+      finally{$('timer-toggle').disabled=false;}
+    }
+    run=proposed;
     saveRun();
     paintPlans();
   });
