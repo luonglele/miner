@@ -220,6 +220,13 @@
 #guild-freon .fr-owned-tier{font:inherit;color:inherit;background:#18263a;border:1px solid #536581;border-radius:.3rem;padding:.14rem .25rem}
 #guild-freon .fr-tier:disabled{opacity:.45;cursor:not-allowed}
 
+#guild-freon #fr-options button{padding:.34rem .5rem;white-space:nowrap}
+#guild-freon #fr-options tr[aria-selected="true"]{background:#183842}
+#guild-freon #fr-timeline h3{margin-top:16px}
+#guild-freon #fr-timeline ul{padding-left:1.4rem}
+#guild-freon #fr-timeline li{margin:.35rem 0}
+#guild-freon .fr-card .fr-bits label{font-size:.76rem}
+
 </style>
 <style id="guild-event-style">
 #guild-event{max-width:1300px}
@@ -519,7 +526,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <circle cx="125" cy="28" r="8" fill="#73e9e0" stroke="#1c4656" stroke-width="3"/>
         <path d="M80 150v10m90-10v10" stroke="#d28655" stroke-width="7"/>
       </svg>
-      <small>Cấu hình mô phỏng · Không thay đổi dữ liệu trong game</small>
     </div>
     <div class="fr-box">
       <div class="fr-head"><h2>Bình Freon</h2><strong id="fr-fill-label"></strong></div>
@@ -538,7 +544,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
   <div class="fr-box">
     <div class="fr-head"><h2>Nâng cấp Modules</h2><strong id="fr-upgrades"></strong></div>
     <progress id="fr-progress" max="18" value="0" aria-label="Số lượt nâng cấp"></progress>
-    <p class="fr-note">Chọn <b>Đang có</b> cho mỗi module, rồi bấm cấp muốn lên. Các chỉ số Freon và ô Hamsters bên dưới mô phỏng theo cấp mục tiêu.</p>
     <div id="fr-modules"></div>
     <div class="fr-results">
       <div><span>Chi phí từ cấp I đến cấu hình đang có</span><strong id="fr-spent"></strong></div>
@@ -550,11 +555,15 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     </details>
   </div>
   <div class="fr-box">
-    <div class="fr-head"><h2>Hamsters sở hữu</h2><div class="fr-actions"><a class="secondary" href="?page=hamsters" data-guild-route="hamsters">+ Thêm hamster</a><button id="fr-optimize" type="button">Tự xếp tốt nhất</button></div></div>
-    <p class="fr-note" id="fr-slot-status" aria-live="polite"></p>
-    <p class="fr-note">Chọn hamster vào ca Freon hoặc bấm ⚡ để giữ lại cho Expeditions. Dùng tổng Máu + Sức mạnh + May mắn hiện tại; có thể sửa nếu đã luyện thêm chỉ số.</p>
+    <div class="fr-head"><h2>Hamsters sở hữu</h2><div class="fr-actions"><a class="secondary" href="?page=hamsters" data-guild-route="hamsters">+ Thêm hamster</a><button id="fr-optimize" type="button">So sánh và xếp lịch</button></div></div>
     <div id="fr-cards" class="fr-cards"></div>
-    <p class="fr-note" id="fr-pick-message" aria-live="polite"></p>
+    <p class="fr-note" id="fr-pick-message" aria-live="polite" hidden></p>
+  </div>
+  <div class="fr-box" id="fr-plan" hidden>
+    <div class="fr-head"><h2>Phương án luân phiên</h2><span id="fr-plan-context"></span></div>
+    <p class="fr-note">So trong 7 ngày từ lúc bắt đầu, mỗi ca xong nghỉ 24 giờ. RLT trong bảng chỉ tính phần nâng thêm Ô Hamsters và Thời gian trực. Gợi ý ải ưu tiên thời lượng × tỷ lệ sống sót và cho thêm lựa chọn an toàn nhất nếu khác.</p>
+    <div class="fr-table-wrap" id="fr-options"></div>
+    <div id="fr-timeline"></div>
   </div>
 </section>
 
@@ -5532,6 +5541,7 @@ function refreshExpeditionData() {
   expeditionLiveRows = new Map(rows.map(row => [lookupKey(row.name),row]));
   expeditionDataSignature = signature;
   renderExpeditionResults();
+  document.dispatchEvent(new Event('rc-freon-expeditions-change'));
  });
 }
 
@@ -5671,7 +5681,7 @@ function initExpeditions() {
  if (location.protocol === 'http:' || location.protocol === 'https:') {
   refreshPublishedHamsters();
   const reloadIfVisible = () => {
-   if (!document.hidden && ['guild-hamsters','guild-expeditions','guild-toi-uu-phong'].some(id => !$(id).hidden)) refreshPublishedHamsters();
+   if (!document.hidden && ['guild-hamsters','guild-expeditions','guild-toi-uu-phong','guild-freon'].some(id => !$(id).hidden)) refreshPublishedHamsters();
   };
   document.addEventListener('guildpagechange', reloadIfVisible);
   document.addEventListener('visibilitychange', reloadIfVisible);
@@ -5707,6 +5717,23 @@ function refreshPublishedHamsters() {
 }
 
 
+window.rcFreonMaps = (row) => {
+ const record=hamsterRecord(row.type);
+ if(!record)return [];
+ const applied=selectedHamsterEffects(row.config);
+ const passive=(record.abilities||[]).reduce((sum,e)=>sum+(e.type==='survival'?Number(levelValue(e,row.level))||0:0),0);
+ const appliedSurvival=applied.reduce((s,e)=>s+(e.type==='survival'?(Number(e.value)||0):0),0);
+ const timeChange=applied.reduce((s,e)=>s+(e.type==='expedition_time'?(Number(e.value)||0):0),0);
+ const sample=expeditionSample(record);
+ const samplePassive=(record.abilities||[]).reduce((sum,e)=>sum+(e.type==='survival'?(Number(levelValue(e,sample?.level??row.level))||0):0),0);
+ const exact=sample&&row.level===sample.level&&row.total===sample.stats&&appliedSurvival===samplePassive;
+ // A new upstream formula must not silently fall back to the older estimate.
+ const consistent=sample&&expeditions.every(m=>Math.abs(expeditionChance(sample.stats,m.difficulty,samplePassive)-sample.rates[m.name])<=.06);
+ return expeditions.map(m=>({name:m.name,hours:Math.max(.1, m.hours*(1+timeChange/100)),difficulty:m.difficulty,
+   chance:exact?sample.rates[m.name]:consistent&&Number.isFinite(row.total)?expeditionChance(row.total,m.difficulty,record.builder?appliedSurvival:passive):null,
+   source:exact?'Bảng Expeditions':consistent&&Number.isFinite(row.total)?'Ước tính':'Chưa có tỷ lệ phù hợp'}));
+};
+
 window.rcFreonOwned = () => hamsterRows.flatMap(row => {
   const record = hamsterRecord(row.type);
   if (!record) return [];
@@ -5717,7 +5744,14 @@ window.rcFreonOwned = () => hamsterRows.flatMap(row => {
     : sample?.level === level && Number.isFinite(sample.stats) ? sample.stats
     : level === first ? (record.base_stats?.sum ?? hamsterBaseTotal(record.base_stats))
     : null;
-  return [{id:row.id, type:row.type, name:record.name, level, total}];
+  const config={type:row.type,level,choices:{...row.choices}};
+  const passivePower=selectedHamsterEffects(config).some(e=>e.type==='remote_power'&&Number(e.value)>0);
+  const ultimatePower=record.ultimate?.type==='remote_power';
+  const tier=record.ultimate?.tiers?.find(t=>Number(t.tier)===Number(row.tier));
+  const rawGoal=tier?.charge_points??record.ultimate?.charge_points;
+  const goal=Number.isFinite(rawGoal)&&rawGoal>0?rawGoal:null;
+  return [{id:row.id, type:row.type, name:record.name, level, total, config,
+    power:passivePower||ultimatePower,needsCharge:ultimatePower,goal}];
 });
 function initHamsters(){
  validateHamsterCatalog(hamsterCatalog);
@@ -6309,6 +6343,89 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
 })();
 </script>
 <script id="guild-freon-script">
+const FreonRotation = (() => {
+  const HORIZON = 168, REST = 24, EPS = 1e-7;
+  const finite = n => typeof n === 'number' && Number.isFinite(n);
+  const earliest = (time, next) => next > time + EPS;
+  function simulate(roster, slots, duty, efficiency, chargeSlots = 1, horizon = HORIZON) {
+    const rows = roster.map((r, i) => ({
+      ...r, i, available: Math.max(0,r.available||0), last: -Infinity,
+      mode: r.reserved ? 'reserved' : !r.power ? 'normal' : !r.needsCharge ? 'exp'
+        : !finite(r.charge) || !finite(r.goal) || r.goal <= 0 ? 'unknown' : r.charge < r.goal ? 'charge' : 'exp'
+    }));
+    const need = rows.filter(r=>r.mode==='charge' || r.mode==='reserved'&&r.power&&r.needsCharge&&finite(r.charge)&&finite(r.goal)&&r.charge<r.goal);
+    const free = Array(slots).fill(0);
+    const log=[], departures=[];
+    let area=0, used=0, recovered=0, scoreHours=0;
+    for(const r of rows) if(r.mode==='exp'||r.mode==='reserved'&&r.power&&(!r.needsCharge||finite(r.charge)&&finite(r.goal)&&r.charge>=r.goal))
+      departures.push({id:r.id,at:r.available});
+    for(let t=0; slots && t<horizon-EPS;) {
+      const norm=rows.filter(r=>r.available<=t+EPS && r.mode==='normal' && finite(r.total))
+        .sort((a,b)=>b.total-a.total||a.last-b.last||a.i-b.i);
+      const charging=rows.filter(r=>r.available<=t+EPS&&r.mode==='charge'&&finite(r.total))
+        .sort((a,b)=>Math.ceil((a.goal-a.charge)/duty)-Math.ceil((b.goal-b.charge)/duty)
+          ||b.total-a.total||a.last-b.last||a.i-b.i);
+      let chargersOn=free.reduce((n,end,i)=>n+(end>t+EPS&&free.types?.[i]==='charge'?1:0),0);
+      for(let i=0;i<free.length;i++){
+        if(free[i]>t+EPS)continue;
+        let r;
+        if(charging.length&&chargersOn<chargeSlots)r=charging.shift();
+        else r=norm.shift()||charging.shift();
+        if(!r)break;
+        const end=t+duty, until=end+REST, chargingNow=r.mode==='charge';
+        const before=chargingNow?r.charge:null;
+        if(chargingNow){r.charge=Math.min(r.goal,r.charge+duty);chargersOn++;}
+        r.available=until;r.last=t;
+        free[i]=end;(free.types??=[])[i]=chargingNow?'charge':'normal';
+        if(chargingNow&&r.charge>=r.goal){
+          r.mode='exp';
+          r.readyAt=until;
+          departures.push({id:r.id,at:until});
+        }
+        const hours=Math.max(0,Math.min(end,horizon)-t);
+        area+=r.total*efficiency*hours;used+=hours;
+        log.push({id:r.id,slot:i+1,start:t,end,until,bonus:r.total*efficiency,before,after:chargingNow?r.charge:null});
+      }
+      const future=[...free,...rows.filter(r=>(r.mode==='normal'||r.mode==='charge')&&finite(r.total)).map(r=>r.available)].filter(x=>earliest(t,x));
+      t=future.length?Math.min(...future):horizon;
+    }
+    for(const r of need) {
+      if(r.readyAt!==undefined&&r.readyAt<=horizon+EPS)recovered++;
+      scoreHours+=Math.min(horizon,r.readyAt??horizon);
+    }
+    return {log,departures:departures.sort((a,b)=>a.at-b.at),avg:area/horizon,util:slots?used/(slots*horizon):0,
+      count:need.length,recovered,avgReady:recovered?need.filter(r=>r.readyAt!==undefined&&r.readyAt<=horizon+EPS).reduce((n,r)=>n+r.readyAt,0)/recovered:null,
+      scoreHours:need.length?scoreHours/need.length:0,chargeSlots,slots,duty};
+  }
+  function compare(roster, startSlots, startDuty, efficiency, totalRlt, duties, horizon=HORIZON){
+    const candidates=[];
+    for(let slots=startSlots;slots<=3;slots++)for(let d=startDuty;d<=3;d++){
+      if(!slots&&d!==startDuty)continue;
+      const cost=totalRlt[slots]-totalRlt[startSlots]+totalRlt[d]-totalRlt[startDuty];
+      const policies=[...new Set([0,Math.min(1,slots),slots])];
+      for(const p of policies){
+        const c={...simulate(roster,slots,duties[d],efficiency,p,horizon),cost,d};
+        const same=candidates.find(x=>x.slots===slots&&x.d===d&&Math.abs(x.avg-c.avg)<EPS&&x.recovered===c.recovered&&Math.abs(x.scoreHours-c.scoreHours)<EPS);
+        if(!same)candidates.push(c);
+        else if(p===1)same.chargeSlots=1;
+      }
+    }
+    const dominates=(a,b)=>a.cost<=b.cost&&a.avg>=b.avg-EPS&&a.recovered>=b.recovered&&a.scoreHours<=b.scoreHours+EPS&&
+      (a.cost<b.cost||a.avg>b.avg+EPS||a.recovered>b.recovered||a.scoreHours<b.scoreHours-EPS);
+    const ranked=candidates.filter(b=>!candidates.some(a=>a!==b&&dominates(a,b)))
+      .sort((a,b)=>a.cost-b.cost||b.recovered-a.recovered||a.scoreHours-b.scoreHours||b.avg-a.avg||a.slots-b.slots||a.d-b.d);
+    return ranked.filter((b,i)=>!ranked.slice(0,i).some(a=>a.cost===b.cost&&Math.abs(a.avg-b.avg)<EPS&&a.recovered===b.recovered&&Math.abs(a.scoreHours-b.scoreHours)<EPS));
+  }
+  function maps(all) {
+    const known=all.filter(m=>finite(m.chance));
+    const chance=(a,b)=>b.chance-a.chance||b.hours-a.hours||a.name.localeCompare(b.name);
+    if(!known.length)return {best:[...all].sort((a,b)=>a.difficulty-b.difficulty||a.hours-b.hours||a.name.localeCompare(b.name))[0]||null,safe:null,estimated:true};
+    const safe=[...known].sort(chance)[0];
+    const best=[...known].sort((a,b)=>b.chance*b.hours-a.chance*a.hours||chance(a,b))[0];
+    return {best,safe,estimated:false};
+  }
+  return {simulate,compare,maps,HORIZON,REST};
+})();
 (() => {
   const page = document.getElementById('guild-freon');
   if (!page) return;
@@ -6337,13 +6454,15 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
   const tiers = Object.fromEntries(modules.map(([id])=>[id,Math.floor(n(saved.tiers?.[id],3))]));
   const ownedTiers = Object.fromEntries(modules.map(([id])=>[id,Math.min(tiers[id],Math.floor(n(saved.ownedTiers?.[id],3)))]));
   const planCost = selected => modules.reduce((sum,[id])=>sum+totalRlt[selected[id]],0);
+  const plannerFields = new Map(Object.entries(saved.plannerFields||{}));
+  let planned=false, planKey='', activePlans=[];
   const picked = new Set(), reserve = new Set(), overrides = new Map(), levels = new Map();
   let cards = [], message = '';
   $('current').value=Math.floor(n(saved.current,1e9));
   $('recharge').value=Math.floor(n(saved.recharge,1e9));
 
   function save() {
-    try { localStorage.setItem(key,JSON.stringify({tiers,ownedTiers,current:$('current').value,recharge:$('recharge').value})); } catch {}
+    try { localStorage.setItem(key,JSON.stringify({tiers,ownedTiers,plannerFields:Object.fromEntries(plannerFields),current:$('current').value,recharge:$('recharge').value})); } catch {}
   }
   function coefficients() {
     const upgrades = Object.values(tiers).reduce((a,b)=>a+b,0);
@@ -6380,9 +6499,9 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
     $('spent').textContent=num(spent)+' RLT';
     $('due').textContent=num(targetCost-spent)+' RLT';
     $('target-cost').textContent=num(targetCost)+' RLT';
-    $('slot-status').textContent='Sở hữu '+cards.length+' · Freon '+alive.length+'/'+c.platform+' ô · Giữ cho Expeditions '+reserve.size;
-    $('optimize').disabled=!c.platform||!cards.some(r=>!reserve.has(r.id)&&r.total!==null);
-    $('pick-message').textContent=message || (!c.platform?'Chọn ít nhất cấp II của Ô Hamsters để mở ô Freon.':'');
+    $('optimize').disabled=!cards.length;
+    $('pick-message').textContent=message;
+    $('pick-message').hidden=!message;
   }
   function readOwned() {
     try { return window.rcFreonOwned?.() ?? []; } catch { return []; }
@@ -6397,11 +6516,15 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
       counts.set(row.type,ix);
       const level=levels.get(id) ?? row.level;
       const base=Number.isFinite(row.total)?row.total:null;
-      return {id,name:row.name+(ix>1?' #'+ix:''),level,levelChanged:level!==row.level,
+      const fields=plannerFields.get(id)||{};
+      const goal=fields.goal===undefined?row.goal:(fields.goal===''?null:Number(fields.goal));
+      const charge=fields.charge===''||fields.charge===undefined?null:Number(fields.charge);
+      return {...row,id,goal,charge,available:fields.readyAt?Math.max(0,Math.ceil((fields.readyAt-Date.now())/60000)/60):0,name:row.name+(ix>1?' #'+ix:''),level,levelChanged:level!==row.level,
         total:overrides.has(id)?overrides.get(id):level===row.level?base:null};
     });
     const byId=new Map(cards.map(row=>[row.id,row]));
     for(const id of picked) if (byId.get(id)?.total==null || reserve.has(id)) picked.delete(id);
+    for (const id of plannerFields.keys()) if (!ids.has(id)) plannerFields.delete(id);
     const c=coefficients();
     for(const id of [...picked].slice(c.platform)) picked.delete(id);
   }
@@ -6416,11 +6539,14 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
         +'<div class="fr-bits"><label>Cấp<input type="number" data-fr-level min="1" max="200" step="1" value="'+esc(row.level)+'"></label>'
         +'<label>Tổng chỉ số<input type="number" data-fr-stats min="0" max="1000000" step="any" '
         +(row.total===null?'placeholder="Nhập chỉ số"':'value="'+esc(row.total)+'"')+'></label></div>'
+        +'<div class="fr-bits"><label>Sẵn sàng sau (giờ)<input type="number" data-fr-field="available" min="0" max="168" step="any" value="'+Math.round(row.available*100)/100+'"></label>'
+        +(row.power&&row.needsCharge?'<label>Điểm sạc đang có<input type="number" data-fr-field="charge" min="0" max="999" step="1" placeholder="Nhập điểm sạc" value="'+esc(row.charge)+'"></label><label>Điểm cần cho Ultimate<input type="number" data-fr-field="goal" min="1" max="999" step="1" placeholder="Chưa có dữ liệu" value="'+esc(row.goal)+'"></label>':'')+'</div>'
+        +(row.power?'<small>x Power'+(row.needsCharge?' · Ultimate':' · Không cần sạc cho kỹ năng này')+'</small>':'')
         +(row.levelChanged && row.total===null?'<small>Cấp đã đổi. Nhập tổng chỉ số thực trong game.</small>':'')
         +'</article>';
-    }).join(''):'<p class="fr-note">Chưa có hamster sở hữu. Bấm <strong>+ Thêm hamster</strong> để chọn trong danh mục.</p>';
+    }).join(''):'';
   }
-  function update() { refreshCards(); paintCards(); top(); }
+  function update() { refreshCards(); paintCards(); top(); if(planned)paintPlans(); }
   function table(all,ham) {
     return '<div class="fr-table-wrap '+(ham?'fr-ham':'')+'"><table><thead><tr><th class="'+(ham?'fr-ham-head':'fr-gas-head')+'">'+(ham?'HAMSTERS':'FREON')+'</th><th scope="col">Đang có</th>'
       +roman.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'
@@ -6464,13 +6590,73 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
     save();top();
   });
   for(const id of ['current','recharge']) $(id).addEventListener('input',()=>{save();top();});
+  const clock = h => h < 24 ? num(h)+' giờ' : Math.floor(h/24)+' ngày'+(h%24?' '+num(h%24)+' giờ':'');
+  const getKey = p => p.slots+':'+p.d+':'+p.chargeSlots;
+  const policyLabel = p => p.chargeSlots===0?'Ưu tiên chuột thường':p.chargeSlots===1?'Giữ 1 ô ưu tiên sạc':'Ưu tiên sạc trước';
+  const mapLine = m => esc(m.name)+' · '+num(m.hours)+' giờ'+(m.chance!=null?' · '+num(m.chance)+'% sống sót':'');
+  function departureMarkup(entries, roster) {
+    if(!entries.length)return '';
+    return '<h3>Đủ điều kiện đi Expeditions</h3><ul>'+entries.map(({id,at})=>{
+      const r=roster.get(id);
+      const map=FreonRotation.maps(window.rcFreonMaps?.({...r,config:{...r.config,level:r.level}})||[]);
+      const choice=map.best?(map.estimated?'Gợi ý tạm theo độ khó: ':'Nên đi ')+mapLine(map.best)
+        +(map.estimated?' (chưa có tỷ lệ phù hợp)':map.best.source==='Ước tính'?' (ước tính)':'')
+        +(map.safe&&map.safe.name!==map.best.name?' · An toàn nhất: '+mapLine(map.safe):'')
+        :'Chưa có danh sách ải';
+      return '<li><strong>'+esc(r.name)+'</strong> · '+(at===0?'Sẵn sàng ngay':'Sau '+clock(at))+' · '+choice+'</li>';
+    }).join('')+'</ul>';
+  }
+  function paintTimeline() {
+    const p=activePlans.find(x=>getKey(x)===planKey);
+    if(!p){$('timeline').innerHTML='';return;}
+    const all=new Map(cards.map(x=>[x.id,x]));
+    const lines=items=>'<ul>'+items.map(s=>'<li><strong>'+esc(all.get(s.id)?.name)+'</strong> · Ô '+s.slot
+       +' · '+clock(s.start)+' → '+clock(s.end)+' · '+plus(s.bonus)
+       +(s.before!==null?' · Sạc '+s.before+' → '+s.after:'')+' · Nghỉ đến mốc '+clock(s.until)+'</li>').join('')+'</ul>';
+    const soon=p.log.filter(s=>s.start<72), later=p.log.filter(s=>s.start>=72);
+    $('timeline').innerHTML='<h3>Ca Freon trong 72 giờ đầu</h3>'
+      +(soon.length?lines(soon):'<p class="fr-note">Không có ca Freon trong 72 giờ đầu của phương án này.</p>')
+      +(later.length?'<details><summary>Các ca còn lại trong 7 ngày ('+later.length+')</summary>'+lines(later)+'</details>':'')
+      +departureMarkup(p.departures.filter(x=>x.at<=FreonRotation.HORIZON),all);
+  }
+  function paintPlans(){
+    if(!cards.length){$('plan').hidden=true;return;}
+    const rows=cards.map(r=>({...r,reserved:reserve.has(r.id)}));
+    const skipped=rows.filter(r=> !r.reserved && (r.power&&r.needsCharge&&(r.charge===null||r.goal===null) ||
+      r.total===null&&(!r.power || r.needsCharge&&r.charge!==null&&r.goal!==null&&r.charge<r.goal)));
+    const effort=coefficients().ham, c=coefficients();
+    activePlans=FreonRotation.compare(rows,ownedTiers.platform,ownedTiers.duty,effort,totalRlt,
+      modules.find(m=>m[0]==='duty')[2]);
+    const currPlan={...FreonRotation.simulate(rows,c.platform,c.duty,effort,Math.min(1,c.platform)),d:tiers.duty,
+      cost:totalRlt[tiers.platform]-totalRlt[ownedTiers.platform]+totalRlt[tiers.duty]-totalRlt[ownedTiers.duty],current:true};
+    const matchesCurrent=activePlans.some(x=>getKey(x)===getKey(currPlan));
+    if(!matchesCurrent)activePlans.unshift(currPlan);
+    if(!activePlans.some(x=>getKey(x)===planKey))planKey=getKey(activePlans.find(p=>p.slots>0&&(p.avg>0||p.recovered))||activePlans[0]);
+    $('plan').hidden=false;
+    $('plan-context').textContent='Hiệu suất '+num(effort)+'% mỗi điểm chỉ số';
+    const reportCharge=p=>p.count?p.recovered+'/'+p.count+(p.recovered?' · TB '+clock(p.avgReady):' · Chưa sẵn sàng trong 7 ngày'):'—';
+    $('options').innerHTML='<table><thead><tr><th>Ô / Ca trực</th><th>Ưu tiên</th><th>RLT thêm</th><th>Bonus TB</th><th>Sạc đủ &amp; hết nghỉ</th><th></th></tr></thead><tbody>'
+      +activePlans.map((p,i)=>'<tr aria-selected="'+(getKey(p)===planKey)+'"><th scope="row">'+p.slots+' ô / '+p.duty+' giờ'+(p.current?' · Đang mô phỏng':'')
+      +'</th><td>'+policyLabel(p)+'</td><td>'+num(p.cost)+'</td><td>'+plus(p.avg)+'</td><td>'+reportCharge(p)
+      +'</td><td><button type="button" class="secondary" data-fr-plan="'+i+'">Xem lịch</button> <button type="button" data-fr-apply="'+i+'">Áp dụng</button></td></tr>').join('')+'</tbody></table>'
+      +(skipped.length?'<p class="fr-note">Cần bổ sung điểm sạc hoặc tổng chỉ số: '+skipped.map(r=>esc(r.name)).join(', ')+'.</p>':'');
+    paintTimeline();
+  }
   $('optimize').addEventListener('click',()=>{
-    refreshCards();
-    const choices=cards.filter(r=>!reserve.has(r.id)&&r.total!==null)
-      .sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'vi')).slice(0,coefficients().platform);
-    picked.clear();for(const r of choices)picked.add(r.id);
-    message=choices.length?'Xếp Freon: '+choices.map(r=>r.name).join(', ')+'.':'Chưa có hamster đủ điều kiện.';
-    update();
+    planned=true;refreshCards();paintPlans();
+    $('plan').scrollIntoView?.({behavior:'smooth',block:'start'});
+  });
+  $('options').addEventListener('click',e=>{
+    const apply=e.target.closest('[data-fr-apply]'), show=e.target.closest('[data-fr-plan]');
+    if(!apply&&!show)return;
+    const p=activePlans[Number(apply?apply.dataset.frApply:show.dataset.frPlan)];
+    if(!p)return;
+    planKey=getKey(p);
+    if(apply){
+      tiers.platform=p.slots;tiers.duty=p.d;syncTargets();
+      picked.clear();p.log.filter(s=>s.start===0).forEach(s=>picked.add(s.id));
+      message='';save();update();
+    }else paintPlans();
   });
   $('cards').addEventListener('click',e=>{
     const button=e.target.closest('[data-fr-reserve]');
@@ -6490,6 +6676,15 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
       if(!control.checked)picked.delete(id);
       else if(picked.size<coefficients().platform&&!reserve.has(id))picked.add(id);
       else message='Đã đủ ô. Bỏ một hamster hoặc tăng cấp Ô Hamsters.';
+    }else if(control.hasAttribute('data-fr-field')){
+      const field=control.dataset.frField;
+      if(!['available','charge','goal'].includes(field))return;
+      const raw=control.value.trim(), val=n(raw,field==='available'?168:999);
+      const fields={...plannerFields.get(id)};
+      if(field==='available')fields.readyAt=val?Date.now()+val*3600000:0;
+      else fields[field]=raw===''?'':Math.max(field==='goal'?1:0,Math.floor(val));
+      plannerFields.set(id,fields);
+      save();
     }else if(control.hasAttribute('data-fr-stats')){
       if(control.value.trim()==='')overrides.delete(id);
       else overrides.set(id,n(control.value,1e6));
@@ -6501,6 +6696,7 @@ openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+
     update();
   });
   document.addEventListener('guildpagechange',()=>{if(!page.hidden)update();});
+  document.addEventListener('rc-freon-expeditions-change',()=>{if(!page.hidden&&planned)paintPlans();});
   document.addEventListener('rc-freon-owned-change',()=>{if(!page.hidden)update();});
   addEventListener('storage',e=>{if(e.key==='rc_hamster_ownership_v1'&&!page.hidden) {
     message='Danh sách sở hữu đã đổi ở tab khác. Tải lại trang để đồng bộ.';top();
