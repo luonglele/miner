@@ -5486,10 +5486,6 @@ function initHamsterLookup() {
   saveHamsterOwnership();
   renderHamsters();
   hamsterChanged();
-   if (ownership.dataset.hcAdd) {
-    document.querySelector('.guild-nav a[data-guild-route="freon"]')?.click();
-    return;
-   }
   const buttons = [...$('hl-results').querySelectorAll('[data-hc-add]')];
   (buttons.find(button=>button.dataset.hcAdd===type) || $('hc-owned')).focus({preventScroll:true});
  });
@@ -5721,9 +5717,11 @@ function refreshPublishedHamsters() {
 
 
 function freonHasPower(record) {
- const hasPower=effects=>(effects||[]).some(e=>e?.type==='remote_power');
- return record.ultimate?.type==='remote_power'||hasPower(record.abilities)||
-  (record.builder?.slots||[]).some(slot=>(slot.options||[]).some(option=>hasPower(option.effects)));
+ // Reserve both remote mining effects for the second Freon group.
+ const hasPower=skill=>skill?.type==='remote_power'||skill?.type==='remote_bonus';
+ const hasAny=skills=>(skills||[]).some(hasPower);
+ return hasPower(record.ultimate)||hasAny(record.abilities)||
+  (record.builder?.slots||[]).some(slot=>(slot.options||[]).some(option=>hasAny(option.effects)));
 }
 window.rcFreonOwned = () => hamsterRows.flatMap(row => {
   const record = hamsterRecord(row.type);
