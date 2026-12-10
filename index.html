@@ -6562,7 +6562,7 @@ const FreonRotation = (() => {
     picked.clear();p.log.filter(s=>s.start===0).forEach(s=>picked.add(s.id));
     paintCards();top();
     const unknown=missingStats();
-    $('options').innerHTML='<p class="fr-recommend"><strong>'+(p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · '+num(p.cost)+' RLT để nâng ô và ca trực · Bonus Hamsters TB '+plus(p.avg)+' · Tỷ lệ lấp ô trong 7 ngày: '+fill(p)+'</p>'
+    $('options').innerHTML='<p class="fr-recommend"><strong>'+(p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · Bonus Hamsters TB '+plus(p.avg)+' · Tỷ lệ lấp ô trong 7 ngày: '+fill(p)+'</p>'
       +(unknown.length?'<p class="fr-note">Chưa xếp do thiếu tổng chỉ số: '+unknown.join(', ')+'.</p>':'')
       +(activePlans.length>1?'<details'+($('options').querySelector?.('details')?.open?' open':'')+'><summary>So sánh các phương án</summary><div class="fr-table-wrap">'
       +'<table><thead><tr><th>Ô Hamster / Ca trực</th><th>RLT nâng ô và ca trực</th><th>Bonus TB</th><th>Tỷ lệ lấp ô (7 ngày)</th><th></th></tr></thead><tbody>'
