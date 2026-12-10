@@ -552,9 +552,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       <div><span>RLT cần trả thêm</span><strong id="fr-due" aria-live="polite"></strong></div>
       <div><span>Tổng từ cấp I đến cấu hình mục tiêu</span><strong id="fr-target-cost"></strong></div>
     </div>
-    <details class="fr-reference"><summary>Thông số và cách tính</summary>
-      <p>Hiệu suất Hamsters, mức hao Freon và thời gian lấy theo ảnh tham chiếu. Mô phỏng quy đổi 100 Freon thành +1% bonus; hiệu suất nạp chỉ áp dụng với lượng nạp mới. Cấp bình mô phỏng theo mốc 0, 6, 12, 18 nâng cấp; sức chứa và quy đổi tham khảo <a href="https://rollercoin.com/blog/freon" target="_blank" rel="noopener">hướng dẫn RollerCoin</a>. Giá theo video <a href="https://cryptogametools.com/freon-calculator/" target="_blank" rel="noopener">CryptoGameTools</a> ngày 10/12/2026, không tự đồng bộ và chưa đối chiếu trực tiếp với game.</p>
-    </details>
   </div>
   <div class="fr-box">
     <div class="fr-head"><h2>Hamsters sở hữu</h2><div class="fr-actions"><a class="secondary" href="?page=hamsters" data-guild-route="hamsters">+ Thêm hamster</a><button id="fr-optimize" type="button">Tự điều phối và đề xuất nâng cấp</button></div></div>
@@ -563,8 +560,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
   </div>
   <div class="fr-box" id="fr-plan" hidden>
     <div class="fr-head"><h2>Phương án luân phiên</h2><span id="fr-plan-context"></span></div>
-    <p class="fr-note">Mô phỏng 7 ngày, nghỉ 24 giờ sau mỗi ca. Khi ô trống, chọn hamster đang sẵn sàng: nhóm không có x Power trước, nhóm có x Power sau; trong mỗi nhóm, tổng chỉ số cao đi trước.</p>
-    <p class="fr-note">Ưu tiên phương án có thể trực kín các ô. Trong nhóm đó (hoặc tất cả phương án nếu không thể trực kín), chọn chi phí thấp nhất đạt ít nhất 85% bonus trung bình tốt nhất. RLT trong bảng chỉ tính Ô Hamsters và Thời gian trực.</p>
     <div id="fr-options"></div>
     <div id="fr-timeline"></div>
   </div>
@@ -6487,7 +6482,6 @@ const FreonRotation = (() => {
         +(row.total===null?'placeholder="Nhập chỉ số"':'value="'+esc(row.total)+'"')+'></label></div>'
         +'<div class="fr-bits"><label>Sẵn sàng sau (giờ)<input type="number" data-fr-field="available" min="0" max="168" step="any" value="'+Math.round(row.available*100)/100+'"></label>'
         +'</div>'
-        +(row.power?'<small>Có x Power · Xếp sau nhóm không có x Power</small>':'')
         +(row.levelChanged && row.total===null?'<small>Cấp đã đổi. Nhập tổng chỉ số thực trong game.</small>':'')
         +'</article>';
     }).join(''):'';
@@ -6548,7 +6542,7 @@ const FreonRotation = (() => {
     const days=Math.floor(min/1440), h=Math.floor(min%1440/60), m=min%60;
     return [days?days+' ngày':'',h?h+' giờ':'',m?m+' phút':''].filter(Boolean).join(' ')||'0 giờ';
   };
-  const label=p=>p.slots+' ô Freon · Ca '+p.duty+' giờ';
+  const label=p=>p.slots+' ô Hamster · Ca '+p.duty+' giờ';
   const fill=p=>num(p.util*100)+'%';
   function paintTimeline(p) {
     const all=new Map(cards.map(r=>[r.id,r]));
@@ -6568,10 +6562,10 @@ const FreonRotation = (() => {
     picked.clear();p.log.filter(s=>s.start===0).forEach(s=>picked.add(s.id));
     paintCards();top();
     const unknown=missingStats();
-    $('options').innerHTML='<p class="fr-recommend"><strong>'+(p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · '+num(p.cost)+' RLT nâng thêm · Bonus Hamsters TB '+plus(p.avg)+' · Ô có người trực '+fill(p)+'</p>'
+    $('options').innerHTML='<p class="fr-recommend"><strong>'+(p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · '+num(p.cost)+' RLT để nâng ô và ca trực · Bonus Hamsters TB '+plus(p.avg)+' · Tỷ lệ lấp ô trong 7 ngày: '+fill(p)+'</p>'
       +(unknown.length?'<p class="fr-note">Chưa xếp do thiếu tổng chỉ số: '+unknown.join(', ')+'.</p>':'')
       +(activePlans.length>1?'<details'+($('options').querySelector?.('details')?.open?' open':'')+'><summary>So sánh các phương án</summary><div class="fr-table-wrap">'
-      +'<table><thead><tr><th>Ô / Ca trực</th><th>RLT nâng thêm</th><th>Bonus TB</th><th>Ô có người trực</th><th></th></tr></thead><tbody>'
+      +'<table><thead><tr><th>Ô Hamster / Ca trực</th><th>RLT nâng ô và ca trực</th><th>Bonus TB</th><th>Tỷ lệ lấp ô (7 ngày)</th><th></th></tr></thead><tbody>'
       +activePlans.map((x,i)=>'<tr aria-selected="'+(x===p)+'"><th scope="row">'+label(x)+(x===recommended?' · Đề xuất':'')+'</th><td>'+num(x.cost)+'</td><td>'+plus(x.avg)+'</td><td>'+fill(x)
        +'</td><td><button type="button" class="secondary" data-fr-plan="'+i+'">Xem lịch</button></td></tr>').join('')+'</tbody></table></div></details>':'');
     paintTimeline(p);
