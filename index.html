@@ -225,7 +225,14 @@
 #guild-freon #fr-options tr[aria-selected="true"]{background:#183842}
 #guild-freon #fr-timeline h3{margin-top:16px}
 #guild-freon #fr-timeline ul{padding-left:1.4rem}
-#guild-freon #fr-timeline li{margin:.35rem 0}
+#guild-freon #fr-timeline li{margin:.35rem 0;padding:.22rem .45rem;border-radius:.38rem}
+#guild-freon #fr-timeline li[aria-current="true"]{background:#173c31;outline:1px solid #4bd991}
+#guild-freon .fr-live-check{display:none;color:#62e5a0;font-weight:700;margin-right:.35rem}
+#guild-freon li[aria-current="true"] .fr-live-check{display:inline}
+#guild-freon #fr-timer-active{display:block;color:#9cf0bc;font-weight:600;margin:.35rem 0}
+#guild-freon #fr-timer-active:empty{display:none}
+#guild-freon #fr-timer-controls{margin-top:.75rem}
+#guild-freon #fr-timer-status{font-variant-numeric:tabular-nums;margin-left:.7rem}
 #guild-freon .fr-card .fr-bits label{font-size:.76rem}
 
 </style>
@@ -562,6 +569,11 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
   <div class="fr-box" id="fr-plan" hidden>
     <div class="fr-head"><h2>Phương án luân phiên</h2><span id="fr-plan-context"></span></div>
     <div id="fr-options"></div>
+    <div id="fr-timer-controls" hidden>
+      <button id="fr-timer-toggle" type="button">Bắt đầu</button>
+      <span id="fr-timer-status" role="timer"></span>
+      <span id="fr-timer-active" role="status"></span>
+    </div>
     <div id="fr-timeline"></div>
   </div>
 </section>
@@ -6444,7 +6456,7 @@ const FreonRotation = (() => {
     $('spent').textContent=num(spent)+' RLT';
     $('due').textContent=num(targetCost-spent)+' RLT';
     $('target-cost').textContent=num(targetCost)+' RLT';
-    $('optimize').disabled=!cards.length;
+    $('optimize').disabled=!cards.length||!!run;
     $('roster-advice').hidden=cards.length>=3;
     $('pick-message').textContent=message;
     $('pick-message').hidden=!message;
@@ -6544,15 +6556,86 @@ const FreonRotation = (() => {
     const days=Math.floor(min/1440), h=Math.floor(min%1440/60), m=min%60;
     return [days?days+' ngày':'',h?h+' giờ':'',m?m+' phút':''].filter(Boolean).join(' ')||'0 giờ';
   };
+  const timerKey='rc_freon_shift_timer_v1', week=7*24*60, minute=60000;
+  let run=null,shown=null,ticking=null,lastActive=null;
+  function readRun() {
+    try {
+      const data=JSON.parse(localStorage.getItem(timerKey)||'null'), p=data?.plan;
+      if(!Number.isFinite(data?.started)||!p||!Number.isInteger(p.slots)||p.slots<1||p.slots>3
+        ||!Number.isInteger(p.d)||p.d<0||p.d>3||p.duty!==[6,12,18,24][p.d]||!Number.isFinite(p.avg)
+        ||!Number.isFinite(p.util)||!Number.isFinite(data.ham)||!Array.isArray(p.log)||!p.log.length||p.log.length>100
+        ||!p.log.every(s=>s&&Number.isInteger(s.slot)&&s.slot>=1&&s.slot<=p.slots&&Number.isFinite(s.start)&&s.start>=0&&s.start<week
+          &&Number.isFinite(s.end)&&s.end>s.start&&Number.isFinite(s.bonus)&&typeof s.name==='string'))return null;
+      return data;
+    } catch {return null;}
+  }
+  run=readRun();
+  if(run)planned=true;
+  function saveRun() {
+    try {if(run)localStorage.setItem(timerKey,JSON.stringify(run));else localStorage.removeItem(timerKey);} catch {}
+  }
+  function remaining(ms) {
+    const seconds=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60);
+    return (h?h+' giờ ':'')+(h||m?m+' phút ':'' )+seconds%60+' giây';
+  }
+  function tick() {
+    if(!run||page.hidden)return;
+    const elapsed=Math.max(0,Date.now()-run.started)/minute, done=elapsed>=week;
+    const active=done?[]:run.plan.log.filter(s=>s.start<=elapsed&&elapsed<s.end);
+    const id=s=>s.slot+':'+s.start, key=active.map(id).join(',');
+    if(lastActive!==key){
+      lastActive=key;
+      const activeKeys=new Set(active.map(id));
+      for(const row of $('timeline').querySelectorAll('[data-fr-shift]')){
+        if(activeKeys.has(row.dataset.frShift)){
+          row.setAttribute('aria-current','true');
+          const later=row.closest('details'); if(later)later.open=true;
+        }else row.removeAttribute('aria-current');
+      }
+      $('timer-active').textContent=active.length?'Đang trực: '+active.map(s=>'Ô '+s.slot+' · '+s.name).join(' | '):'';
+    }
+    if(done){
+      $('timer-status').textContent='Đã hết lịch 7 ngày.';
+      $('timer-toggle').textContent='Tính lịch mới';
+      setTicking(false);
+      return;
+    }
+    const next=Math.min(week,...active.map(s=>s.end),...run.plan.log.filter(s=>s.start>elapsed).map(s=>s.start));
+    $('timer-status').textContent=(active.length?'Đổi ca sau ':'Ca tiếp theo sau ')+remaining(run.started+next*minute-Date.now());
+  }
+  function setTicking(enabled) {
+    if(enabled&&ticking===null)ticking=setInterval(tick,1000);
+    if(!enabled&&ticking!==null){clearInterval(ticking);ticking=null;}
+  }
+  function timerControls(visible) {
+    $('timer-controls').hidden=!visible;
+    $('timer-active').textContent='';
+    $('timer-status').textContent='';
+    $('timer-toggle').textContent=run?'Dừng':'Bắt đầu';
+  }
+  $('timer-toggle').addEventListener('click',()=>{
+    if(run){
+      setTicking(false);run=null;saveRun();paintPlans();return;
+    }
+    if(!shown?.log.length)return;
+    const roster=new Map(cards.map(r=>[r.id,r]));
+    const log=shown.log.map(({id,slot,start,end,bonus})=>({id,slot,start,end,bonus,name:roster.get(id)?.name??'Hamster',power:!!roster.get(id)?.power}));
+    run={started:Date.now(),ham:coefficients().ham,plan:{...shown,log}};
+    saveRun();
+    paintPlans();
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
   const label=p=>p.slots+' ô Hamster · Ca '+p.duty+' giờ';
   const fill=p=>num(p.util*100)+'%';
   function paintTimeline(p) {
     const all=new Map(cards.map(r=>[r.id,r]));
     const list=items=>'<ol>'+items.map(s=>{
-      const row=all.get(s.id);
-      return '<li>'+clock(s.start)+' → '+clock(s.end)+' · <strong>'+esc(row?.name)+'</strong>'
-        +(row?.power?' (x Power)':'')+' · Ô '+s.slot+' · '+plus(s.bonus)+' · Nghỉ đến '+clock(s.until)+'</li>';
+      const row=s.name!==undefined?s:all.get(s.id);
+      return '<li data-fr-shift="'+s.slot+':'+s.start+'"><span class="fr-live-check" aria-hidden="true">✓</span>'
+        +clock(s.start)+' → '+clock(s.end)+' · <strong>'+esc(row?.name)+'</strong>'
+        +(row?.power?' (x Power)':'')+' · Ô '+s.slot+' · '+plus(s.bonus)+'</li>';
     }).join('')+'</ol>';
+    lastActive=null;
     const soon=p.log.filter(s=>s.start<72*60),later=p.log.filter(s=>s.start>=72*60);
     $('timeline').innerHTML='<h3>Lịch Freon trong 72 giờ đầu</h3>'
       +(soon.length?list(soon):'<p class="fr-note">Chưa có ca trong 72 giờ đầu.</p>')
@@ -6560,22 +6643,26 @@ const FreonRotation = (() => {
   }
   const missingStats=()=>cards.filter(r=>r.total===null).map(r=>esc(r.name));
   function renderPlan(p,recommended) {
-    tiers.platform=p.slots;tiers.duty=p.d;syncTargets();
+    shown=p;
+    tiers.platform=Math.max(ownedTiers.platform,p.slots);tiers.duty=Math.max(ownedTiers.duty,p.d);syncTargets();
     picked.clear();p.log.filter(s=>s.start===0).forEach(s=>picked.add(s.id));
     paintCards();top();
     const unknown=missingStats();
-    $('options').innerHTML='<p class="fr-recommend"><strong>'+(p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · Bonus Hamsters TB '+plus(p.avg)+' · Tỷ lệ lấp ô trong 7 ngày: '+fill(p)+'</p>'
+    $('options').innerHTML='<p class="fr-recommend"><strong>'+(run?'Lịch đã bắt đầu: ':p===recommended?'Đề xuất: ':'Đang xem: ')+label(p)+'</strong> · Bonus Hamsters TB '+plus(p.avg)+' · Tỷ lệ lấp ô trong 7 ngày: '+fill(p)+'</p>'
       +(unknown.length?'<p class="fr-note">Chưa xếp do thiếu tổng chỉ số: '+unknown.join(', ')+'.</p>':'')
-      +(activePlans.length>1?'<details'+($('options').querySelector?.('details')?.open?' open':'')+'><summary>So sánh các phương án</summary><div class="fr-table-wrap">'
+      +(!run&&activePlans.length>1?'<details'+($('options').querySelector?.('details')?.open?' open':'')+'><summary>So sánh các phương án</summary><div class="fr-table-wrap">'
       +'<table><thead><tr><th>Ô Hamster / Ca trực</th><th>RLT nâng ô và ca trực</th><th>Bonus TB</th><th>Tỷ lệ lấp ô (7 ngày)</th><th></th></tr></thead><tbody>'
       +activePlans.map((x,i)=>'<tr aria-selected="'+(x===p)+'"><th scope="row">'+label(x)+(x===recommended?' · Đề xuất':'')+'</th><td>'+num(x.cost)+'</td><td>'+plus(x.avg)+'</td><td>'+fill(x)
        +'</td><td><button type="button" class="secondary" data-fr-plan="'+i+'">Xem lịch</button></td></tr>').join('')+'</tbody></table></div></details>':'');
+    timerControls(true);
     paintTimeline(p);
+    if(run){setTicking(true);tick();}
   }
   let recommendedPlan=null;
   function paintPlans() {
-    $('plan').hidden=!cards.length;
-    $('plan-context').textContent='Hiệu suất Hamsters: '+num(coefficients().ham)+'% mỗi điểm chỉ số';
+    $('plan').hidden=!run&&!cards.length;
+    $('plan-context').textContent='Hiệu suất Hamsters: '+num(run?.ham??coefficients().ham)+'% mỗi điểm chỉ số';
+    if(run){renderPlan(run.plan,null);return;}
     activePlans=FreonRotation.compare(cards,ownedTiers.platform,ownedTiers.duty,coefficients().ham,totalRlt,modules.find(m=>m[0]==='duty')[2]);
     recommendedPlan=FreonRotation.recommend(activePlans);
     if(recommendedPlan){renderPlan(recommendedPlan,recommendedPlan);return;}
@@ -6584,13 +6671,16 @@ const FreonRotation = (() => {
     const unknown=missingStats();
     $('options').innerHTML='<p class="fr-note">Chưa có hamster đủ dữ liệu và sẵn sàng trực trong 7 ngày.'
       +(unknown.length?' Cần nhập tổng chỉ số cho: '+unknown.join(', ')+'.':'')+'</p>';
+    shown=null;timerControls(false);
     $('timeline').innerHTML='';
   }
   $('optimize').addEventListener('click',()=>{
+    if(run)return;
     planned=true;refreshCards();paintPlans();
     $('plan').scrollIntoView?.({behavior:'smooth',block:'start'});
   });
   $('options').addEventListener('click',e=>{
+    if(run)return;
     const b=e.target.closest('[data-fr-plan]');
     const p=b&&activePlans[Number(b.dataset.frPlan)];
     if(p)renderPlan(p,recommendedPlan);
