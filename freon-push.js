@@ -1,113 +1,184 @@
 (() => {
-  const storageKey='rc_freon_push_config_v1';
+  const base='https://freon-push.buluududu.workers.dev';
+  const storageKey='rc_freon_ticket_v2', oldKey='rc_freon_push_config_v1';
   const el=id=>document.getElementById('fr-push-'+id);
-  let config=null;
-  function clean(x){
-    try{
-      const u=new URL(x.url?.trim());
-      if(u.protocol==='https:'&&/^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(u.hostname)
-        &&!u.port&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash&&/^[a-f0-9]{64}$/.test(x.token?.trim()))
-        return {url:u.origin,token:x.token.trim()};
-    }catch{}
-    return null;
+  const validTicket=x=>typeof x==='string'&&/^[0-9a-f]{32}\.[A-Za-z0-9_-]{43}$/.test(x);
+  const validPair=x=>typeof x==='string'&&/^[0-9a-f]{32}\.[0-9a-f]{48}$/.test(x);
+  let ticket='', cfg, configPromise=null, turnstilePromise=null, pairWatcher=null;
+  try{const old=localStorage.getItem(storageKey);if(validTicket(old))ticket=old;}catch{}
+  function display(s){if(el('message'))el('message').textContent=s;}
+  function store(value){if(!validTicket(value))throw Error('Dịch vụ gửi mã kết nối không hợp lệ.');
+    localStorage.setItem(storageKey,value);ticket=value;
   }
-  try{config=clean(JSON.parse(localStorage.getItem(storageKey)||'null'));}catch{}
-  function display(message){if(el('message'))el('message').textContent=message;}
-  function saved(c){
-    localStorage.setItem(storageKey,JSON.stringify(c));config=c;
-    el('url').value=c.url;el('token').value=c.token;
-  }
-  async function api(c,path,data={}){
-    const res=await fetch(c.url+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.token},
-      body:JSON.stringify(data),signal:AbortSignal.timeout(8500),redirect:'error'});
+  async function api(path,data={},key=ticket){
+    const headers={'Content-Type':'application/json'};
+    if(key)headers.Authorization='Bearer '+key;
+    const res=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(8500),redirect:'error'});
     const response=await res.json();
-    if(!res.ok||!response.ok)throw new Error(response.error||'Không kết nối được dịch vụ.');
+    if(!res.ok||!response.ok)throw Error(response.error||'Không kết nối được dịch vụ.');
     return response;
   }
-  function reg(){
+  function config(){
+    if(cfg)return Promise.resolve(cfg);
+    if(!configPromise)configPromise=api('/config',{},'').then(c=>cfg=c).finally(()=>{configPromise=null;});
+    return configPromise;
+  }
+  function supported(){
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))
-      throw Error('Trình duyệt này chưa hỗ trợ. Trên iPhone/iPad, thêm web vào màn hình chính rồi mở từ biểu tượng Freon.');
-    return navigator.serviceWorker.register('./freon-push-sw.js',{scope:'./'});
+      throw Error('Trên iPhone/iPad, thêm Freon vào Màn hình chính rồi mở từ biểu tượng đó. Hoặc thử Chrome trên Android.');
   }
+  function reg(){return navigator.serviceWorker.register('./freon-push-sw.js',{scope:'./'});}
   function bytes(key){
-    const pad='='.repeat((4-key.length%4)%4);
-    return Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+pad),c=>c.charCodeAt(0));
+    return Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));
   }
-  function placement(fn){return async function(){
+  function busy(fn){return async function(){
+    if(this.disabled)return;
     this.disabled=true;
-    try {await fn();}catch(e){display(e.message||'Không kết nối được thông báo.');}
+    try{await fn();}catch(e){display(e.message||'Không kết nối được thông báo.');}
     finally{this.disabled=false;}
   };}
-  function current(){
-    if(!config)throw Error('Nhập URL dịch vụ và mã kết nối trước.');
-    return config;
+  function turnstile(){
+    if(window.turnstile)return Promise.resolve(window.turnstile);
+    if(!turnstilePromise)turnstilePromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script'), finish=()=>clearTimeout(timeout);
+      const timeout=setTimeout(()=>{script.remove();reject(Error('Không tải được xác minh Cloudflare.'));},9000);
+      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
+      script.onload=()=>{finish();window.turnstile?window.turnstile.ready(()=>resolve(window.turnstile)):reject(Error('Không tải được xác minh Cloudflare.'));};
+      script.onerror=()=>{finish();script.remove();reject(Error('Không tải được xác minh Cloudflare.'));};
+      document.head.appendChild(script);
+    }).catch(e=>{turnstilePromise=null;throw e;});
+    return turnstilePromise;
   }
-  function randomId(){
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  async function human(siteKey){
+    const t=await turnstile();
+    return new Promise((resolve,reject)=>{
+      let handle=null;
+      const close=(err,value)=>{clearTimeout(timeout);if(handle!==null)t.remove(handle);err?reject(Error(err)):resolve(value);};
+      const timeout=setTimeout(()=>close('Xác minh hết thời gian. Bấm lại để thử.'),120000);
+      try{
+        handle=t.render(el('challenge'),{sitekey:siteKey,action:'freon_enroll',appearance:'interaction-only',
+          callback:value=>close(null,value),
+          'error-callback':()=>close('Xác minh không hoàn tất. Kiểm tra kết nối và thử lại.'),
+          'expired-callback':()=>close('Xác minh đã hết hạn. Thử lại.')});
+      }catch{close('Không mở được xác minh.');}
+    });
   }
+  async function ensure(){
+    if(ticket)return (await api('/key')).publicKey;
+    display('Đang xác minh kết nối lần đầu…');
+    const c=await config(), proof=await human(c.siteKey);
+    const r=await api('/new',{proof},'');store(r.ticket);return r.publicKey;
+  }
+  function findPair(text){
+    const raw=String(text||'').trim();if(validPair(raw))return raw;
+    try{const url=new URL(raw);if(url.origin!==location.origin)return '';
+      const code=new URLSearchParams(url.hash.slice(1)).get('freon_pair');return validPair(code)?code:'';
+    }catch{return '';}
+  }
+  const pendingPair=()=>findPair(el('incoming').value)||findPair(location.href);
+  async function claim(code){
+    const [room,pass]=code.split('.');
+    const r=await api('/claim',{room,code:pass},'');
+    store(r.ticket);el('incoming').value='';
+    if(findPair(location.href)){const u=new URL(location.href);u.hash='';history.replaceState(null,'',u.href);}
+    return r.publicKey;
+  }
+  async function updateStatus(){
+    if(!ticket)return;
+    try{const r=await api('/status');el('devices').textContent=r.devices?'Thiết bị nhận báo đã kết nối: '+r.devices+'.':'Chưa có thiết bị nhận báo.';return r.devices;}catch{}
+  }
+  function watchPair(before){
+    if(pairWatcher!==null)clearInterval(pairWatcher);
+    const stopAt=Date.now()+120000;
+    const stop=()=>{clearInterval(pairWatcher);pairWatcher=null;};
+    pairWatcher=setInterval(async()=>{
+      if(Date.now()>=stopAt){stop();return;}
+      if(document.hidden)return;
+      const count=await updateStatus();
+      if(Number.isInteger(count)&&count>before){stop();el('qrcode').hidden=true;el('pair-url').value='';display('Đã ghép điện thoại. Bạn có thể bấm Bắt đầu trên máy tính.');}
+    },6500);
+  }
+  function randomId(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');}
   function boot(){
-    if(!el('url'))return;
-    if(config){el('url').value=config.url;el('token').value=config.token;}
-    el('save').onclick=placement(async()=>{
-      const c=clean({url:el('url').value,token:el('token').value});
-      if(!c)throw Error('Cần URL workers.dev và mã kết nối 64 ký tự.');
-      await api(c,'/key');saved(c);display('Đã lưu. Bật thông báo trên điện thoại trước khi bấm Bắt đầu.');
-    });
-    el('copy').onclick=placement(async()=>{
-      const c=current(), msg=btoa(JSON.stringify(c));
-      if(navigator.clipboard?.writeText){
-        try{await navigator.clipboard.writeText(msg);display('Đã sao chép mã ghép. Chỉ gửi cho thiết bị của bạn.');return;}catch{}
+    if(!el('enable'))return;
+    const fromLink=findPair(location.href);
+    if(fromLink){el('box').open=true;el('incoming').value=location.href;display('Bấm Bật thông báo để ghép điện thoại này.');}
+    el('box').addEventListener('toggle',()=>{if(el('box').open)updateStatus();});
+    el('enable').onclick=busy(async()=>{
+      try{supported();}catch(e){
+        if(pendingPair())throw Error(e.message+' Sau đó dán lại liên kết ghép trong mục Có liên kết ghép.');
+        throw e;
       }
-      el('pair').value=msg;el('pair').select();display('Sao chép mã ghép đang được chọn. Chỉ gửi cho thiết bị của bạn.');
+      // Called directly from the click, before the network request.
+      if(await Notification.requestPermission()!=='granted')throw Error('Chưa có quyền thông báo. Hãy cho phép trong cài đặt thiết bị.');
+      const code=pendingPair(), typed=!!el('incoming').value.trim();
+      if(typed&&!code)throw Error('Liên kết ghép không hợp lệ.');
+      if(code&&ticket&&!confirm('Ghép với lịch trên máy tính thay cho kết nối hiện tại của trình duyệt này?'))return;
+      const sw=await reg();
+      const ready=sw.active?sw:await navigator.serviceWorker.ready;
+      let sub=await ready.pushManager.getSubscription();
+      const prior=ticket;
+      const vapid=code?await claim(code):await ensure();
+      if(!sub)sub=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(vapid)});
+      await api('/subscribe',{subscription:sub.toJSON()});
+      if(code&&prior&&prior!==ticket){
+        try{await api('/unsubscribe',{subscription:sub.toJSON()},prior);}
+        catch{display('Đã bật kết nối mới, nhưng chưa xác nhận gỡ kết nối cũ.');await updateStatus();return;}
+      }
+      display('Đã bật báo trước 5 phút trên thiết bị này.');await updateStatus();
     });
-    el('import').onclick=placement(async()=>{
-      let c;try{c=clean(JSON.parse(atob(el('pair').value.trim())));}catch{}
-      if(!c)throw Error('Mã ghép không hợp lệ.');
-      await api(c,'/key');saved(c);el('pair').value='';display('Đã ghép. Tiếp theo bấm Bật thông báo trên điện thoại này.');
+    el('pair').onclick=busy(async()=>{
+      if(!ticket)await ensure();
+      const before=(await updateStatus())??0;
+      const r=await api('/pair');
+      if(!findPair(r.url)||typeof r.qrSvg!=='string'||!r.qrSvg.startsWith('<svg'))throw Error('Không tạo được mã ghép.');
+      const qr=el('qr');
+      qr.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(r.qrSvg);
+      el('qrcode').hidden=false;
+      el('pair-url').value=r.url;
+      display('Quét mã bằng điện thoại, rồi bấm Bật thông báo. Mã dùng một lần, hết hạn sau 10 phút.');
+      watchPair(before);
     });
-    el('enable').onclick=placement(async()=>{
-      const c=current();
-      // Request permission before awaiting a network request to preserve the user gesture.
-      const pending=reg();
-      const permission=await Notification.requestPermission();
-      if(permission!=='granted'){await pending.catch(()=>{});throw Error('Chưa có quyền thông báo. Kiểm tra cài đặt của trình duyệt hoặc điện thoại.');}
-      await pending;const active=await navigator.serviceWorker.ready;
-      const key=(await api(c,'/key')).publicKey;
-      const sub=await active.pushManager.getSubscription()||await active.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(key)});
-      await api(c,'/subscribe',{subscription:sub.toJSON()});
-      display('Đã bật thông báo trên thiết bị này.');
+    el('copy').onclick=busy(async()=>{
+      const input=el('pair-url');if(!input.value)return;
+      try{await navigator.clipboard.writeText(input.value);display('Đã sao chép liên kết ghép dùng một lần.');}catch{input.select();}
     });
-    el('test').onclick=placement(async()=>{
-      const c=current(), sw=await reg(), sub=await sw.pushManager.getSubscription();
-      if(!sub)throw Error('Bật thông báo trên thiết bị này trước.');
-      await api(c,'/test',{subscription:sub.toJSON()});display('Đã gửi thử. Kiểm tra thông báo trên thiết bị này.');
+    el('test').onclick=busy(async()=>{
+      supported();if(!ticket)throw Error('Bật thông báo trên điện thoại này trước.');
+      const sw=await reg(),sub=await sw.pushManager.getSubscription();
+      if(!sub)throw Error('Bật thông báo trên điện thoại này trước.');
+      await api('/test',{subscription:sub.toJSON()});display('Đã gửi thử. Kiểm tra thông báo trên thiết bị này.');
     });
-    el('disable').onclick=placement(async()=>{
-      const c=current(), sw=await reg(), sub=await sw.pushManager.getSubscription();
-      if(!sub){display('Thiết bị này chưa bật thông báo.');return;}
-      await api(c,'/unsubscribe',{subscription:sub.toJSON()});await sub.unsubscribe();
-      display('Đã tắt thông báo trên thiết bị này.');
+    el('disable').onclick=busy(async()=>{
+      supported();if(!ticket)return;
+      const sw=await reg(),sub=await sw.pushManager.getSubscription();
+      if(sub){await api('/unsubscribe',{subscription:sub.toJSON()});await sub.unsubscribe();}
+      display('Đã tắt báo trên thiết bị này.');await updateStatus();
     });
-    el('reset').onclick=placement(async()=>{
-      const c=current();
-      if(!confirm('Hủy lịch thông báo đang chạy trên dịch vụ?'))return;
-      await api(c,'/stop',{force:true});display('Đã hủy lịch báo trên dịch vụ. Bộ đếm tại thiết bị khởi động có thể vẫn đang chạy.');
+    el('reset').onclick=busy(async()=>{
+      if(!ticket)throw Error('Chưa kết nối với lịch báo.');
+      if(confirm('Dừng lịch báo đang chạy trên các thiết bị đã ghép với bạn?')){
+        await api('/stop',{force:true});display('Đã dừng lịch báo của bạn.');await updateStatus();
+      }
     });
   }
   window.rcFreonPush={
-    ready:()=>!!config,
+    ready:()=>!!ticket,
     newRunId:randomId,
     async start(id,run){
-      const c=current();
-      const {from,period,log}=run.plan;
-      await api(c,'/start',{id,started:run.started,from,period,log:log.map(({start,slot,name})=>({start,slot,name}))});
-      return {id,url:c.url};
+      if(!ticket)throw Error('Bật thông báo hoặc ghép điện thoại trước.');
+      const cap=ticket,{from,period,log}=run.plan;
+      await api('/start',{id,started:run.started,from,period,log:log.map(({start,slot,name})=>({start,slot,name}))},cap);
+      return {id,url:base,cap};
     },
     async stop(remote){
-      const c=current();
-      if(c.url!==remote.url)throw Error('Hãy nhập lại URL dịch vụ dùng khi bắt đầu lịch.');
-      await api(c,'/stop',{id:remote.id});
-    }
+      if(remote.url!==base)throw Error('URL dịch vụ không khớp.');
+      if(validTicket(remote.cap)){await api('/stop',{id:remote.id},remote.cap);return;}
+      let legacy;try{legacy=JSON.parse(localStorage.getItem(oldKey)||'null');}catch{}
+      if(legacy?.url!==base||!/^[0-9a-f]{64}$/.test(legacy.token||''))throw Error('Không tìm thấy thông tin kết nối của lịch cũ.');
+      await api('/stop',{id:remote.id},legacy.token);
+    },
+    cancelCandidate:id=>api('/stop',{id})
   };
   boot();
 })();

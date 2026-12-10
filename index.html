@@ -569,26 +569,30 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <div id="fr-cards" class="fr-cards"></div>
     <p class="fr-note" id="fr-pick-message" aria-live="polite" hidden></p>
   </div>
-  <details class="fr-box" id="fr-push">
-    <summary>Thông báo đổi ca trên điện thoại (trước 5 phút)</summary>
-    <div class="fr-inputs">
-      <label>URL dịch vụ<input id="fr-push-url" type="url" autocomplete="off" placeholder="https://freon-push.…workers.dev"></label>
-      <label>Mã kết nối riêng<input id="fr-push-token" type="password" autocomplete="off" spellcheck="false"></label>
-    </div>
-    <div class="fr-actions">
-      <button id="fr-push-save" type="button" class="secondary">Lưu kết nối</button>
-      <button id="fr-push-copy" type="button" class="secondary">Sao chép mã ghép</button>
-    </div>
-    <div class="fr-inputs"><label>Mã ghép từ máy khác<input id="fr-push-pair" autocomplete="off" spellcheck="false"></label>
-      <button id="fr-push-import" type="button" class="secondary">Ghép thiết bị</button></div>
+  <details class="fr-box" id="fr-push-box">
+    <summary>Thông báo trên điện thoại · trước 5 phút</summary>
+    <p class="fr-note">Trên điện thoại, bấm Bật thông báo. Nếu xếp lịch trên máy tính, bấm Ghép điện thoại rồi quét mã.</p>
     <div class="fr-actions">
       <button id="fr-push-enable" type="button">Bật thông báo</button>
-      <button id="fr-push-test" type="button" class="secondary">Gửi thử</button>
-      <button id="fr-push-disable" type="button" class="secondary">Tắt trên thiết bị này</button>
+      <button id="fr-push-pair" type="button" class="secondary">Ghép điện thoại</button>
     </div>
-    <details><summary>Xử lý khi mất thiết bị</summary>
-      <button id="fr-push-reset" type="button" class="secondary">Hủy lịch báo trên dịch vụ</button>
+    <div id="fr-push-challenge"></div>
+    <div id="fr-push-qrcode" hidden>
+      <img id="fr-push-qr" width="220" height="220" alt="Mã QR ghép điện thoại">
+      <div class="fr-inputs">
+        <label>Liên kết ghép<input id="fr-push-pair-url" readonly></label>
+        <button id="fr-push-copy" type="button" class="secondary">Sao chép</button>
+      </div>
+    </div>
+    <details><summary>Có liên kết ghép</summary>
+      <div class="fr-inputs"><label>Dán liên kết rồi bấm Bật thông báo ở trên<input id="fr-push-incoming" spellcheck="false" autocomplete="off"></label></div>
     </details>
+    <div class="fr-actions">
+      <button id="fr-push-test" type="button" class="secondary">Gửi thử</button>
+      <button id="fr-push-disable" type="button" class="secondary">Tắt báo trên thiết bị này</button>
+      <button id="fr-push-reset" type="button" class="secondary">Dừng lịch báo trên mọi máy đã ghép</button>
+    </div>
+    <p id="fr-push-devices" class="fr-note"></p>
     <p id="fr-push-message" class="fr-note" role="status"></p>
   </details>
   <div class="fr-box" id="fr-plan" hidden>
@@ -6697,8 +6701,8 @@ const FreonRotation = (() => {
       try{proposed.remote=await push.start(id,proposed);}
       catch(e){
         // Never say it failed for sure after a network error; seek confirmed cancellation.
-        try{await push.stop({id,url:$('push-url').value.trim().replace(/\/$/,'')});}
-        catch{$('timer-active').textContent='Chưa xác nhận được trạng thái báo. Kiểm tra mạng hoặc mục Xử lý khi mất thiết bị.';return;}
+        try{await push.cancelCandidate(id);}
+        catch{$('timer-active').textContent='Chưa xác nhận được trạng thái báo. Kiểm tra mạng rồi dùng Dừng lịch báo trên mọi máy đã ghép.';return;}
         if(!confirm(e.message+' Bạn có muốn chỉ chạy bộ đếm mà không báo?'))return;
       }
       finally{$('timer-toggle').disabled=false;}
