@@ -164,35 +164,62 @@
 @media(max-width:840px){.exp-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.exp-results{grid-template-columns:minmax(0,1fr)}.exp-controls{grid-template-columns:minmax(0,1fr) 92px}.exp-controls label:first-child{grid-column:1/-1}}
 </style>
-<style id="guild-cooldown-style">
-#guild-hoi-game{max-width:1330px}
-#guild-cooldown-title{font-size:clamp(27px,4vw,38px);margin-bottom:18px}
-.strategy-summary{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px}
-.strategy-summary span,.strategy-summary small{display:block;color:#b1c6df;font-size:13px}
-.strategy-summary strong{display:block;margin:3px 0;font-variant-numeric:tabular-nums}
-.strategy-actions{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto}
-.strategy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,282px),1fr));align-items:start;gap:12px}
-.strategy-game{padding:13px;margin:0;min-width:0}
-.strategy-top,.strategy-bottom{display:flex;align-items:center;gap:7px;justify-content:space-between}
-.strategy-top h2{margin:0;font-size:16px}
-.strategy-menu{position:relative;margin:0}
-.strategy-menu summary{display:block;padding:3px 8px;border-radius:6px;cursor:pointer;color:#bfd2e9}
-.strategy-menu summary::-webkit-details-marker{display:none}
-.strategy-menu[open] summary,.strategy-menu summary:hover{background:#2a405f}
-.strategy-menu div{display:grid;gap:5px;position:absolute;right:0;top:100%;z-index:3;width:max-content;max-width:210px;padding:6px;border:1px solid #435b7a;border-radius:8px;background:#1b2c46;box-shadow:0 8px 18px #080e1980}
-.strategy-state{margin:7px 0 9px;color:#c4d4e9;font-size:13px}
-.strategy-state strong{color:#e8f5ff}
-.strategy-bars{display:grid;gap:5px;margin-bottom:12px}
-.strategy-bar-row{display:grid;grid-template-columns:26px repeat(3,minmax(0,1fr));gap:5px;align-items:center;color:#b1c6df;font:12px system-ui,sans-serif}
-.strategy-bar-row i{height:5px;border-radius:5px;background:#2d4260}
-.strategy-bar-row i.filled{background:#5de5d4}
-.strategy-bottom time{color:#a9bedc;font-size:12px;font-variant-numeric:tabular-nums}
-.strategy-bottom time[data-running="true"]{color:#a1e9df}
-.strategy-bottom .actions{margin:0;gap:5px;justify-content:flex-end}
-.strategy-bottom button,.strategy-menu button{font-size:12px;padding:6px 9px}
-.strategy-bottom [data-strategy-action="win"]{background:#59dfcf;color:#0e2738}
-.strategy-game button:disabled{cursor:default}
-@media(max-width:580px){.strategy-actions{width:100%;margin-left:0}}
+<style id="guild-freon-style">
+#guild-freon{max-width:1330px;--fr-cyan:#55ddd8;--fr-gold:#ffc15d;--fr-line:#334055;--fr-muted:#b4c2d6}
+#guild-freon[hidden]{display:none}
+#guild-freon h1{font-size:clamp(28px,4vw,38px);margin-bottom:15px}
+#guild-freon h2{font-size:1.15rem;margin:0}
+#guild-freon .fr-top{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.1fr);gap:14px}
+#guild-freon .fr-box{padding:clamp(13px,2vw,22px);background:#181e2a;border:1px solid var(--fr-line);border-radius:15px;margin-bottom:14px;min-width:0;color:#f1f6ff}
+#guild-freon .fr-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+#guild-freon .fr-machine{position:relative;display:grid;align-content:space-between;justify-items:center;min-height:275px;overflow:hidden;background:radial-gradient(ellipse at 20% 10%,#423066,transparent 55%),linear-gradient(155deg,#151624,#1c2538)}
+#guild-freon .fr-machine svg{width:min(69%,235px);height:auto;align-self:center;margin-block:6px}
+#guild-freon .fr-machine small{color:var(--fr-muted);text-align:center}
+#guild-freon .fr-level{justify-self:start;display:grid;gap:4px;background:#12192b;padding:.65rem .8rem;border:1px solid #308786;border-radius:10px}
+#guild-freon .fr-level strong,#guild-freon .fr-results strong,#guild-freon #fr-upgrades{color:var(--fr-cyan)}
+#guild-freon .fr-meter{height:18px;background:#253848;border-radius:20px;overflow:hidden;display:flex;margin:18px 0 8px}
+#guild-freon .fr-meter i{height:100%;display:block;width:0;background:#55ddd8}
+#guild-freon .fr-meter i+i{background:#318c98}
+#guild-freon .fr-legend{font-size:.86rem;color:var(--fr-cyan)}
+#guild-freon .fr-legend span span,#guild-freon .fr-note,#guild-freon .fr-reference{color:var(--fr-muted)}
+#guild-freon .fr-legend span span{margin-left:8px}
+#guild-freon .fr-inputs,#guild-freon #fr-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:17px}
+#guild-freon label{display:grid;gap:5px;color:var(--fr-muted);font-size:.88rem}
+#guild-freon input[type=number]{width:100%;min-width:0;color:#f1f6ff;background:#232b3a;border:1px solid var(--fr-line);border-radius:8px;padding:.5rem}
+#guild-freon .fr-recharge,#guild-freon .fr-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#guild-freon .fr-recharge input{flex:1}
+#guild-freon .fr-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;border-top:1px solid var(--fr-line);margin-top:17px;padding-top:12px}
+#guild-freon .fr-results div{display:grid;gap:4px}
+#guild-freon .fr-results strong{font-size:clamp(1rem,2vw,1.5rem);overflow-wrap:anywhere}
+#guild-freon .fr-note{font-size:.86rem;line-height:1.45;margin:.65rem 0 0}
+#guild-freon progress{width:100%;height:9px;accent-color:#4bd4cd;margin-top:10px}
+#guild-freon .fr-table-wrap{overflow-x:auto;border:1px solid var(--fr-line);border-radius:12px}
+#guild-freon table{width:100%;min-width:315px;border-collapse:collapse;margin:0;background:transparent}
+#guild-freon th,#guild-freon td{padding:6px;text-align:center;border-color:var(--fr-line);white-space:nowrap}
+#guild-freon th:first-child{text-align:left}
+#guild-freon .fr-ham-head{color:var(--fr-gold)}
+#guild-freon .fr-gas-head{color:var(--fr-cyan)}
+#guild-freon .fr-tier{width:100%;min-width:38px;padding:.42rem .32rem;background:#222b39;color:#c8d4e3;border:1px solid transparent;border-radius:7px;font-weight:600}
+#guild-freon .fr-tier[aria-pressed=true]{color:var(--fr-cyan);border-color:#4cc9c5;background:#1f3d47}
+#guild-freon .fr-ham .fr-tier[aria-pressed=true]{color:var(--fr-gold);border-color:#b78136;background:#493b33}
+#guild-freon .fr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:9px;margin-top:12px}
+#guild-freon .fr-card{padding:10px;border:1px solid var(--fr-line);background:#222b3a;border-radius:10px;display:grid;gap:9px;min-width:0}
+#guild-freon .fr-card.fr-picked{border-color:#45c8be}
+#guild-freon .fr-card.fr-reserved{border-color:#b58b4a}
+#guild-freon .fr-card-title{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:6px;align-items:center}
+#guild-freon .fr-card-title input{width:auto;accent-color:#56dcd0}
+#guild-freon .fr-card-title small{display:block;color:var(--fr-muted)}
+#guild-freon .fr-card-title button{padding:.37rem .48rem}
+#guild-freon .fr-card-title button[aria-pressed=true]{color:var(--fr-gold);border-color:#b58b4a}
+#guild-freon .fr-bits{display:grid;grid-template-columns:1fr 1.45fr;gap:7px}
+#guild-freon .fr-actions a{color:#d6f8fb}
+#guild-freon .fr-reference{margin-top:10px;font-size:.84rem}
+@media(max-width:790px){#guild-freon .fr-top,#guild-freon #fr-modules{grid-template-columns:1fr}#guild-freon .fr-machine{min-height:170px}#guild-freon .fr-machine svg{max-height:115px}}
+
+#guild-freon .fr-tier small{display:block;font-size:.69rem;white-space:nowrap;opacity:.85;margin-top:.15rem}
+#guild-freon .fr-owned-tier{font:inherit;color:inherit;background:#18263a;border:1px solid #536581;border-radius:.3rem;padding:.14rem .25rem}
+#guild-freon .fr-tier:disabled{opacity:.45;cursor:not-allowed}
+
 </style>
 <style id="guild-event-style">
 #guild-event{max-width:1300px}
@@ -247,7 +274,7 @@
       <a href="?page=hamsters" data-guild-route="hamsters" aria-controls="guild-hamsters"><span class="guild-icon" aria-hidden="true">🐾</span>Hamsters</a>
       <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
       <a href="?page=event" data-guild-route="event" aria-controls="guild-event"><span class="guild-icon" aria-hidden="true">▦</span>Event</a>
-      <a href="?page=hoi-game" data-guild-route="hoi-game" aria-controls="guild-hoi-game"><span class="guild-icon" aria-hidden="true">◷</span>Thời gian hồi game</a>
+      <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
     </nav>
   </div>
   <main class="guild-main">
@@ -279,11 +306,7 @@
             <div><strong>Event</strong><p>Lịch sự kiện hiện tại của RollerCoin.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
-          <li><a class="guild-card" href="?page=hoi-game" data-guild-route="hoi-game">
-            <span class="guild-icon" aria-hidden="true">◷</span>
-            <div><strong>Thời gian hồi game</strong><p>Theo dõi độ khó, level và thời gian hồi 12 giờ của từng game.</p></div>
-            <span class="guild-arrow" aria-hidden="true">→</span>
-          </a></li>
+          <li><a class="guild-card" href="?page=freon" data-guild-route="freon"><span class="guild-icon" aria-hidden="true">❄</span><div><strong>Freon</strong><p>Tính bonus và xếp hamster vào bình Freon.</p></div><span class="guild-arrow" aria-hidden="true">→</span></a></li>
         </ul>
       </section>
     </section>
@@ -479,16 +502,62 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         </article>
       </template>
     </section>
-    <section id="guild-hoi-game" class="guild-content" data-guild-page aria-labelledby="guild-cooldown-title" hidden>
-      <h1 id="guild-cooldown-title" tabindex="-1">Thời gian hồi game</h1>
-      <div class="panel strategy-summary">
-        <div><span>Chờ giữa hai trận</span><strong id="strategy-cooldown">30 giây</strong><small id="strategy-played">0 lượt</small></div>
-        <div class="strategy-actions">
-          <button type="button" id="strategy-reset" class="secondary">Đặt lại tất cả</button>
-        </div>
+    <section id="guild-freon" class="guild-content" data-guild-page aria-labelledby="fr-title" hidden>
+  <h1 id="fr-title" tabindex="-1">Freon</h1>
+  <div class="fr-top">
+    <div class="fr-box fr-machine">
+      <div class="fr-level"><strong id="fr-level">Cấp I</strong><span id="fr-limit"></span></div>
+      <svg viewBox="0 0 250 180" role="img" aria-label="Bình làm lạnh Freon">
+        <defs><linearGradient id="fr-glass" x2="0" y2="1"><stop stop-color="#143e55"/><stop offset="1" stop-color="#122136"/></linearGradient></defs>
+        <ellipse cx="125" cy="160" rx="79" ry="12" fill="#070d19" opacity=".7"/>
+        <path d="M59 73H41v59h18m132-59h18v59h-18" fill="none" stroke="#ac6e4b" stroke-width="10"/>
+        <rect x="64" y="40" width="122" height="110" rx="27" fill="#523633" stroke="#d28655" stroke-width="6"/>
+        <rect x="76" y="58" width="98" height="75" rx="12" fill="url(#fr-glass)"/>
+        <path d="M77 105q12-9 25 0t25 0 25 0 21 0v17q0 9-10 9H88q-11 0-11-9Z" fill="#3acac5" opacity=".65"/>
+        <path d="M93 49v79m64-79v79" stroke="#f2a46d" stroke-opacity=".35" stroke-width="3"/>
+        <path d="M76 43q8-26 49-26t49 26Z" fill="#b8744b" stroke="#e5a06a" stroke-width="4"/>
+        <circle cx="125" cy="28" r="8" fill="#73e9e0" stroke="#1c4656" stroke-width="3"/>
+        <path d="M80 150v10m90-10v10" stroke="#d28655" stroke-width="7"/>
+      </svg>
+      <small>Cấu hình mô phỏng · Không thay đổi dữ liệu trong game</small>
+    </div>
+    <div class="fr-box">
+      <div class="fr-head"><h2>Bình Freon</h2><strong id="fr-fill-label"></strong></div>
+      <div class="fr-meter" role="meter" aria-label="Freon trong bình sau khi nạp" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0"><i id="fr-current-bar"></i><i id="fr-recharge-bar"></i></div>
+      <div class="fr-head fr-legend"><span>● Đang có <span>● Nạp thêm</span></span><small id="fr-space"></small></div>
+      <div class="fr-inputs">
+        <label>Freon trong bình<input id="fr-current" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>Freon muốn nạp <span class="fr-recharge"><input id="fr-recharge" type="number" min="0" step="1" inputmode="numeric"><button type="button" id="fr-max" class="secondary">Max</button></span></label>
       </div>
-      <div id="strategy-games" class="strategy-grid"></div>
-    </section>
+      <div class="fr-results">
+        <div><span>Bonus Freon</span><strong id="fr-power"></strong></div><div><span>Bonus Hamsters</span><strong id="fr-ham-power"></strong></div><div><span>Tổng bonus ước tính</span><strong id="fr-total-power"></strong></div>
+      </div>
+      <p class="fr-note" id="fr-forecast"></p>
+    </div>
+  </div>
+  <div class="fr-box">
+    <div class="fr-head"><h2>Nâng cấp Modules</h2><strong id="fr-upgrades"></strong></div>
+    <progress id="fr-progress" max="18" value="0" aria-label="Số lượt nâng cấp"></progress>
+    <p class="fr-note">Chọn <b>Đang có</b> cho mỗi module, rồi bấm cấp muốn lên. Các chỉ số Freon và ô Hamsters bên dưới mô phỏng theo cấp mục tiêu.</p>
+    <div id="fr-modules"></div>
+    <div class="fr-results">
+      <div><span>Chi phí từ cấp I đến cấu hình đang có</span><strong id="fr-spent"></strong></div>
+      <div><span>RLT cần trả thêm</span><strong id="fr-due" aria-live="polite"></strong></div>
+      <div><span>Tổng từ cấp I đến cấu hình mục tiêu</span><strong id="fr-target-cost"></strong></div>
+    </div>
+    <details class="fr-reference"><summary>Thông số và cách tính</summary>
+      <p>Hiệu suất Hamsters, mức hao Freon và thời gian lấy theo ảnh tham chiếu. Mô phỏng quy đổi 100 Freon thành +1% bonus; hiệu suất nạp chỉ áp dụng với lượng nạp mới. Cấp bình mô phỏng theo mốc 0, 6, 12, 18 nâng cấp; sức chứa và quy đổi tham khảo <a href="https://rollercoin.com/blog/freon" target="_blank" rel="noopener">hướng dẫn RollerCoin</a>. Giá theo video <a href="https://cryptogametools.com/freon-calculator/" target="_blank" rel="noopener">CryptoGameTools</a> ngày 10/12/2026, không tự đồng bộ và chưa đối chiếu trực tiếp với game.</p>
+    </details>
+  </div>
+  <div class="fr-box">
+    <div class="fr-head"><h2>Hamsters sở hữu</h2><div class="fr-actions"><a class="secondary" href="?page=hamsters" data-guild-route="hamsters">+ Thêm hamster</a><button id="fr-optimize" type="button">Tự xếp tốt nhất</button></div></div>
+    <p class="fr-note" id="fr-slot-status" aria-live="polite"></p>
+    <p class="fr-note">Chọn hamster vào ca Freon hoặc bấm ⚡ để giữ lại cho Expeditions. Dùng tổng Máu + Sức mạnh + May mắn hiện tại; có thể sửa nếu đã luyện thêm chỉ số.</p>
+    <div id="fr-cards" class="fr-cards"></div>
+    <p class="fr-note" id="fr-pick-message" aria-live="polite"></p>
+  </div>
+</section>
+
   </main>
 </div>
 
@@ -505,7 +574,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     const fragment = new URLSearchParams(url.hash.slice(1));
     const requested = (url.protocol === 'file:' && fragment.get('page')) || url.searchParams.get('page');
     const hasOwnerLink = fragment.has('rc_owner');
-    const route = requested === 'freon' ? 'event' : pages.has(requested) ? requested : hasOwnerLink ? 'toi-uu-phong' : 'trang-chu';
+    const route = requested === 'hoi-game' ? 'freon' : pages.has(requested) ? requested : hasOwnerLink ? 'toi-uu-phong' : 'trang-chu';
     if (route === currentPage) return;
 
     // Keep the optimizer reachable after its legacy link consumes the owner token.
@@ -5070,6 +5139,7 @@ function renderHamsterSummary(){
  $('hamster-summary').textContent=h.selection.length?`Sở hữu ${h.selection.length} hamster · ${h.selection.filter(row=>row.active).length} có hiệu lực · Sức mạnh từ xa: M × ${h.flat} · Thưởng từ xa: +${fmt(h.bonus)}% · Tổng cộng thêm: M × ${fmt(h.flat+h.bonus/100,3)}.`:'Chưa có hamster sở hữu.';
 }
 function hamsterChanged(){
+ document.dispatchEvent(new Event('rc-freon-owned-change'));
  if($('optimize').disabled)cancelSolvers();
  renderHamsterSummary();
  for(const row of hamsterRows)updateHamsterView(row);
@@ -5404,6 +5474,10 @@ function initHamsterLookup() {
   saveHamsterOwnership();
   renderHamsters();
   hamsterChanged();
+   if (ownership.dataset.hcAdd) {
+    document.querySelector('.guild-nav a[data-guild-route="freon"]')?.click();
+    return;
+   }
   const buttons = [...$('hl-results').querySelectorAll('[data-hc-add]')];
   (buttons.find(button=>button.dataset.hcAdd===type) || $('hc-owned')).focus({preventScroll:true});
  });
@@ -5632,6 +5706,19 @@ function refreshPublishedHamsters() {
  }).catch(error => console.warn('Hamsters:', error));
 }
 
+
+window.rcFreonOwned = () => hamsterRows.flatMap(row => {
+  const record = hamsterRecord(row.type);
+  if (!record) return [];
+  const first = expeditionStartingLevel(record);
+  const level = Math.max(first, Number(row.level) || first);
+  const sample = expeditionSample(record);
+  const total = row.stats != null && Number.isFinite(Number(row.stats)) ? Number(row.stats)
+    : sample?.level === level && Number.isFinite(sample.stats) ? sample.stats
+    : level === first ? (record.base_stats?.sum ?? hamsterBaseTotal(record.base_stats))
+    : null;
+  return [{id:row.id, type:row.type, name:record.name, level, total}];
+});
 function initHamsters(){
  validateHamsterCatalog(hamsterCatalog);
  hamsterRows=loadHamsterOwnership();
@@ -6221,192 +6308,206 @@ $('rg-import').onclick=()=>$('rg-import-file').click();$('rg-import-file').oncha
 openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+e.message));
 })();
 </script>
-<script id="guild-cooldown-script">
+<script id="guild-freon-script">
 (() => {
- const page = document.getElementById('guild-hoi-game');
- const find = id => document.getElementById(id);
- const games = ['Crypto Hex','Coinclick','Dr. Hamster','Coin Match','Token Surfer','Token Blaster',
-  'Coin Fisher','Hamster Climber','Flappy Rocket','Mission Hamspossible','Crypto Hamster','2048 Coins',
-  'Cryptonoid','Coin Flip','Lambo Rider'];
- const timeKey = 'rc.gameStrategy.v1';
- const roundWindow = 12 * 60 * 60 * 1000;
- const playWindow = 24 * 60 * 60 * 1000;
- const maxDifficulty = 10;
- const levelsPerDifficulty = 3;
- const maxWins = maxDifficulty * levelsPerDifficulty - 1;
- const cooldownTiers = [[0,30],[20,60],[30,150],[50,250],[80,400],[100,600],[200,1000],[300,2500]];
- const twoDigits = value => String(value).padStart(2,'0');
-
- function formatRecoveryTime(timestamp) {
-  const date = new Date(timestamp);
-  const hour = date.getHours();
-  const period = hour < 12 ? 'SA' : 'CH';
-  return twoDigits(hour % 12 || 12) + ':' + twoDigits(date.getMinutes()) + period +
-   ' ' + twoDigits(date.getDate()) + '-' + twoDigits(date.getMonth() + 1);
- }
- const grid = find('strategy-games');
- let storageAvailable = true;
- let state = load();
-
- function validTime(time) {
-  return Number.isSafeInteger(time) && time > 0 && time < 8640000000000000 - playWindow;
- }
-
- function load() {
+  const page = document.getElementById('guild-freon');
+  if (!page) return;
+  const $ = id => document.getElementById('fr-' + id);
+  const roman = ['I','II','III','IV'];
+  const capTable = [5000,50000,150000,500000];
+  const modules = [
+    ['platform','Ô Hamsters',[0,1,2,3],['—','1 ô','2 ô','3 ô']],
+    ['ham','Hiệu suất Hamsters',[1,2,3,5],['1%','2%','3%','5%']],
+    ['duty','Thời gian trực',[6,12,18,24],['6 giờ','12 giờ','18 giờ','24 giờ']],
+    ['leak','Freon hao mỗi lượt',[10,7,5,3],['−10%','−7%','−5%','−3%']],
+    ['period','Chu kỳ hao Freon',[6,12,18,24],['6 giờ','12 giờ','18 giờ','24 giờ']],
+    ['eff','Hiệu suất nạp',[0,2.5,5,10],['—','+2,5%','+5%','+10%']],
+  ];
+  const stepRlt = [0,10,25,100];
+  const totalRlt = stepRlt.map((_,i) => stepRlt.slice(0,i+1).reduce((a,b)=>a+b,0));
+  const n = (value, max) => Math.min(max, Math.max(0, Number(value) || 0));
+  const fmt = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:2});
+  const pct = new Intl.NumberFormat('vi-VN', {minimumFractionDigits:2,maximumFractionDigits:2});
+  const num = value => fmt.format(value);
+  const plus = value => '+' + pct.format(value) + '%';
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+  const key='rc_freon_planner_v1';
   let saved;
-  try {
-   saved = JSON.parse(localStorage.getItem(timeKey) || '{}');
-  } catch (error) {
-   if (error instanceof SyntaxError) saved = {};
-   else storageAvailable = false;
+  try { saved=JSON.parse(localStorage.getItem(key)||'{}')||{}; } catch { saved={}; }
+  const tiers = Object.fromEntries(modules.map(([id])=>[id,Math.floor(n(saved.tiers?.[id],3))]));
+  const ownedTiers = Object.fromEntries(modules.map(([id])=>[id,Math.min(tiers[id],Math.floor(n(saved.ownedTiers?.[id],3)))]));
+  const planCost = selected => modules.reduce((sum,[id])=>sum+totalRlt[selected[id]],0);
+  const picked = new Set(), reserve = new Set(), overrides = new Map(), levels = new Map();
+  let cards = [], message = '';
+  $('current').value=Math.floor(n(saved.current,1e9));
+  $('recharge').value=Math.floor(n(saved.recharge,1e9));
+
+  function save() {
+    try { localStorage.setItem(key,JSON.stringify({tiers,ownedTiers,current:$('current').value,recharge:$('recharge').value})); } catch {}
   }
-  const progress = {};
-  for (const name of games) {
-   const game = saved?.progress?.[name];
-   if (game && validTime(game.startedAt) && Number.isInteger(game.count) && game.count > 0) {
-    progress[name] = {startedAt:game.startedAt,count:Math.min(maxWins,game.count)};
-   } else if (Array.isArray(saved?.wins?.[name])) {
-    const entries = saved.wins[name].filter(validTime).sort((a,b) => a-b).slice(-maxWins);
-    if (entries.length) progress[name] = {startedAt:entries[0],count:entries.length};
-   }
+  function coefficients() {
+    const upgrades = Object.values(tiers).reduce((a,b)=>a+b,0);
+    const level = Math.min(3,Math.floor(upgrades/6));
+    const values = Object.fromEntries(modules.map(([id,,v])=>[id,v[tiers[id]]]));
+    return {...values,upgrades,level,limit:capTable[level]};
   }
-  const plays = Array.isArray(saved?.plays) ? saved.plays.filter(validTime) : [];
-  return {progress,plays};
- }
-
- function prune(now) {
-  for (const [name, game] of Object.entries(state.progress)) {
-   const intervals = Math.floor((now - game.startedAt) / roundWindow);
-   if (intervals <= 0) continue;
-   if (intervals >= game.count) delete state.progress[name];
-   else {
-    game.count -= intervals;
-    game.startedAt += intervals * roundWindow;
-   }
+  function top() {
+    const c=coefficients();
+    const held=Math.floor(n($('current').value,c.limit));
+    const requested=Math.floor(n($('recharge').value,1e9));
+    const amount=Math.min(c.limit-held,Math.floor(requested*(1+c.eff/100)+1e-6));
+    const filled=held+amount;
+    const alive=cards.filter(row=>picked.has(row.id));
+    const hamster=alive.reduce((acc,row)=>acc+(row.total??0),0)*c.ham;
+    const gas=filled/100;
+    $('level').textContent='Cấp '+roman[c.level];
+    $('limit').textContent='Sức chứa '+num(c.limit)+' Freon';
+    $('fill-label').textContent=num(filled)+' / '+num(c.limit);
+    $('current-bar').style.width=String(100*held/c.limit)+'%';
+    $('recharge-bar').style.width=String(100*amount/c.limit)+'%';
+    const meter=page.querySelector('.fr-meter');
+    meter.setAttribute('aria-valuemax',c.limit);
+    meter.setAttribute('aria-valuenow',filled);
+    $('space').textContent='Còn '+num(c.limit-filled)+' chỗ trống';
+    $('power').textContent=plus(gas);
+    $('ham-power').textContent=plus(hamster);
+    $('total-power').textContent=plus(gas+hamster);
+    $('forecast').textContent='Ước tính sau '+c.period+' giờ hao '+c.leak+'%: còn '+num(Math.floor(filled*(100-c.leak)/100))+' Freon. Mỗi ca Hamster: '+c.duty+' giờ.'
+      + (n($('current').value,1e9)>c.limit?' Giá trị Freon hiện tại vượt sức chứa mô phỏng.':'');
+    $('progress').value=c.upgrades;
+    $('upgrades').textContent=num(c.upgrades)+'/18 nâng cấp'+(c.level<3?' · Còn '+((c.level+1)*6-c.upgrades)+' để lên cấp '+roman[c.level+1]:' · Cấp tối đa');
+    const spent=planCost(ownedTiers), targetCost=planCost(tiers);
+    $('spent').textContent=num(spent)+' RLT';
+    $('due').textContent=num(targetCost-spent)+' RLT';
+    $('target-cost').textContent=num(targetCost)+' RLT';
+    $('slot-status').textContent='Sở hữu '+cards.length+' · Freon '+alive.length+'/'+c.platform+' ô · Giữ cho Expeditions '+reserve.size;
+    $('optimize').disabled=!c.platform||!cards.some(r=>!reserve.has(r.id)&&r.total!==null);
+    $('pick-message').textContent=message || (!c.platform?'Chọn ít nhất cấp II của Ô Hamsters để mở ô Freon.':'');
   }
-  state.plays = state.plays.filter(time => time + playWindow > now);
- }
-
- function save() {
-  try {
-   localStorage.setItem(timeKey,JSON.stringify(state));
-   storageAvailable = true;
-  } catch {
-   storageAvailable = false;
+  function readOwned() {
+    try { return window.rcFreonOwned?.() ?? []; } catch { return []; }
   }
- }
-
- function update(change) {
-  const now = Date.now();
-  if (storageAvailable) {
-   const latest = load();
-   if (storageAvailable) state = latest;
+  function refreshCards() {
+    const rows=readOwned();
+    const ids=new Set(rows.map(row=>String(row.id)));
+    for (const record of [picked,reserve,overrides,levels]) for (const id of record.keys()) if (!ids.has(id)) record.delete(id);
+    const counts=new Map();
+    cards=rows.map(row=>{
+      const id=String(row.id), ix=(counts.get(row.type)||0)+1;
+      counts.set(row.type,ix);
+      const level=levels.get(id) ?? row.level;
+      const base=Number.isFinite(row.total)?row.total:null;
+      return {id,name:row.name+(ix>1?' #'+ix:''),level,levelChanged:level!==row.level,
+        total:overrides.has(id)?overrides.get(id):level===row.level?base:null};
+    });
+    const byId=new Map(cards.map(row=>[row.id,row]));
+    for(const id of picked) if (byId.get(id)?.total==null || reserve.has(id)) picked.delete(id);
+    const c=coefficients();
+    for(const id of [...picked].slice(c.platform)) picked.delete(id);
   }
-  prune(now);
-  change(now);
-  save();
-  render();
- }
-
- function createCard(name, index) {
-  const card = document.createElement('article');
-  card.className = 'panel strategy-game';
-  card.dataset.game = index;
-  card.innerHTML = `<div class="strategy-top"><h2></h2><details class="strategy-menu">
-   <summary aria-label="Tùy chọn">⋮</summary><div>
-    <button type="button" class="secondary" data-strategy-action="remove">Bỏ vạch cuối</button>
-    <button type="button" class="danger" data-strategy-action="reset">Đặt lại game</button>
-   </div></details></div>
-   <p class="strategy-state"></p><div class="strategy-bars" aria-hidden="true"></div>
-   <div class="strategy-bottom"><time></time><div class="actions">
-    <button type="button" class="secondary" data-strategy-action="loss">Thua</button>
-    <button type="button" data-strategy-action="win">Thắng</button>
-   </div></div>`;
-  card.querySelector('h2').textContent = name;
-  card.querySelector('summary').setAttribute('aria-label','Tùy chọn ' + name);
-  for (const [action, label] of [['win','Thắng'],['loss','Thua'],['remove','Bỏ vạch cuối của'],['reset','Đặt lại']]) {
-   card.querySelector('[data-strategy-action="' + action + '"]').setAttribute('aria-label',label + ' ' + name);
+  function paintCards() {
+    $('cards').innerHTML=cards.length?cards.map(row=>{
+      const held=reserve.has(row.id), using=picked.has(row.id), label=esc(row.name);
+      return '<article class="fr-card '+(using?'fr-picked':held?'fr-reserved':'')+'" data-fr-id="'+esc(row.id)+'">'
+        +'<div class="fr-card-title"><input type="checkbox" data-fr-pick aria-label="Xếp '+label+' vào Freon"'+(using?' checked':'')
+        +(held||row.total===null||!coefficients().platform?' disabled':'')+'>'
+        +'<div><strong>'+label+'</strong><small>'+(held?'Giữ cho Expeditions':using?'Đang trực Freon':'Chưa xếp')+'</small></div>'
+        +'<button type="button" class="secondary" data-fr-reserve aria-pressed="'+held+'" title="Giữ lại cho Expeditions" aria-label="Giữ '+label+' cho Expeditions">⚡</button></div>'
+        +'<div class="fr-bits"><label>Cấp<input type="number" data-fr-level min="1" max="200" step="1" value="'+esc(row.level)+'"></label>'
+        +'<label>Tổng chỉ số<input type="number" data-fr-stats min="0" max="1000000" step="any" '
+        +(row.total===null?'placeholder="Nhập chỉ số"':'value="'+esc(row.total)+'"')+'></label></div>'
+        +(row.levelChanged && row.total===null?'<small>Cấp đã đổi. Nhập tổng chỉ số thực trong game.</small>':'')
+        +'</article>';
+    }).join(''):'<p class="fr-note">Chưa có hamster sở hữu. Bấm <strong>+ Thêm hamster</strong> để chọn trong danh mục.</p>';
   }
-  grid.append(card);
-  return {name, status:card.querySelector('.strategy-state'), bars:card.querySelector('.strategy-bars'),
-   timer:card.querySelector('time'), win:card.querySelector('[data-strategy-action="win"]'),
-   menu:card.querySelector('details'), remove:card.querySelector('[data-strategy-action="remove"]'),
-   reset:card.querySelector('[data-strategy-action="reset"]')};
- }
-
- const cards = games.map(createCard);
-
- function countdown(ms) {
-  const seconds = Math.ceil(ms/1000);
-  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
-   .map(twoDigits).join(':');
- }
-
- function render() {
-  const now = Date.now();
-  prune(now);
-  for (const view of cards) {
-   const game = state.progress[view.name];
-   const count = game?.count || 0, total = count + 1;
-   const difficulty = Math.floor(count / levelsPerDifficulty) + 1;
-   const level = count % levelsPerDifficulty + 1;
-   if (view.bars.dataset.count !== String(count)) {
-    view.bars.dataset.count = count;
-    view.status.innerHTML = 'Độ khó <strong>' + difficulty + '</strong> · Level <strong>' + level + '</strong>' + (count === maxWins ? ' · Tối đa' : '');
-    view.bars.innerHTML = Array.from({length:difficulty},(_,row) => '<div class="strategy-bar-row"><span>' + (row + 1) + '</span>' +
-     Array.from({length:levelsPerDifficulty},(_,column) => '<i' + (row*levelsPerDifficulty+column < total ? ' class="filled"' : '') + '></i>').join('') +
-    '</div>').join('');
-    view.win.disabled = count === maxWins;
-    view.remove.disabled = view.reset.disabled = !count;
-   }
-   const end = game ? game.startedAt + roundWindow : 0;
-   view.timer.textContent = end ? countdown(end - now) : '—';
-   view.timer.dataset.running = Boolean(end);
-   view.timer.dateTime = end ? new Date(end).toISOString() : '';
-   view.timer.title = end ? 'Mốc hồi của game lúc ' + formatRecoveryTime(end) : 'Chưa có vạch chờ hồi';
+  function update() { refreshCards(); paintCards(); top(); }
+  function table(all,ham) {
+    return '<div class="fr-table-wrap '+(ham?'fr-ham':'')+'"><table><thead><tr><th class="'+(ham?'fr-ham-head':'fr-gas-head')+'">'+(ham?'HAMSTERS':'FREON')+'</th><th scope="col">Đang có</th>'
+      +roman.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'
+      +all.map(([id,label,,values])=>'<tr><th scope="row">'+label+'</th><td><select class="fr-owned-tier" data-fr-owned-tier="'+id+'" aria-label="Cấp đang có: '+label+'">'
+      +roman.map((x,i)=>'<option value="'+i+'"'+(ownedTiers[id]===i?' selected':'')+'>'+x+'</option>').join('')+'</select></td>'
+      +values.map((v,i)=>'<td><button type="button" class="fr-tier" data-fr-tier="'+id+'" data-fr-choice="'+i+'" aria-pressed="'+(tiers[id]===i)+'" aria-label="'+label+' cấp '+roman[i]+(i?', giá bước nâng '+stepRlt[i]+' RLT':', cấp gốc')+'"'
+      +(i<ownedTiers[id]?' disabled':'')+'>'+v+'<small>'+(i?stepRlt[i]+' RLT':'Mặc định')+'</small></button></td>').join('')+'</tr>').join('')
+      +'</tbody></table></div>';
   }
-
-  const played = state.plays.length;
-  const tier = [...cooldownTiers].reverse().find(([threshold]) => played >= threshold);
-  find('strategy-cooldown').textContent = tier[1] + ' giây';
-  find('strategy-played').textContent = played + ' lượt trong 24 giờ';
- }
-
- grid.addEventListener('click', event => {
-  const button = event.target.closest('[data-strategy-action]');
-  if (!button) return;
-  const view = cards[Number(button.closest('[data-game]').dataset.game)];
-  view.menu.open = false;
-  const action = button.dataset.strategyAction;
-  if (action === 'win' || action === 'loss') {
-   update(now => {
-    if (action === 'win') {
-     const game = state.progress[view.name] || (state.progress[view.name] = {startedAt:now,count:0});
-     if (game.count >= maxWins) return;
-     game.count++;
+  const paintModules = () => {$('modules').innerHTML=table(modules.slice(0,3),true)+table(modules.slice(3),false);};
+  const syncTargets = () => {
+    for(const x of $('modules').querySelectorAll('[data-fr-tier]')) {
+      const id=x.dataset.frTier, choice=Number(x.dataset.frChoice);
+      x.setAttribute('aria-pressed',tiers[id]===choice);
+      x.disabled=choice<ownedTiers[id];
     }
-    state.plays.push(now);
-   });
-  } else if (action === 'remove') {
-   update(() => {
-    const game = state.progress[view.name];
-    if (game && --game.count === 0) delete state.progress[view.name];
-   });
-  } else {
-   update(() => delete state.progress[view.name]);
-  }
- });
- find('strategy-reset').addEventListener('click', () => update(() => { state = {progress:{},plays:[]}; }));
- window.addEventListener('storage', event => {
-  if (event.key !== timeKey && event.key !== null) return;
-  state = load();
-  render();
- });
- document.addEventListener('guildpagechange', () => { if (!page.hidden) render(); });
- document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
- setInterval(() => { if (!document.hidden && !page.hidden) render(); },1000);
- render();
+  };
+  paintModules();
+  $('modules').addEventListener('click',e=>{
+    const b=e.target.closest('[data-fr-tier]');
+    if(!b)return;
+    const id=b.dataset.frTier, choice=Number(b.dataset.frChoice);
+    if(!Object.hasOwn(tiers,id)||!Number.isInteger(choice)||choice<ownedTiers[id]||choice>3)return;
+    tiers[id]=choice;
+    syncTargets();
+    message='';save();update();
+  });
+  $('modules').addEventListener('change',e=>{
+    const select=e.target.closest('[data-fr-owned-tier]');
+    if(!select)return;
+    const id=select.dataset.frOwnedTier, choice=Number(select.value);
+    if(!Object.hasOwn(ownedTiers,id)||!Number.isInteger(choice)||choice<0||choice>3)return;
+    ownedTiers[id]=choice;
+    tiers[id]=Math.max(tiers[id],choice);
+    syncTargets();
+    message='';save();update();
+  });
+  $('max').addEventListener('click',()=>{
+    const c=coefficients(), missing=c.limit-Math.floor(n($('current').value,c.limit));
+    $('recharge').value=Math.ceil(missing/(1+c.eff/100)-1e-9);
+    save();top();
+  });
+  for(const id of ['current','recharge']) $(id).addEventListener('input',()=>{save();top();});
+  $('optimize').addEventListener('click',()=>{
+    refreshCards();
+    const choices=cards.filter(r=>!reserve.has(r.id)&&r.total!==null)
+      .sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'vi')).slice(0,coefficients().platform);
+    picked.clear();for(const r of choices)picked.add(r.id);
+    message=choices.length?'Xếp Freon: '+choices.map(r=>r.name).join(', ')+'.':'Chưa có hamster đủ điều kiện.';
+    update();
+  });
+  $('cards').addEventListener('click',e=>{
+    const button=e.target.closest('[data-fr-reserve]');
+    if(!button)return;
+    const id=button.closest('[data-fr-id]').dataset.frId;
+    if(reserve.has(id))reserve.delete(id);
+    else {reserve.add(id);picked.delete(id);}
+    message='';update();
+  });
+  $('cards').addEventListener('change',e=>{
+    const control=e.target;
+    const card=control.closest('[data-fr-id]');
+    if(!card)return;
+    const id=card.dataset.frId;
+    message='';
+    if(control.hasAttribute('data-fr-pick')){
+      if(!control.checked)picked.delete(id);
+      else if(picked.size<coefficients().platform&&!reserve.has(id))picked.add(id);
+      else message='Đã đủ ô. Bỏ một hamster hoặc tăng cấp Ô Hamsters.';
+    }else if(control.hasAttribute('data-fr-stats')){
+      if(control.value.trim()==='')overrides.delete(id);
+      else overrides.set(id,n(control.value,1e6));
+    }else if(control.hasAttribute('data-fr-level')){
+      if(control.value.trim()==='') levels.delete(id);
+      else levels.set(id,Math.max(1,Math.round(n(control.value,200))));
+      overrides.delete(id);
+    }
+    update();
+  });
+  document.addEventListener('guildpagechange',()=>{if(!page.hidden)update();});
+  document.addEventListener('rc-freon-owned-change',()=>{if(!page.hidden)update();});
+  addEventListener('storage',e=>{if(e.key==='rc_hamster_ownership_v1'&&!page.hidden) {
+    message='Danh sách sở hữu đã đổi ở tab khác. Tải lại trang để đồng bộ.';top();
+  }});
+  if(!page.hidden)update();
 })();
+
 </script>
 <script id="guild-event-loader">
 (() => {
