@@ -7022,8 +7022,45 @@ const FreonRotation = (() => {
   ]));
   list.replaceChildren(...current.map(event => eventCard(event,open,plans)));
   status.textContent = (current.length ? current.length + ' sự kiện theo lịch Việt Nam.' : 'Chưa có sự kiện theo lịch Việt Nam hôm nay.') +
-   (data.updatedAt ? '' : ' Đang dùng dữ liệu có sẵn.') +
-   (failed ? ' Chưa tải được bản mới.' : '');
+   (eventFeedTime(data) ? ' Cập nhật lúc ' + new Intl.DateTimeFormat('vi-VN',{
+    timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'
+   }).format(eventFeedTime(data)) + ' (giờ Việt Nam).' : ' Đang dùng dữ liệu có sẵn.') +
+   (failed || data.staleCategories?.length || (eventFeedTime(data) && now-eventFeedTime(data)>=15*60*1000)
+    ? ' Dữ liệu có thể đang chậm.' : '');
+ }
+
+ // Event is public; this endpoint never asks visitors to sign in or solve a challenge.
+ const liveEventsUrl = 'https://rollercoin-events.buluududu.workers.dev/events.json';
+ const eventFeedTime = file => Date.parse(file?.updatedAt) || 0;
+ async function fetchEventFile(url,requireTime) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 6000);
+  try {
+   const response = await fetch(url,{cache:'no-store',credentials:'omit',signal:abort.signal});
+   if (!response.ok) throw new Error('HTTP ' + response.status);
+   const file = await response.json();
+   if (!Array.isArray(file.events) || (requireTime && !eventFeedTime(file))) throw new Error('Invalid event data');
+   for (const event of file.events) {
+    if (typeof event?.name !== 'string' || typeof event.category !== 'string' ||
+        typeof event.start !== 'string' || typeof event.end !== 'string' ||
+        !dayPattern.test(event.start) || !dayPattern.test(event.end) || event.start > event.end ||
+        (event.rewards != null && !Array.isArray(event.rewards))) throw new Error('Invalid event entry');
+   }
+   return file;
+  } finally { clearTimeout(timer); }
+ }
+ async function readEventFeed() {
+  let live = null;
+  try {
+   live = await fetchEventFile(liveEventsUrl,true);
+   if (Date.now() - eventFeedTime(live) < 15*60*1000 && !live.staleCategories?.length) return live;
+  } catch {}
+  try {
+   const pages = await fetchEventFile(new URL('./events.json',window.location.href),false);
+   if (!live || eventFeedTime(pages) > eventFeedTime(live)) return pages;
+  } catch {}
+  if (live) return live;
+  throw new Error('Chưa tải được dữ liệu sự kiện.');
  }
 
  async function refresh() {
@@ -7034,19 +7071,9 @@ const FreonRotation = (() => {
   retryAt = now + refreshInterval;
   pending = true;
   try {
-   const response = await fetch(new URL('./events.json', window.location.href), {cache:'no-store'});
-   if (!response.ok) throw new Error('HTTP ' + response.status);
-   const file = await response.json();
-   if (!Array.isArray(file.events)) throw new Error('Invalid event data');
-   const events = [];
-   for (const event of file.events) {
-    if (typeof event?.name !== 'string' || typeof event.category !== 'string' ||
-        !dayPattern.test(event.start) || !dayPattern.test(event.end) || event.start > event.end) {
-     throw new Error('Invalid event entry');
-    }
-    events.push(event);
-   }
-   data = {events,updatedAt:file.updatedAt};
+   const file = await readEventFeed();
+   const wasNewer = data && eventFeedTime(data) > eventFeedTime(file);
+   if (!wasNewer) data = file;
    failed = false;
    render();
   } catch {
