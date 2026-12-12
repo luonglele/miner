@@ -26,9 +26,6 @@
 #rc-power-converter .rc-convert-result strong{color:#4fe0d3;font-size:22px}
 @media(max-width:800px){#rc-power-converter .rc-convert-grid{grid-template-columns:minmax(0,1fr) 125px}#rc-power-converter .rc-convert-arrow{display:none}}
 </style>
-<style id="rc-gallery-css">
-#rc-gallery .rg-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#rc-gallery .rg-folders{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}#rc-gallery .rg-folder{background:#293b5c}#rc-gallery .rg-folder.active{background:#167d84;outline:2px solid #4fe0d3}#rc-gallery .rg-drop{border:2px dashed #55759e;border-radius:12px;padding:18px;text-align:center;margin:12px 0;outline:none}#rc-gallery .rg-drop:focus,#rc-gallery .rg-drop.over{border-color:#4fe0d3;background:#193950}#rc-gallery .rg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}#rc-gallery .rg-card{background:#0e1b33;border:1px solid #34496a;border-radius:10px;padding:9px;min-width:0}#rc-gallery .rg-card.dragging{opacity:.4}#rc-gallery .rg-card img{width:100%;height:180px;object-fit:contain;background:#0a1224;border-radius:6px;cursor:zoom-in}#rc-gallery .rg-card .rg-title{overflow-wrap:anywhere;margin:6px 0;min-height:26px}.rg-editable{cursor:text}.rg-inline-name{width:100%;min-width:0;padding:5px 7px;font:inherit}#rc-gallery .rg-card .rg-buttons{display:flex;gap:5px}#rc-gallery .rg-card button{font-size:12px;padding:6px 8px}#rc-gallery .rg-info{font-size:12px;color:#a9bedc}#rc-gallery .rg-preview{position:fixed;inset:0;background:#000e;z-index:10010;display:none;align-items:center;justify-content:center;padding:30px}#rc-gallery .rg-preview.show{display:flex}#rc-gallery .rg-preview img{max-width:95vw;max-height:88vh;object-fit:contain}#rc-gallery .rg-preview button{position:absolute;right:20px;top:15px}
-</style>
 <style>.hamster-actions{align-items:center}.hamster-fields>div[hidden]{display:none}.hamster-fields>div{min-width:0}.hamster-fields select{max-width:100%;text-overflow:ellipsis}.hamster-heading label{display:flex;align-items:center;gap:5px;font-size:13px}.hamster-row{border-color:#3c5373}.hamster-power{color:#8fe0bb;font-size:14px;margin:12px 0}.hamster-set{border:1px solid #304364;border-radius:9px;padding:12px;margin-top:9px}.hamster-set.is-active{border-color:#3ec5a7;background:#12302f}.hamster-set p{margin:6px 0}.hamster-row details{margin-bottom:0}@media(max-width:690px){.hamster-fields{grid-template-columns:1fr}.hamster-heading strong{flex-basis:100%}.hamster-row{padding:10px}}</style><style>.hl-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hl-heading{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.hl-ability{border:1px solid #304364;border-radius:9px;padding:12px;margin:8px 0}.hl-ability p{font-size:13px;margin:7px 0;overflow-wrap:anywhere}.hl-members{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.hl-member{padding:6px 9px;font-size:13px}#hl-details h3{margin-top:20px}#hl-details h4{margin:14px 0 7px}#hl-details .scroll{max-width:100%}#hl-details table{font-size:12px}@media(max-width:690px){.hl-controls{grid-template-columns:1fr}.hl-stats{grid-template-columns:repeat(2,1fr)}}</style><style id="plan-layout-style">
 .optimizer-settings{grid-template-columns:repeat(3,minmax(0,1fr))}
 .buffer-input{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
@@ -366,7 +363,6 @@
     </section>
     <div id="guild-toi-uu-phong" data-guild-page hidden>
 <header><h1 tabindex="-1">Optimizing RollerCoin · Tối ưu Miner + Rack</h1></header><div class="layout"><div>
-<section class="panel" id="rc-gallery"><h2>Thư viện ảnh Miner / Rack</h2><p class="help">Kéo ảnh để đổi thứ tự. Nhấp đúp vào tên thư mục hoặc tên ảnh để đổi tên; bấm ra ngoài để lưu.</p><div class="rg-toolbar"><button id="rg-new" type="button">+ Tạo thư mục</button><button id="rg-delete-folder" class="danger" type="button">Xóa thư mục</button><button id="rg-export" class="secondary" type="button">Sao lưu JSON</button><button id="rg-import" class="secondary" type="button">Khôi phục JSON</button><input type="file" id="rg-import-file" accept="application/json,.json" hidden></div><div id="rg-folders" class="rg-folders"></div><div id="rg-drop" class="rg-drop" tabindex="0">Bấm vào đây rồi Ctrl+V để dán ảnh, hoặc kéo ảnh vào / chọn tệp.<div class="actions" style="justify-content:center"><button id="rg-pick" type="button">Chọn ảnh</button><input type="file" id="rg-files" accept="image/*" multiple hidden></div></div><p id="rg-status" class="rg-info" aria-live="polite"></p><div id="rg-grid" class="rg-grid"></div><div id="rg-preview" class="rg-preview"><button type="button" id="rg-preview-close">Đóng ×</button><img alt="Ảnh phóng to"></div></section>
 <section class="panel" id="rc-power-converter">
 <h2>1. Chuyển đổi sức mạnh đào</h2>
 <div class="rc-convert-grid">
@@ -6942,88 +6938,6 @@ $('rc-import-text').onclick=()=>{
   }
   [input,from,to].forEach(el=>{el.addEventListener('input',update);el.addEventListener('change',update)});
   update();
-})();
-</script>
-<script id="rc-gallery-js">
-(()=>{'use strict';
-const $=id=>document.getElementById(id), DB='rc_photo_library_v1';let db,folders=[],items=[],current=null,urls=[];
-const status=t=>$('rg-status').textContent=t;
-function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('folders',{keyPath:'id'});d.createObjectStore('images',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function store(name,mode='readonly'){return db.transaction(name,mode).objectStore(name)}
-const id=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
-async function load(){folders=await req(store('folders').getAll());items=await req(store('images').getAll());folders.sort((a,b)=>a.order-b.order);if(!folders.length){const f={id:id(),name:'Ảnh của tôi',order:0};await req(store('folders','readwrite').put(f));folders=[f]}if(!folders.some(f=>f.id===current))current=folders[0].id;render()}
-function revoke(){urls.forEach(URL.revokeObjectURL);urls=[]}
-function editName(element, record, kind){
-  if(element.querySelector('input'))return;
-  const original=record.name;
-  const input=document.createElement('input');
-  input.type='text';input.value=original;input.className='rg-inline-name';
-  input.setAttribute('aria-label',kind==='folder'?'Tên thư mục':'Tên ảnh');
-  input.addEventListener('click',e=>e.stopPropagation());
-  input.addEventListener('dblclick',e=>e.stopPropagation());
-  element.replaceChildren(input);input.focus();input.select();
-  let finished=false;
-  async function finish(cancel=false){
-    if(finished)return;finished=true;
-    const next=input.value.trim();let saveError=null;
-    if(!cancel&&next&&next!==original){
-      record.name=next;
-      try{await req(store(kind==='folder'?'folders':'images','readwrite').put(record));}
-      catch(err){record.name=original;saveError=err}
-    }
-    render();if(saveError)status('Không lưu được tên: '+saveError.message);
-  }
-  input.addEventListener('blur',()=>finish());
-  input.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();input.blur()}else if(e.key==='Escape'){e.preventDefault();finish(true)}});
-}
-function render(){renderFolders();renderImages()}
-function renderFolders(){
-  const f=$('rg-folders');f.replaceChildren();
-  for(const x of folders){
-    const b=document.createElement('button');b.className='rg-folder'+(x.id===current?' active':'');
-    b.textContent=x.name+' ('+items.filter(i=>i.folder===x.id).length+')';
-    b.type='button';b.dataset.folderId=x.id;
-    b.title='Nhấp đúp để đổi tên';
-    b.onclick=()=>{if(b.querySelector('input'))return;if(current===x.id)return;current=x.id;
-      for(const tab of f.children)tab.classList.toggle('active',tab.dataset.folderId===current);
-      renderImages();
-    };
-    b.ondblclick=e=>{e.preventDefault();editName(b,x,'folder')};f.append(b);
-  }
-}
-function renderImages(){
-  revoke();const g=$('rg-grid');g.replaceChildren();
-  const subset=items.filter(x=>x.folder===current).sort((a,b)=>a.order-b.order);
-  for(const x of subset){
-    const card=document.createElement('div');card.className='rg-card';card.draggable=true;card.dataset.id=x.id;
-    const img=document.createElement('img');const url=URL.createObjectURL(x.blob);urls.push(url);
-    img.src=url;img.alt=x.name;img.onclick=()=>{$('rg-preview').classList.add('show');$('rg-preview').querySelector('img').src=url};
-    const name=document.createElement('div');name.className='rg-title rg-editable';name.textContent=x.name;
-    name.title='Nhấp đúp để đổi tên';name.ondblclick=()=>editName(name,x,'image');
-    const btns=document.createElement('div');btns.className='rg-buttons';
-    const del=document.createElement('button');del.textContent='Xóa';del.className='danger';
-    del.onclick=async()=>{if(!confirm('Xóa ảnh này?'))return;await req(store('images','readwrite').delete(x.id));await load()};
-    btns.append(del);card.append(img,name,btns);
-    card.addEventListener('dragstart',e=>{if(name.querySelector('input')){e.preventDefault();return}e.dataTransfer.setData('text/plain',x.id);card.classList.add('dragging')});
-    card.addEventListener('dragend',()=>card.classList.remove('dragging'));
-    card.addEventListener('dragover',e=>e.preventDefault());
-    card.addEventListener('drop',async e=>{e.preventDefault();e.stopPropagation();const src=e.dataTransfer.getData('text/plain');if(!src||src===x.id)return;const arr=items.filter(i=>i.folder===current).sort((a,b)=>a.order-b.order);const a=arr.findIndex(i=>i.id===src),b=arr.findIndex(i=>i.id===x.id);if(a<0||b<0)return;arr.splice(b,0,arr.splice(a,1)[0]);for(let n=0;n<arr.length;n++){arr[n].order=n;await req(store('images','readwrite').put(arr[n]))}await load()});
-    g.append(card);
-  }
-  status(subset.length+' ảnh trong thư mục hiện tại. Ảnh được lưu trên thiết bị này.');
-}
-async function addFiles(files){if(!db){status('Chưa mở được kho lưu trữ.');return}let n=0;for(const f of files){if(!f.type.startsWith('image/'))continue;const record={id:id(),folder:current,name:f.name||'Ảnh '+new Date().toLocaleString('vi-VN'),order:Date.now()+n,blob:f};await req(store('images','readwrite').put(record));n++}await load();status('Đã lưu '+n+' ảnh nguyên bản.')}
-$('rg-new').onclick=async()=>{const name=prompt('Tên thư mục mới:');if(!name||!name.trim())return;const f={id:id(),name:name.trim(),order:folders.length};await req(store('folders','readwrite').put(f));current=f.id;await load()};
-$('rg-delete-folder').onclick=async()=>{const f=folders.find(x=>x.id===current);if(!f||!confirm('Xóa thư mục "'+f.name+'" cùng toàn bộ ảnh bên trong?'))return;for(const x of items.filter(i=>i.folder===current))await req(store('images','readwrite').delete(x.id));await req(store('folders','readwrite').delete(current));current=null;await load()};
-$('rg-pick').onclick=()=>$('rg-files').click();$('rg-files').onchange=async e=>{await addFiles([...e.target.files]);e.target.value=''};
-const drop=$('rg-drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});drop.addEventListener('dragleave',()=>drop.classList.remove('over'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles([...e.dataTransfer.files])});
-document.addEventListener('paste',e=>{if(document.getElementById('guild-toi-uu-phong').hidden)return;const t=e.target;if(t&&(t.closest('input,textarea,[contenteditable="true"]')))return;const fs=[...(e.clipboardData?.items||[])].filter(x=>x.kind==='file'&&x.type.startsWith('image/')).map(x=>x.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addFiles(fs)}});
-$('rg-preview-close').onclick=()=>$('rg-preview').classList.remove('show');$('rg-preview').onclick=e=>{if(e.target.id==='rg-preview')e.currentTarget.classList.remove('show')};
-const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
-$('rg-export').onclick=async()=>{try{const images=[];for(const x of items)images.push({...x,blob:await b64(x.blob)});const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({version:1,folders,images})],{type:'application/json'}));a.href=url;a.download='rollercoin-thu-vien-anh.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}catch(e){status('Lỗi sao lưu: '+e.message)}};
-$('rg-import').onclick=()=>$('rg-import-file').click();$('rg-import-file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());if(data.version!==1||!Array.isArray(data.folders)||!Array.isArray(data.images))throw Error('File JSON không đúng định dạng');if(!confirm('Nhập '+data.images.length+' ảnh? Ảnh có ID trùng sẽ được cập nhật.'))return;for(const f of data.folders){if(typeof f.id!=='string'||typeof f.name!=='string')continue;await req(store('folders','readwrite').put({id:f.id,name:f.name,order:Number(f.order)||0}))}for(const x of data.images){if(typeof x.id!=='string'||typeof x.folder!=='string'||typeof x.blob!=='string'||!x.blob.startsWith('data:image/'))continue;const resp=await fetch(x.blob);const blob=await resp.blob();await req(store('images','readwrite').put({id:x.id,folder:x.folder,name:String(x.name||'Ảnh'),order:Number(x.order)||0,blob}))}await load();status('Khôi phục thư viện thành công.')}catch(err){status('Không thể nhập: '+err.message)}finally{e.target.value=''}};
-openDB().then(d=>{db=d;load()}).catch(e=>status('Không thể mở IndexedDB: '+e.message));
 })();
 </script>
 <script id="guild-freon-script">
