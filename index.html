@@ -181,6 +181,10 @@
 .exp-owned-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 #exp-owned-feedback{font-size:13px;color:#b9cde6}
 .exp-owned-remove{margin-top:8px}
+.exp-charge-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+.exp-charge-fields label{display:flex;align-items:center;gap:6px;font-size:13px}
+.exp-charge-fields input{width:6em}
+.exp-charge-fields select{width:auto}
 .exp-owned-level{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:#e9f0ff}
 .exp-owned-level input{width:86px;min-width:0;margin:0}
 .exp-owned-body p{font-size:13px;color:#b9cde6;margin:0 0 8px}
@@ -5776,6 +5780,44 @@ function expeditionOwnedSkillPlan(hamster, level) {
 }
 const expeditionOwnedKey='rc_expedition_owned_v1';
 let expeditionRows=[];
+const expeditionChargeGap=5; // Maximum drop in survival, in percentage points.
+function expeditionChargeOptions(hamster){
+ const ult=hamster?.ultimate;
+ const valid=n=>Number.isInteger(n)&&n>0&&n<=10000;
+ const tiers=(ult?.tiers||[]).filter(t=>valid(t.tier)&&valid(t.charge_points))
+  .map(t=>({tier:t.tier,points:t.charge_points})).sort((a,b)=>a.points-b.points);
+ if (tiers.length) return tiers;
+ if (valid(ult?.charge_points)) return [{tier:0,points:ult.charge_points}];
+ // These two new catalog cards do not provide Ultimate metadata yet.
+ // https://rollercoin.com/blog/new-season-slope-to-the-top
+ switch (lookupKey(hamster?.name||'')){
+  case 'frosty': return [{tier:0,points:24}];
+  case 'deerham': return [18,24,30].map((points,i)=>({tier:i+1,points}));
+  default: return [];
+ }
+}
+function expeditionChargeState(hamster,row){
+ const options=expeditionChargeOptions(hamster), last=options.at(-1);
+ if (!last) return null;
+ const target=options.find(t=>t.tier===row.chargeTier)??last;
+ const current=Number.isInteger(row.charge)?Math.min(last.points,Math.max(0,row.charge)):last.points;
+ return {options,target,max:last.points,current,missing:Math.max(0,target.points-current)};
+}
+function expeditionChargeFields(row,assigned){
+ const c=row.charge;
+ if (!c) return '';
+ const id=esc(row.id);
+ const tiers=c.options.length>1?'<label>Bậc Ultimate <select data-exp-charge-tier="'+id+'">'+c.options.map(t=>
+  '<option value="'+t.tier+'"'+(t.tier===c.target.tier?' selected':'')+'>Bậc '+t.tier+' · '+t.points+' điểm</option>').join('')+'</select></label>':'';
+ const gain=assigned&&c.missing>0?Math.min(c.max-c.current,Math.floor(assigned.hours)):0;
+ const note=gain>0?'Nếu thắng: +'+gain+' điểm'+
+  (gain>=c.missing?' · Đủ sạc cho mốc đã chọn.':' · Còn thiếu '+(c.missing-gain)+' điểm.') :
+  c.missing?'Còn thiếu '+c.missing+' điểm.':'Đã đủ điểm cho mốc đã chọn.';
+ return '<div class="exp-charge-fields"><label>Điểm sạc hiện tại <input type="number" min="0" max="'+c.max+
+  '" step="1" inputmode="numeric" data-exp-charge="'+id+'" value="'+c.current+'"> / '+c.max+'</label>'+tiers+
+  (c.current>=c.options[0].points?'<button type="button" class="secondary" data-exp-charge-empty="'+id+'">Vừa dùng Ultimate</button>':'')+
+  '</div><p>'+esc(note)+'</p>';
+}
 function expeditionOwnedBounds(hamster){
  const first=expeditionStartingLevel(hamster);
  return {first,max:Math.max(first,expeditionSample(hamster)?.maxLevel ?? expeditionMaxLevel)};
@@ -5792,7 +5834,9 @@ function loadExpeditionOwned(){
    if (!Number.isSafeInteger(row?.id)||row.id<1||ids.has(row.id)||
        typeof row.type!=='string'||!row.type||!Number.isInteger(row.level)||row.level<1||row.level>200) return [];
    ids.add(row.id);
-   return [{id:row.id,type:row.type,level:row.level}];
+   return [{id:row.id,type:row.type,level:row.level,
+    ...(Number.isInteger(row.charge)&&row.charge>=0&&row.charge<=10000?{charge:row.charge}:{}),
+    ...(Number.isInteger(row.chargeTier)&&row.chargeTier>=1&&row.chargeTier<=100?{chargeTier:row.chargeTier}:{})}];
   });
  }catch{return [];}
 }
@@ -5834,7 +5878,7 @@ function expeditionOwnedPlan(rows, catalog, maps) {
    useBaseline ? (bonus ? 'Tỷ lệ nguồn + kỹ năng' : 'Tỷ lệ từ nguồn') :
    results.some(map=>map.chance!=null) ? 'Tỷ lệ ước tính' : '';
   return [{id:String(row.id),name:hamster.name+(copy>1?' #'+copy:''),stats,level,first,max,
-   power:freonHasPower(hamster),builds,mode,results,index}];
+   power:freonHasPower(hamster),builds,mode,results,index,charge:expeditionChargeState(hamster,row)}];
  }).sort((a,b)=>Number(b.power)-Number(a.power) ||
   (Number.isFinite(b.stats)?b.stats:-1)-(Number.isFinite(a.stats)?a.stats:-1) || a.index-b.index);
 }
@@ -5844,7 +5888,13 @@ function expeditionAssignOnce(rows) {
   // The list is already in hamster priority and survival order.
   const candidates = row.results.filter(map=>map.hours!==3 && Number.isFinite(map.chance));
   const key = map=>lookupKey(map.name)||map.name.trim().toLowerCase();
-  const assigned = candidates.find(map=>!used.has(key(map))) || null;
+  const free = candidates.filter(map=>!used.has(key(map)));
+  const safest = free[0] || null;
+  const needed = row.charge?.missing;
+  const enough = safest && needed>0 ? free.filter(map=>Math.floor(map.hours)>=needed &&
+   Math.round((safest.chance-map.chance)*100)<=expeditionChargeGap*100)
+   .sort((a,b)=>b.chance-a.chance || a.hours-b.hours)[0] : null;
+  const assigned = enough || safest;
   if (assigned) used.add(key(assigned));
   return {...row,assigned,waiting:!assigned && candidates.length>0};
  });
@@ -5882,6 +5932,7 @@ function renderOwnedExpeditions(){
     '<p>Thời lượng gốc: '+top.hours+' giờ · '+esc(row.mode)+'</p>'+(skills?'<p>Kỹ năng gợi ý: '+skills+'</p>':'') :
     '<p>'+(row.waiting ? 'Các ải phù hợp đã được xếp cho Hamster ưu tiên trước.' :
      Number.isFinite(row.stats) ? 'Không có tỷ lệ sinh tồn cho ải đủ điều kiện.' : 'Chưa đủ chỉ số để tính sinh tồn.')+'</p>')+
+   expeditionChargeFields(row,top)+
    '<button type="button" class="secondary exp-owned-remove" data-exp-owned-remove="'+esc(row.id)+'" aria-label="Xóa '+esc(row.name)+' khỏi Expeditions">Xóa khỏi Expeditions</button></div></details>';
  }).join('');
 }
@@ -5916,11 +5967,41 @@ function initOwnedExpeditions(){
   announce(saved?'Đã thêm '+hamster.name+' vào Expeditions.':'Đã thêm, nhưng trình duyệt không lưu được danh sách.');
  });
  list.addEventListener('click',event=>{
+  const reset=event.target.closest?.('button[data-exp-charge-empty]');
+  if (reset?.dataset.expChargeEmpty){
+   const row=expeditionRows.find(h=>String(h.id)===reset.dataset.expChargeEmpty);
+   if (!row || !expeditionChargeState(hamsterRecord(row.type),row)) return;
+   row.charge=0;
+   if (!saveExpeditionOwned()) announce('Trình duyệt không lưu được điểm sạc.');
+   renderOwnedExpeditions();
+   list.querySelector?.('input[data-exp-charge="'+String(row.id)+'"]')?.focus({preventScroll:true});
+   return;
+  }
   const button=event.target.closest('button[data-exp-owned-remove]');
   if (!button) return;
   removeAt(expeditionRows.findIndex(row=>String(row.id)===button.dataset.expOwnedRemove));
  });
  list.addEventListener('change',event=>{
+  const chargeField=event.target.closest?.('[data-exp-charge],[data-exp-charge-tier]');
+  if (chargeField && (chargeField.dataset.expCharge!=null || chargeField.dataset.expChargeTier!=null)){
+   const id=chargeField.dataset.expCharge??chargeField.dataset.expChargeTier;
+   const row=expeditionRows.find(h=>String(h.id)===id);
+   const c=row&&expeditionChargeState(hamsterRecord(row.type),row);
+   if (!c) return;
+   if (chargeField.dataset.expChargeTier!=null){
+    const tier=c.options.find(t=>String(t.tier)===chargeField.value);
+    if (!tier) return;
+    row.chargeTier=tier.tier;
+   }else{
+    const n=Number(chargeField.value);
+    row.charge=chargeField.value!==''&&Number.isFinite(n)?Math.min(c.max,Math.max(0,Math.round(n))):c.current;
+   }
+   if (!saveExpeditionOwned()) announce('Trình duyệt không lưu được điểm sạc.');
+   const focused=document.activeElement===chargeField;
+   renderOwnedExpeditions();
+   if (focused) list.querySelector?.('[data-exp-charge'+(chargeField.dataset.expChargeTier!=null?'-tier':'')+'="'+id+'"]')?.focus({preventScroll:true});
+   return;
+  }
   const field=event.target.closest('input[data-exp-owned-level]');
   const row=field&&expeditionRows.find(h=>String(h.id)===field.dataset.expOwnedLevel);
   const hamster=row&&hamsterRecord(row.type);
