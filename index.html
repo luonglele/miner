@@ -391,12 +391,13 @@
   <p id="rc-room-status" class="rc-text-note" role="status"></p>
   <div id="rc-room-preview" hidden>
     <div class="rc-text-review"><table>
-      <thead><tr><th>Loại</th><th>Thiết bị</th><th>Power (GH/s)</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th></tr></thead>
+      <thead><tr><th>Loại</th><th>Thiết bị</th><th>Power</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th></tr></thead>
       <tbody id="rc-room-rows"></tbody>
     </table></div>
     <div class="actions">
       <button id="rc-room-replace" type="button">Dùng danh sách của phòng</button>
       <button id="rc-room-add" type="button" class="secondary">Thêm vào danh sách hiện tại</button>
+      <button id="rc-room-download" type="button" class="secondary">Tải bố trí hiện tại</button>
     </div>
   </div>
 </div>
@@ -6304,8 +6305,11 @@ function downloadPlanTxt(event){
  });
  const data=layout.closest('.result').dataset;
  const summary=['Power gốc: '+data.planBase,'Bonus Miner: +'+data.planMinerBonus+'%','Bonus Rack: +'+data.planRackBonus,'Bonus chuột: +'+data.planHamsterBonus,'Tổng đào: '+data.planTotal].join('\r\n');
- const blob=new Blob(['\uFEFF'+summary+'\r\n\r\nBố trí đề xuất\r\n\r\n'+blocks.join('\r\n\r\n')+'\r\n'],{type:'text/plain;charset=utf-8'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bo-tri-de-xuat.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ downloadLayoutTxt('Bố trí đề xuất','bo-tri-de-xuat.txt',summary,blocks);
+}
+function downloadLayoutTxt(title,filename,summary,blocks){
+ const blob=new Blob(['\uFEFF'+summary+'\r\n\r\n'+title+'\r\n\r\n'+blocks.join('\r\n\r\n')+'\r\n'],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 $('result').addEventListener('click',downloadPlanTxt);
 function output(html){planAccess.setHtml(html)}
@@ -6661,6 +6665,89 @@ $('rc-import-text').onclick=()=>{
     }
   }
 
+  function roomPower(gh) {
+    const units = Object.keys(FACTOR);
+    let index = units.length - 1;
+    while (index > 0 && gh < 1000 ** index) index--;
+    return {power: gh / 1000 ** index, unit: units[index]};
+  }
+
+  function byPosition(a, b) {
+    return (a.placement?.y ?? Infinity) - (b.placement?.y ?? Infinity) ||
+      (a.placement?.x ?? Infinity) - (b.placement?.x ?? Infinity);
+  }
+
+  function downloadCurrentLayout() {
+    if (!pendingRoom) return;
+    const {roomList, rackEntries, minerEntries, skipped} = pendingRoom;
+    const rooms = new Map();
+    const numberedRacks = new Map();
+    for (const room of roomList) {
+      const level = room.room_info?.level;
+      if (room._id) rooms.set(room._id, {level, racks: []});
+    }
+    const placedRacks = rackEntries.slice().sort(byPosition);
+    const racksById = new Map();
+    const rackIndexes = new Map();
+    for (const [index, rack] of placedRacks.entries()) {
+      const roomId = rack.placement?.user_room_id;
+      const level = rack.placement?.room_level;
+      const roomKey = roomId || roomList.find(room => room.room_info?.level === level)?._id || level;
+      if (!rooms.has(roomKey)) rooms.set(roomKey, {level, racks: []});
+      rooms.get(roomKey).racks.push(rack);
+      rackIndexes.set(rack, index);
+      if (rack.id) racksById.set(rack.id, {index, entries: []});
+    }
+
+    const placedMiners = [], assign = [];
+    let unmatched = 0;
+    for (const miner of minerEntries.slice().sort(byPosition)) {
+      const entry = racksById.get(miner.placement?.user_rack_id);
+      if (!entry) {
+        unmatched++;
+        continue;
+      }
+      entry.entries.push(miner);
+      assign.push(entry.index);
+      placedMiners.push({...miner, eh: miner.power * FACTOR[miner.unit],
+        key: norm(miner.name) + '|' + miner.bonus.toFixed(6)});
+    }
+    const totals = evaluateLayout(placedMiners, placedRacks, assign, {hamster: hamsterConfig()});
+    const blocks = [...rooms.values()].sort((a, b) => (a.level ?? Infinity) - (b.level ?? Infinity))
+      .map((room, index) => {
+        const level = Number.isInteger(room.level) ? room.level : index;
+        const capacity = ROOM_CAPACITIES[level];
+        const count = room.racks.length + (capacity ? '/' + capacity : '');
+        const rackBlocks = room.racks.map(rack => {
+          const number = (numberedRacks.get(rack.name) || 0) + 1;
+          numberedRacks.set(rack.name, number);
+          const bonus = rack.bonus ? ' | Bonus +' + rack.bonus + '%' : '';
+          const assigned = racksById.get(rack.id)?.entries || [];
+          const groups = new Map();
+          for (const miner of assigned) {
+            const label = miner.name + miner.variant + ' (' + miner.power + ' ' + miner.unit + ', ' + miner.slots + ' Cells)';
+            groups.set(label, (groups.get(label) || 0) + 1);
+          }
+          const lines = [...groups].map(([label, qty]) => '  - ' + (qty > 1 ? qty + '× ' : '') + label);
+          const used = totals.used[rackIndexes.get(rack)];
+          return [rack.name + ' #' + number + ' (' + used + '/' + rack.slots + ' Cells' + bonus + ')',
+            ...(lines.length ? lines : ['  - Trống'])].join('\r\n');
+        });
+        return ['Room ' + (level + 1) + ' · ' + count + ' rack',
+          rackBlocks.join('\r\n\r\n') || 'Chưa lắp rack.'].join('\r\n');
+      });
+    if (unmatched) blocks.push('Có ' + unmatched + ' miner thiếu thông tin kệ trong dữ liệu phòng.');
+    if (skipped) blocks.push('Có ' + skipped + ' thiết bị thiếu thông số hợp lệ.');
+    const summary = [
+      'Power gốc: ' + showP(totals.base),
+      'Bonus Miner: +' + fmt(totals.mb) + '%',
+      'Bonus Rack: +' + showP(totals.rackPower),
+      'Bonus chuột: +' + showP(totals.hamsterPower),
+      'Tổng đào: ' + showP(totals.power)
+    ].join('\r\n');
+    downloadLayoutTxt('Bố trí hiện tại', 'bo-tri-hien-tai.txt', summary, blocks);
+  }
+
   function roomInventory(data) {
     const room = unwrap(data, value => {
       const valid = key => Array.isArray(value[key]) || value[key] === null;
@@ -6671,6 +6758,7 @@ $('rc-import-text').onclick=()=>{
     if (!room) throw Error('JSON chưa có danh sách miners và racks của phòng.');
 
     const rows = new Map();
+    const rackEntries = [], minerEntries = [];
     let skipped = 0;
     for (const [type, items] of [['Miner', room.miners || []], ['Rack', room.racks || []]]) {
       const isMiner = type === 'Miner';
@@ -6687,15 +6775,19 @@ $('rc-import-text').onclick=()=>{
         const variant = isMiner && item.level > 0 ? ' · Lv. ' + item.level : '';
         const key = JSON.stringify([type, isMiner ? item.miner_id : item.rack_id,
           item.level, item.type, name, power, bonus, slots]);
+        const converted = isMiner ? roomPower(power) : {power: 0, unit: 'GH/s'};
+        const row = {type, name, variant, ...converted, bonus, slots, qty: 1};
+        (isMiner ? minerEntries : rackEntries).push({...row, id: item._id, placement: item.placement});
         const existing = rows.get(key);
         if (existing) {
           existing.qty++;
         } else {
-          rows.set(key, {type, name, variant, power, unit: 'GH/s', bonus, slots, qty: 1});
+          rows.set(key, row);
         }
       }
     }
-    return {rows: [...rows.values()], rooms: room.rooms?.length, skipped};
+    return {rows: [...rows.values()], rooms: room.rooms?.length, skipped,
+      roomList: Array.isArray(room.rooms) ? room.rooms.filter(Boolean) : [], rackEntries, minerEntries};
   }
 
   function resetPreview() {
@@ -6710,7 +6802,7 @@ $('rc-import-text').onclick=()=>{
     for (const row of rows) {
       const tr = body.insertRow();
       for (const value of [row.type, row.name + row.variant,
-        row.type === 'Miner' ? row.power.toLocaleString('vi-VN') : '—',
+        row.type === 'Miner' ? row.power.toLocaleString('vi-VN', {maximumSignificantDigits: 15}) + ' ' + row.unit : '—',
         row.bonus.toLocaleString('vi-VN', {maximumFractionDigits: 6}), row.slots, row.qty]) {
         tr.insertCell().textContent = value;
       }
@@ -6721,6 +6813,7 @@ $('rc-import-text').onclick=()=>{
       ? 'Đã đọc ' + roomCount + count('Miner') + ' miner và ' + count('Rack') + ' rack đang đặt.'
       : 'Phòng này chưa có miner hoặc rack hợp lệ để nhập.';
     if (skipped) status.textContent += ' Bỏ qua ' + skipped + ' thiết bị thiếu thông số hợp lệ.';
+    $('rc-room-download').disabled = !pendingRoom.rackEntries.length;
     preview.hidden = rows.length === 0;
   }
 
@@ -6784,6 +6877,7 @@ $('rc-import-text').onclick=()=>{
 
   $('rc-room-replace').addEventListener('click', () => applyRoom(true));
   $('rc-room-add').addEventListener('click', () => applyRoom(false));
+  $('rc-room-download').addEventListener('click', downloadCurrentLayout);
 })();
 </script>
 
