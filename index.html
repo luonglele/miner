@@ -179,7 +179,7 @@
 .exp-owned-power.has-power{color:#ffe2a5;border-color:#7a6443}
 .exp-owned-body{border-top:1px solid #395471;margin-top:10px;padding-top:8px}
 .exp-owned-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
-.exp-owned-actions span{font-size:13px;color:#b9cde6}
+#exp-owned-feedback{font-size:13px;color:#b9cde6}
 .exp-owned-remove{margin-top:8px}
 .exp-owned-level{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:#e9f0ff}
 .exp-owned-level input{width:86px;min-width:0;margin:0}
@@ -486,6 +486,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         </div>
         <div class="exp-owned-actions">
           <button type="button" id="exp-owned-add" disabled>+ Sở hữu</button>
+          <button type="button" class="secondary" id="exp-owned-minus" aria-label="Bỏ một Hamster khỏi Expeditions" hidden disabled>−</button>
+          <span id="exp-owned-count" class="hc-ownership" hidden></span>
           <span id="exp-owned-feedback" role="status"></span>
         </div>
         <div class="exp-bonuses" id="exp-bonuses" hidden>
@@ -5686,7 +5688,7 @@ function expeditionCard(expedition, chance) {
 function renderExpeditionResults() {
  const hamster = hamsterRecord($('exp-hamster').value);
  const level = updateExpeditionLevelPicker(hamster);
- $('exp-owned-add').disabled = !hamster;
+ updateExpeditionOwnershipControls(hamster);
  $('exp-owned-feedback').textContent = '';
  const build = $('exp-build'), set = $('exp-set'), ultimate = $('exp-ultimate');
  const sameHamster = expeditionHamsterId === (hamster?.id || '');
@@ -5847,7 +5849,17 @@ function expeditionAssignOnce(rows) {
   return {...row,assigned,waiting:!assigned && candidates.length>0};
  });
 }
+function updateExpeditionOwnershipControls(hamster){
+ const count=hamster ? expeditionRows.filter(row=>row.type===hamster.id).length : 0;
+ const add=$('exp-owned-add'), minus=$('exp-owned-minus'), owned=$('exp-owned-count');
+ add.disabled=!hamster;
+ minus.hidden=minus.disabled=!count;
+ minus.setAttribute('aria-label',hamster?'Bỏ một '+hamster.name+' khỏi Expeditions':'Bỏ một Hamster khỏi Expeditions');
+ owned.hidden=!count;
+ owned.textContent=count?'Sở hữu ×'+count:'';
+}
 function renderOwnedExpeditions(){
+ updateExpeditionOwnershipControls(hamsterRecord($('exp-hamster').value));
  const panel=$('guild-expeditions');
  if (!panel || panel.hidden) return;
  const list=$('exp-owned-results');
@@ -5877,6 +5889,21 @@ function initOwnedExpeditions(){
  expeditionRows=loadExpeditionOwned();
  const list=$('exp-owned-results'), feedback=$('exp-owned-feedback');
  const announce=text=>{feedback.textContent=text;};
+ const removeAt=index=>{
+  if (index<0) return;
+  expeditionRows.splice(index,1);
+  const saved=saveExpeditionOwned();
+  renderOwnedExpeditions();
+  announce(saved?'Đã bớt một Hamster trong Expeditions.':'Đã bớt, nhưng trình duyệt không lưu được thay đổi.');
+ };
+ $('exp-owned-minus').addEventListener('click',()=>{
+  const hamster=hamsterRecord($('exp-hamster').value);
+  if (!hamster) return;
+  let index=expeditionRows.length-1;
+  while(index>=0 && expeditionRows[index].type!==hamster.id) index--;
+  removeAt(index);
+  if ($('exp-owned-minus').hidden) $('exp-owned-add').focus({preventScroll:true});
+ });
  $('exp-owned-add').addEventListener('click',()=>{
   const hamster=hamsterRecord($('exp-hamster').value);
   if (!hamster) return;
@@ -5891,12 +5918,7 @@ function initOwnedExpeditions(){
  list.addEventListener('click',event=>{
   const button=event.target.closest('button[data-exp-owned-remove]');
   if (!button) return;
-  const index=expeditionRows.findIndex(row=>String(row.id)===button.dataset.expOwnedRemove);
-  if (index<0) return;
-  expeditionRows.splice(index,1);
-  const saved=saveExpeditionOwned();
-  renderOwnedExpeditions();
-  announce(saved?'Đã xóa khỏi Expeditions.':'Đã xóa, nhưng trình duyệt không lưu được thay đổi.');
+  removeAt(expeditionRows.findIndex(row=>String(row.id)===button.dataset.expOwnedRemove));
  });
  list.addEventListener('change',event=>{
   const field=event.target.closest('input[data-exp-owned-level]');
