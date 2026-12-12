@@ -163,6 +163,26 @@
 .exp-card progress{width:100%;height:8px;accent-color:#5ce0d0}
 @media(max-width:840px){.exp-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.exp-results{grid-template-columns:minmax(0,1fr)}.exp-controls{grid-template-columns:minmax(0,1fr) 92px}.exp-controls label:first-child{grid-column:1/-1}}
+#exp-owned{margin-top:24px}
+#exp-owned h2{margin-bottom:6px}
+#exp-owned-status{margin:0 0 10px}
+#exp-owned-results{display:grid;gap:8px}
+.exp-owned-card{border:1px solid #395471;background:#15213a;border-radius:10px;padding:10px 12px;color:#e9f0ff}
+.exp-owned-card summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr) auto 10px;align-items:center;gap:10px}
+.exp-owned-card summary::-webkit-details-marker{display:none}
+.exp-owned-card summary::after{content:'▸';color:#b9cde6}
+.exp-owned-card[open] summary::after{content:'▾'}
+.exp-owned-name,.exp-owned-best{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.exp-owned-name small,.exp-owned-body small{color:#b9cde6}
+.exp-owned-best small,.exp-owned-body li strong{color:#67ecce;font-variant-numeric:tabular-nums}
+.exp-owned-power{color:#b9cde6;font-size:11px;border:1px solid #395471;border-radius:20px;padding:3px 6px;white-space:nowrap}
+.exp-owned-power.has-power{color:#ffe2a5;border-color:#7a6443}
+.exp-owned-body{border-top:1px solid #395471;margin-top:10px;padding-top:8px}
+.exp-owned-body p{font-size:13px;color:#b9cde6;margin:0 0 8px}
+.exp-owned-body ol{margin:0;padding-left:22px}
+.exp-owned-body li{margin:0 0 4px;padding:2px 0}
+.exp-owned-body li strong{float:right;margin-left:8px}
+@media(max-width:540px){.exp-owned-card summary{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 10px;gap:6px}.exp-owned-power{grid-row:2;justify-self:start}.exp-owned-card summary::after{grid-column:3;grid-row:1}}
 </style>
 <style id="guild-freon-style">
 #guild-freon{max-width:1330px;--fr-cyan:#55ddd8;--fr-gold:#ffc15d;--fr-line:#334055;--fr-muted:#b4c2d6}
@@ -470,6 +490,11 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       <h2>Các ải Expedition</h2>
       <p id="exp-summary" class="exp-summary" role="status"></p>
       <div id="exp-results" class="exp-results"></div>
+      <section id="exp-owned" class="panel" aria-labelledby="exp-owned-title">
+        <h2 id="exp-owned-title">Điều phối Hamster</h2>
+        <p id="exp-owned-status" class="exp-summary" role="status"></p>
+        <div id="exp-owned-results"></div>
+      </section>
     </section>
     <section id="guild-event" class="guild-content" data-guild-page aria-labelledby="guild-event-title" hidden>
       <h1 id="guild-event-title" tabindex="-1">Event</h1>
@@ -5708,7 +5733,91 @@ function updateExpeditionHamsters() {
  renderExpeditionResults();
 }
 
+/* Điều phối Expeditions: một danh sách đề xuất riêng, dùng chung Hamsters sở hữu. */
+function expeditionOwnedSkillPlan(hamster, level) {
+ const delta = option => (option.effects || []).reduce((sum, effect) =>
+  sum + (effect.type === 'survival' ? Number(levelValue(effect,level)) || 0 : 0), 0);
+ const builds = [];
+ for (const slot of hamster.builder?.slots || []) {
+  let best = null;
+  for (const option of slot.options || []) {
+   const bonus = delta(option);
+   if (bonus > 0 && (!best || bonus > best.bonus)) best = {slot:slot.slot,name:option.name,bonus};
+  }
+  if (best) builds.push(best);
+ }
+ return {builds,bonus:builds.reduce((sum,plan)=>sum+plan.bonus,0)};
+}
+function expeditionOwnedPlan(rows, catalog, maps) {
+ const count = new Map();
+ return rows.flatMap((row,index) => {
+  const hamster = catalog.find(item => item.id === row.type);
+  if (!hamster) return [];
+  const copy = (count.get(row.type) || 0) + 1;
+  count.set(row.type,copy);
+  const sample = expeditionSample(hamster), first = expeditionStartingLevel(hamster);
+  const max = Math.max(first,sample?.maxLevel ?? expeditionMaxLevel);
+  const level = Math.min(max,Math.max(first,Math.round(Number(row.level) || first)));
+  const custom = row.stats != null && Number.isFinite(Number(row.stats)) && Number(row.stats) >= 0;
+  const stats = custom ? Number(row.stats) : sample?.level === level && Number.isFinite(sample.stats)
+   ? sample.stats : expeditionTotalStats(hamster,level);
+  const {builds,bonus} = expeditionOwnedSkillPlan(hamster,level);
+  const passive = at => (hamster.abilities || []).reduce((sum,e) =>
+   sum + (e.type === 'survival' ? Number(levelValue(e,at)) || 0 : 0),0);
+  const baseline = !!sample && level === sample.level && stats === sample.stats;
+  const consistent = !sample || maps.every(map =>
+   Math.abs(expeditionChance(sample.stats,map.difficulty,passive(sample.level)) - sample.rates[map.name]) <= 0.06);
+  const guaranteed = row.ultimate && hamster.ultimate?.type === 'guaranteed_survival';
+  const boosted = hamsterBaseTotal(hamster.ultimate?.active_stats) ?? 300;
+  const effective = row.ultimate && hamster.ultimate?.type === 'boost_mode' && Number.isFinite(stats)
+   ? Math.max(stats,boosted) : stats;
+  const useBaseline = baseline && effective === stats;
+  const results = maps.map(map => {
+   const rate = useBaseline ? sample.rates[map.name] : null;
+   const chance = guaranteed ? expeditionChance(0,map.difficulty,0,true) :
+    Number.isFinite(rate) ? Math.min(100,Math.round((rate+bonus)*100)/100) :
+    Number.isFinite(effective) && consistent ? expeditionChance(effective,map.difficulty,passive(level)+bonus) : null;
+   return {name:map.name,hours:map.hours,chance};
+  }).sort((a,b)=>(b.chance ?? -1)-(a.chance ?? -1));
+  const mode = guaranteed ? 'Ultimate bảo đảm sinh tồn' :
+   useBaseline ? (bonus ? 'Tỷ lệ nguồn + kỹ năng' : 'Tỷ lệ từ nguồn') :
+   results.some(map=>map.chance!=null) ? 'Tỷ lệ ước tính' : '';
+  return [{id:String(row.id),name:hamster.name+(copy>1?' #'+copy:''),stats,level,
+   power:freonHasPower(hamster),builds,mode,results,index}];
+ }).sort((a,b)=>Number(b.power)-Number(a.power) ||
+  (Number.isFinite(b.stats)?b.stats:-1)-(Number.isFinite(a.stats)?a.stats:-1) || a.index-b.index);
+}
+function renderOwnedExpeditions(){
+ const panel=$('guild-expeditions');
+ if (!panel || panel.hidden) return;
+ const list=$('exp-owned-results');
+ const rows=expeditionOwnedPlan(hamsterRows,hamsterCatalog.hamsters,expeditions);
+ const open=new Set([...list.querySelectorAll('details[open]')].map(x=>x.dataset.expOwned));
+ $('exp-owned-status').textContent=rows.length ? rows.length+' Hamster sở hữu · Bấm vào từng con để xem các ải.' :
+  'Chưa có Hamster nào. Bấm + Sở hữu ở trang Hamsters để thêm.';
+ const percent=x=>expeditionPercent.format(x)+'%';
+ list.innerHTML=rows.map((row,index)=>{
+  const top=row.results.find(item=>item.chance!=null);
+  const meta='Cấp '+row.level+' · Tổng chỉ số: '+(Number.isFinite(row.stats)?row.stats:'chưa rõ');
+  const skills=row.builds.map(x=>'Ô '+esc(x.slot)+' · '+esc(x.name || 'Kỹ năng sinh tồn')+' (+'+x.bonus+'%)').join(' · ');
+  return '<details class="exp-owned-card" data-exp-owned="'+esc(row.id)+'"'+(open.has(row.id)?' open':'')+'>'+
+   '<summary><span class="exp-owned-name"><strong>'+(index+1)+'. '+esc(row.name)+'</strong><small>'+
+   esc(meta)+'</small></span><span class="exp-owned-best">'+(top?'<strong>'+esc(top.name)+'</strong><small>'+percent(top.chance)+'</small>':'Chưa có tỷ lệ')+
+   '</span><span class="exp-owned-power'+(row.power?' has-power':'')+'">'+(row.power?'x Power':'Không x Power')+'</span></summary>'+
+   '<div class="exp-owned-body">'+(skills?'<p>Kỹ năng gợi ý: '+skills+'</p>':'')+
+   (top?'<p>'+esc(row.mode)+'</p><ol>'+row.results.map(item=>'<li><span>'+esc(item.name)+' <small>· '+item.hours+' giờ gốc</small></span><strong>'+
+    (item.chance==null?'Chưa có tỷ lệ':percent(item.chance))+'</strong></li>').join('')+'</ol>':
+    '<p>'+ (Number.isFinite(row.stats) ? 'Nguồn chưa có tỷ lệ cho cấu hình này.' : 'Chưa đủ chỉ số để tính sinh tồn.') +'</p>')+'</div></details>';
+ }).join('');
+}
+function initOwnedExpeditions(){
+ for (const event of ['guildpagechange','rc-freon-owned-change','rc-freon-expeditions-change'])
+  document.addEventListener(event,renderOwnedExpeditions);
+ renderOwnedExpeditions();
+}
+
 function initExpeditions() {
+ initOwnedExpeditions();
  $('exp-search').addEventListener('input', updateExpeditionHamsters);
  for (const id of ['exp-hamster','exp-level','exp-build','exp-set','exp-ultimate']) {
   $(id).addEventListener('change', renderExpeditionResults);
@@ -7022,9 +7131,7 @@ const FreonRotation = (() => {
   ]));
   list.replaceChildren(...current.map(event => eventCard(event,open,plans)));
   status.textContent = (current.length ? current.length + ' sự kiện theo lịch Việt Nam.' : 'Chưa có sự kiện theo lịch Việt Nam hôm nay.') +
-   (eventFeedTime(data) ? ' Cập nhật lúc ' + new Intl.DateTimeFormat('vi-VN',{
-    timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'
-   }).format(eventFeedTime(data)) + ' (giờ Việt Nam).' : ' Đang dùng dữ liệu có sẵn.') +
+   (eventFeedTime(data) ? '' : ' Đang dùng dữ liệu có sẵn.') +
    (failed || data.staleCategories?.length || (eventFeedTime(data) && now-eventFeedTime(data)>=15*60*1000)
     ? ' Dữ liệu có thể đang chậm.' : '');
  }
