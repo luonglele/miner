@@ -5891,10 +5891,11 @@ function expeditionAssignOnce(rows) {
   const free = candidates.filter(map=>!used.has(key(map)));
   const safest = free[0] || null;
   const needed = row.charge?.missing;
-  const enough = safest && needed>0 ? free.filter(map=>Math.floor(map.hours)>=needed &&
-   Math.round((safest.chance-map.chance)*100)<=expeditionChargeGap*100)
+  const near = safest ? free.filter(map=>Math.round((safest.chance-map.chance)*100)<=expeditionChargeGap*100) : [];
+  const enough = needed>0 ? near.filter(map=>Math.floor(map.hours)>=needed)
    .sort((a,b)=>b.chance-a.chance || a.hours-b.hours)[0] : null;
-  const assigned = enough || safest;
+  const longest = row.power && needed===0 ? near.sort((a,b)=>b.hours-a.hours || b.chance-a.chance)[0] : null;
+  const assigned = enough || longest || safest;
   if (assigned) used.add(key(assigned));
   return {...row,assigned,waiting:!assigned && candidates.length>0};
  });
