@@ -5845,13 +5845,13 @@ function renderOwnedExpeditions(){
  const rows=expeditionAssignOnce(expeditionOwnedPlan(hamsterRows,hamsterCatalog.hamsters,expeditions));
  const open=new Set([...list.querySelectorAll('details[open]')].map(x=>x.dataset.expOwned));
  const assignedCount=rows.filter(row=>row.assigned).length;
- $('exp-owned-status').textContent=rows.length ? 'Xếp '+assignedCount+'/'+rows.length+' Hamster. Bấm vào từng con để chỉnh cấp.' :
+ $('exp-owned-status').textContent=rows.length ? 'Xếp '+assignedCount+'/'+rows.length+' Hamster. Bấm vào từng Hamster để chỉnh cấp.' :
   'Chưa có Hamster nào. Bấm + Sở hữu ở trang Hamsters để thêm.';
  const percent=x=>expeditionPercent.format(x)+'%';
  list.innerHTML=rows.map((row,index)=>{
   const top=row.assigned;
   const meta='Cấp '+row.level+' · Tổng chỉ số: '+(Number.isFinite(row.stats)?row.stats:'chưa rõ');
-  const skills=row.builds.map(x=>'Ô '+esc(x.slot)+' · '+esc(x.name || 'Kỹ năng sinh tồn')+' (+'+x.bonus+'%)').join(' · ');
+  const skills=row.builds.map(x=>'Ô '+esc(x.slot)+' · '+esc(x.name === 'Build 2' ? 'Tỉ lệ sống sót' : x.name || 'Kỹ năng sinh tồn')+' (+'+x.bonus+'%)').join(' · ');
   return '<details class="exp-owned-card" data-exp-owned="'+esc(row.id)+'"'+(open.has(row.id)?' open':'')+'>'+
    '<summary><span class="exp-owned-name"><strong>'+(index+1)+'. '+esc(row.name)+'</strong><small>'+
    esc(meta)+'</small></span><span class="exp-owned-best">'+(top?'<strong>'+esc(top.name)+'</strong><small>'+percent(top.chance)+'</small>':row.waiting?'Chờ ải trống':'Chưa có ải phù hợp')+
