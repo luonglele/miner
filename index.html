@@ -6566,10 +6566,33 @@ $('rc-import-text').onclick=()=>{
   const workerUrl = 'https://rollercoin-room.buluududu.workers.dev';
   const form = $('rc-room-form');
   const profile = $('rc-room-profile');
+  const submit = form.querySelector('button');
   const status = $('rc-room-status');
   const preview = $('rc-room-preview');
   const body = $('rc-room-rows');
   let pendingRoom = null;
+  let lastProfile = null;
+  let retryNotBefore = 0;
+
+  function cooldownFrom(value) {
+    if (value === null) return 60000;
+    if (/^\d+$/.test(value)) {
+      const milliseconds = Number(value) * 1000;
+      return Number.isSafeInteger(milliseconds) ? milliseconds : 60000;
+    }
+    const date = Date.parse(value);
+    return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 60000;
+  }
+
+  function waitForRetry() {
+    const remaining = retryNotBefore - Date.now();
+    if (remaining <= 0) {
+      submit.disabled = false;
+      status.textContent = 'Bạn có thể bấm Tải phòng để thử lại.';
+      return;
+    }
+    setTimeout(waitForRetry, Math.min(remaining, 2147483647));
+  }
 
   function profileUsername(input) {
     let name = input.trim();
@@ -6619,6 +6642,13 @@ $('rc-import-text').onclick=()=>{
     const url = new URL(path, workerUrl);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
     const request = await fetch(url, {signal, credentials: 'omit'});
+    if (request.status === 429) {
+      const delay = cooldownFrom(request.headers.get('Retry-After'));
+      retryNotBefore = Date.now() + delay;
+      throw Error(delay
+        ? 'API đang giới hạn lượt tải ' + label + '. Thử lại sau khoảng ' + Math.ceil(delay / 1000) + ' giây.'
+        : 'API đang giới hạn lượt tải ' + label + '. Bạn có thể thử lại.');
+    }
     if (request.status === 404) throw Error('Không tìm thấy ' + label + '.');
     if (!request.ok) {
       throw Error('Máy chủ trả lỗi HTTP ' + request.status + ' khi tải ' + label + '.');
@@ -6719,6 +6749,7 @@ $('rc-import-text').onclick=()=>{
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (submit.disabled) return;
     resetPreview();
     let name;
     try {
@@ -6728,20 +6759,26 @@ $('rc-import-text').onclick=()=>{
       return;
     }
     const signal = AbortSignal.timeout(20000);
-    const submit = form.querySelector('button');
     submit.disabled = profile.disabled = true;
     status.textContent = 'Đang tải hồ sơ và dữ liệu phòng…';
     try {
-      const user = await getJson('/profile', {userName: name}, signal, 'hồ sơ');
-      const userId = readUserId(user);
-      if (!userId) throw Error('API không trả ID cho username này. Hãy kiểm tra link hồ sơ.');
+      let userId = lastProfile?.name === name && lastProfile.expiresAt > Date.now()
+        ? lastProfile.userId : null;
+      if (!userId) {
+        const user = await getJson('/profile', {userName: name}, signal, 'hồ sơ');
+        userId = readUserId(user);
+        if (!userId) throw Error('API không trả ID cho username này. Hãy kiểm tra link hồ sơ.');
+        lastProfile = {name, userId, expiresAt: Date.now() + 300000};
+      }
       showRoom(await getJson('/room', {userId}, signal, 'phòng'));
     } catch (error) {
       status.textContent = signal.aborted ? 'Yêu cầu tải phòng quá thời gian. Hãy thử lại.'
         : error instanceof TypeError ? 'Chưa kết nối được máy chủ tải phòng. Hãy thử lại.'
         : error.message;
     } finally {
-      submit.disabled = profile.disabled = false;
+      profile.disabled = false;
+      if (retryNotBefore > Date.now()) waitForRetry();
+      else submit.disabled = false;
     }
   });
 
