@@ -6609,7 +6609,8 @@ $('rc-import-text').onclick=()=>{
 
   function readUserId(data) {
     return unwrap(data, value => {
-      const id = value.userId ?? value.user_id ?? value._id ?? value.id;
+      const id = value.userProfileResponseDto?.avatar_Id ??
+        value.userId ?? value.user_id ?? value._id ?? value.id;
       return typeof id === 'string' && /^[a-f\d]{24}$/i.test(id) ? id : null;
     }, ['data', 'result', 'user', 'profile', 'rollercoinUser']);
   }
