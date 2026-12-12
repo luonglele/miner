@@ -178,6 +178,9 @@
 .exp-owned-power{color:#b9cde6;font-size:11px;border:1px solid #395471;border-radius:20px;padding:3px 6px;white-space:nowrap}
 .exp-owned-power.has-power{color:#ffe2a5;border-color:#7a6443}
 .exp-owned-body{border-top:1px solid #395471;margin-top:10px;padding-top:8px}
+.exp-owned-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.exp-owned-actions span{font-size:13px;color:#b9cde6}
+.exp-owned-remove{margin-top:8px}
 .exp-owned-level{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:#e9f0ff}
 .exp-owned-level input{width:86px;min-width:0;margin:0}
 .exp-owned-body p{font-size:13px;color:#b9cde6;margin:0 0 8px}
@@ -480,6 +483,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <label>Tìm tên hamster<input id="exp-search" type="search" placeholder="Ví dụ: Kitsumi, BB Smoke…" autocomplete="off"></label>
           <label>Hamster<select id="exp-hamster"></select></label>
           <label>Level<select id="exp-level"></select></label>
+        </div>
+        <div class="exp-owned-actions">
+          <button type="button" id="exp-owned-add" disabled>+ Sở hữu</button>
+          <span id="exp-owned-feedback" role="status"></span>
         </div>
         <div class="exp-bonuses" id="exp-bonuses" hidden>
           <label id="exp-build-label" hidden>Kỹ năng sống sót<select id="exp-build"></select></label>
@@ -5679,6 +5686,8 @@ function expeditionCard(expedition, chance) {
 function renderExpeditionResults() {
  const hamster = hamsterRecord($('exp-hamster').value);
  const level = updateExpeditionLevelPicker(hamster);
+ $('exp-owned-add').disabled = !hamster;
+ $('exp-owned-feedback').textContent = '';
  const build = $('exp-build'), set = $('exp-set'), ultimate = $('exp-ultimate');
  const sameHamster = expeditionHamsterId === (hamster?.id || '');
  const previousBuild = sameHamster ? build.value : '';
@@ -5748,7 +5757,7 @@ function updateExpeditionHamsters() {
  renderExpeditionResults();
 }
 
-/* Điều phối Expeditions: một danh sách đề xuất riêng, dùng chung Hamsters sở hữu. */
+/* Điều phối Expeditions: danh sách sở hữu độc lập với Hamsters và Freon. */
 function expeditionOwnedSkillPlan(hamster, level) {
  const delta = option => (option.effects || []).reduce((sum, effect) =>
   sum + (effect.type === 'survival' ? Number(levelValue(effect,level)) || 0 : 0), 0);
@@ -5763,8 +5772,8 @@ function expeditionOwnedSkillPlan(hamster, level) {
  }
  return {builds,bonus:builds.reduce((sum,plan)=>sum+plan.bonus,0)};
 }
-const expeditionOwnedLevelKey='rc_expedition_owned_levels_v1';
-const expeditionOwnedLevels=new WeakMap();
+const expeditionOwnedKey='rc_expedition_owned_v1';
+let expeditionRows=[];
 function expeditionOwnedBounds(hamster){
  const first=expeditionStartingLevel(hamster);
  return {first,max:Math.max(first,expeditionSample(hamster)?.maxLevel ?? expeditionMaxLevel)};
@@ -5772,21 +5781,21 @@ function expeditionOwnedBounds(hamster){
 function expeditionClampedLevel(value,first,max){
  return Math.min(max,Math.max(first,Math.round(Number(value) || first)));
 }
-function loadOwnedExpeditionLevels(rows){
+function loadExpeditionOwned(){
  try{
-  const stored=JSON.parse(localStorage.getItem(expeditionOwnedLevelKey)||'null');
-  if (!Array.isArray(stored)||stored.length!==rows.length||!rows.every((row,i)=>stored[i]?.type===row.type)) return;
-  for (const [i,row] of rows.entries()){
-   const level=stored[i].level;
-   if (Number.isInteger(level)&&level>=1&&level<=200) expeditionOwnedLevels.set(row,level);
-  }
- }catch{}
+  const stored=JSON.parse(localStorage.getItem(expeditionOwnedKey)||'[]');
+  if (!Array.isArray(stored)) return [];
+  const ids=new Set();
+  return stored.flatMap(row=>{
+   if (!Number.isSafeInteger(row?.id)||row.id<1||ids.has(row.id)||
+       typeof row.type!=='string'||!row.type||!Number.isInteger(row.level)||row.level<1||row.level>200) return [];
+   ids.add(row.id);
+   return [{id:row.id,type:row.type,level:row.level}];
+  });
+ }catch{return [];}
 }
-function saveOwnedExpeditionLevels(rows){
- try{
-  const saved=rows.map(row=>({type:row.type,level:expeditionOwnedLevels.get(row)??null}));
-  localStorage.setItem(expeditionOwnedLevelKey,JSON.stringify(saved));
- }catch{}
+function saveExpeditionOwned(){
+ try{localStorage.setItem(expeditionOwnedKey,JSON.stringify(expeditionRows));return true;}catch{return false;}
 }
 function expeditionOwnedPlan(rows, catalog, maps) {
  const count = new Map();
@@ -5797,7 +5806,7 @@ function expeditionOwnedPlan(rows, catalog, maps) {
   count.set(row.type,copy);
   const sample = expeditionSample(hamster), {first,max}=expeditionOwnedBounds(hamster);
   const baseLevel = expeditionClampedLevel(row.level,first,max);
-  const level = expeditionClampedLevel(expeditionOwnedLevels.get(row) ?? baseLevel,first,max);
+  const level = baseLevel;
   const custom = row.stats != null && Number.isFinite(Number(row.stats)) && Number(row.stats) >= 0;
   const stats = custom ? Math.max(0,Number(row.stats)+level-baseLevel) : sample?.level === level && Number.isFinite(sample.stats)
    ? sample.stats : expeditionTotalStats(hamster,level) ?? (sample && Number.isFinite(sample.stats) ? Math.max(0,sample.stats+level-sample.level) : undefined);
@@ -5842,11 +5851,11 @@ function renderOwnedExpeditions(){
  const panel=$('guild-expeditions');
  if (!panel || panel.hidden) return;
  const list=$('exp-owned-results');
- const rows=expeditionAssignOnce(expeditionOwnedPlan(hamsterRows,hamsterCatalog.hamsters,expeditions));
+ const rows=expeditionAssignOnce(expeditionOwnedPlan(expeditionRows,hamsterCatalog.hamsters,expeditions));
  const open=new Set([...list.querySelectorAll('details[open]')].map(x=>x.dataset.expOwned));
  const assignedCount=rows.filter(row=>row.assigned).length;
  $('exp-owned-status').textContent=rows.length ? 'Xếp '+assignedCount+'/'+rows.length+' Hamster. Bấm vào từng Hamster để chỉnh cấp.' :
-  'Chưa có Hamster nào. Bấm + Sở hữu ở trang Hamsters để thêm.';
+  'Chưa có Hamster nào trong Expeditions. Chọn Hamster ở trên rồi bấm + Sở hữu.';
  const percent=x=>expeditionPercent.format(x)+'%';
  list.innerHTML=rows.map((row,index)=>{
   const top=row.assigned;
@@ -5860,33 +5869,52 @@ function renderOwnedExpeditions(){
    '" aria-label="Cấp '+esc(row.name)+'" inputmode="numeric" min="'+row.first+'" max="'+row.max+'" step="1" value="'+row.level+'"></label>'+(top?
     '<p>Thời lượng gốc: '+top.hours+' giờ · '+esc(row.mode)+'</p>'+(skills?'<p>Kỹ năng gợi ý: '+skills+'</p>':'') :
     '<p>'+(row.waiting ? 'Các ải phù hợp đã được xếp cho Hamster ưu tiên trước.' :
-     Number.isFinite(row.stats) ? 'Không có tỷ lệ sinh tồn cho ải đủ điều kiện.' : 'Chưa đủ chỉ số để tính sinh tồn.')+'</p>')+'</div></details>';
+     Number.isFinite(row.stats) ? 'Không có tỷ lệ sinh tồn cho ải đủ điều kiện.' : 'Chưa đủ chỉ số để tính sinh tồn.')+'</p>')+
+   '<button type="button" class="secondary exp-owned-remove" data-exp-owned-remove="'+esc(row.id)+'" aria-label="Xóa '+esc(row.name)+' khỏi Expeditions">Xóa khỏi Expeditions</button></div></details>';
  }).join('');
 }
 function initOwnedExpeditions(){
- loadOwnedExpeditionLevels(hamsterRows);
- const list=$('exp-owned-results');
+ expeditionRows=loadExpeditionOwned();
+ const list=$('exp-owned-results'), feedback=$('exp-owned-feedback');
+ const announce=text=>{feedback.textContent=text;};
+ $('exp-owned-add').addEventListener('click',()=>{
+  const hamster=hamsterRecord($('exp-hamster').value);
+  if (!hamster) return;
+  const {first,max}=expeditionOwnedBounds(hamster);
+  const id=expeditionRows.reduce((last,row)=>Math.max(last,row.id),0)+1;
+  const level=expeditionClampedLevel($('exp-level').value,first,max);
+  expeditionRows.push({id,type:hamster.id,level});
+  const saved=saveExpeditionOwned();
+  renderOwnedExpeditions();
+  announce(saved?'Đã thêm '+hamster.name+' vào Expeditions.':'Đã thêm, nhưng trình duyệt không lưu được danh sách.');
+ });
+ list.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-exp-owned-remove]');
+  if (!button) return;
+  const index=expeditionRows.findIndex(row=>String(row.id)===button.dataset.expOwnedRemove);
+  if (index<0) return;
+  expeditionRows.splice(index,1);
+  const saved=saveExpeditionOwned();
+  renderOwnedExpeditions();
+  announce(saved?'Đã xóa khỏi Expeditions.':'Đã xóa, nhưng trình duyệt không lưu được thay đổi.');
+ });
  list.addEventListener('change',event=>{
   const field=event.target.closest('input[data-exp-owned-level]');
-  const row=field&&hamsterRows.find(h=>String(h.id)===field.dataset.expOwnedLevel);
+  const row=field&&expeditionRows.find(h=>String(h.id)===field.dataset.expOwnedLevel);
   const hamster=row&&hamsterRecord(row.type);
   if (!hamster) return;
   const {first,max}=expeditionOwnedBounds(hamster);
-  const before=expeditionClampedLevel(expeditionOwnedLevels.get(row)??row.level,first,max);
+  const before=expeditionClampedLevel(row.level,first,max);
   const level=field.value!==''&&Number.isFinite(Number(field.value)) ? expeditionClampedLevel(field.value,first,max) : before;
   field.value=level;
   if (level===before) return;
-  expeditionOwnedLevels.set(row,level);
-  saveOwnedExpeditionLevels(hamsterRows);
+  row.level=level;
+  if (!saveExpeditionOwned()) announce('Trình duyệt không lưu được cấp Hamster.');
   const hadFocus=document.activeElement===field;
   renderOwnedExpeditions();
   if (hadFocus) list.querySelector('input[data-exp-owned-level="'+String(row.id)+'"]')?.focus({preventScroll:true});
  });
  for (const event of ['guildpagechange','rc-freon-expeditions-change']) document.addEventListener(event,renderOwnedExpeditions);
- document.addEventListener('rc-freon-owned-change',()=>{
-  saveOwnedExpeditionLevels(hamsterRows);
-  renderOwnedExpeditions();
- });
  renderOwnedExpeditions();
 }
 
@@ -5926,7 +5954,7 @@ function refreshPublishedHamsters() {
     if (!slot.options.some(option => option.id === row.choices[slot.slot])) row.choices[slot.slot] = slot.options[0].id;
    }
   }
-  updateHamsterCatalogFilters();updateExpeditionHamsters();renderHamsters();
+  updateHamsterCatalogFilters();updateExpeditionHamsters();renderOwnedExpeditions();renderHamsters();
   if (hamsterRows.length) hamsterChanged();
   else {renderHamsterSets();populateHamsterLookup()}
   if ($('hc-detail').open) {
