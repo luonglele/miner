@@ -307,6 +307,17 @@
 <link rel="manifest" href="./freon.webmanifest">
 <link rel="apple-touch-icon" href="./freon-icon.png">
 <script src="./freon-push.js?v=20261210-verify" defer></script>
+<style>
+.rc-room-import{padding:12px;border:1px solid #38506e;border-radius:10px;margin:10px 0 16px}
+.rc-room-import h3{margin:0 0 10px}
+.rc-room-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.rc-room-import details{margin-top:10px}
+.rc-room-import summary{cursor:pointer;width:fit-content}
+.rc-room-import details label{display:block;margin-top:8px}
+.rc-room-import .rc-textbox{min-height:72px}
+.rc-room-import [role=status]:empty{display:none}
+@media(max-width:480px){.rc-room-lookup{grid-template-columns:1fr}}
+</style>
 </head><body>
 
 <div class="guild-shell">
@@ -371,7 +382,35 @@
 </div>
 <div class="rc-convert-result" aria-live="polite">Kết quả: <strong id="rc-convert-display">—</strong></div>
 </section>
-<section class="panel" id="rc-text-import"><h2>2. Nhập Miner / Rack từ RollerCoin</h2><p class="help">Dán thông tin Miner hoặc Rack từ RollerCoin.</p><textarea class="rc-textbox" id="rc-pasted-miners" placeholder="Ví dụ:
+<section class="panel" id="rc-text-import"><h2>2. Nhập Miner / Rack từ RollerCoin</h2>
+<div class="rc-room-import">
+  <h3>Nhập phòng bằng username</h3>
+  <form id="rc-room-form">
+    <label for="rc-room-profile">Username hoặc link hồ sơ RollerCoin</label>
+    <div class="rc-room-lookup">
+      <input id="rc-room-profile" type="text" placeholder="Username hoặc rollercoin.com/p/username" maxlength="300" spellcheck="false" autocomplete="off" required>
+      <button type="submit">Tải phòng</button>
+    </div>
+  </form>
+  <details id="rc-room-fallback">
+    <summary>Dán Response JSON</summary>
+    <label for="rc-room-json">Response của request room?userId=…</label>
+    <textarea id="rc-room-json" class="rc-textbox" rows="3" spellcheck="false"></textarea>
+    <div class="actions"><button id="rc-room-read-json" class="secondary" type="button">Đọc dữ liệu phòng</button></div>
+  </details>
+  <p id="rc-room-status" class="rc-text-note" role="status"></p>
+  <div id="rc-room-preview" hidden>
+    <div class="rc-text-review"><table>
+      <thead><tr><th>Loại</th><th>Thiết bị</th><th>Power (GH/s)</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th></tr></thead>
+      <tbody id="rc-room-rows"></tbody>
+    </table></div>
+    <div class="actions">
+      <button id="rc-room-replace" type="button">Dùng danh sách của phòng</button>
+      <button id="rc-room-add" type="button" class="secondary">Thêm vào danh sách hiện tại</button>
+    </div>
+  </div>
+</div>
+<p class="help">Dán thông tin Miner hoặc Rack từ RollerCoin.</p><textarea class="rc-textbox" id="rc-pasted-miners" placeholder="Ví dụ:
 Bog Rocket
 Set
 Size: 2 Cells
@@ -6528,6 +6567,212 @@ $('rc-import-text').onclick=()=>{
  $('rc-text-status').textContent=message;
  if(typeof toast==='function')toast(message);
 };
+})();
+</script>
+
+<script id="rc-room-import-script">
+(() => {
+  'use strict';
+  const endpoint = 'https://api.rollercoincalculator.app/api/RollercoinUser';
+  const form = $('rc-room-form');
+  const profile = $('rc-room-profile');
+  const responseText = $('rc-room-json');
+  const status = $('rc-room-status');
+  const preview = $('rc-room-preview');
+  const body = $('rc-room-rows');
+  let pendingRoom = null;
+
+  function profileUsername(input) {
+    let name = input.trim();
+    if (name.includes('/')) {
+      let url;
+      try {
+        url = new URL(/^https?:\/\//i.test(name) ? name : 'https://' + name);
+        const match = url.pathname.match(/^\/p\/([^/]+)\/?$/);
+        if (['rollercoin.com', 'www.rollercoin.com'].includes(url.hostname) && match) {
+          name = decodeURIComponent(match[1]);
+        } else {
+          throw Error();
+        }
+      } catch {
+        throw Error('Dán link hồ sơ theo dạng rollercoin.com/p/username.');
+      }
+    }
+    if (!name || name.length > 100 || /[\s/?#@:]/.test(name)) {
+      throw Error('Nhập username trong link hồ sơ RollerCoin.');
+    }
+    return name;
+  }
+
+  function unwrap(value, getValue, wrappers, depth = 0) {
+    if (!value || typeof value !== 'object' || depth > 4) return null;
+    const result = getValue(value);
+    if (result) return result;
+    for (const key of wrappers) {
+      const nested = unwrap(value[key], getValue, wrappers, depth + 1);
+      if (nested) return nested;
+    }
+    if (Array.isArray(value) && value.length === 1) {
+      return unwrap(value[0], getValue, wrappers, depth + 1);
+    }
+    return null;
+  }
+
+  function readUserId(data) {
+    return unwrap(data, value => {
+      const id = value.userId ?? value.user_id ?? value._id ?? value.id;
+      return typeof id === 'string' && /^[a-f\d]{24}$/i.test(id) ? id : null;
+    }, ['data', 'result', 'user', 'profile', 'rollercoinUser']);
+  }
+
+  async function getJson(path, query, signal, label) {
+    const url = new URL(endpoint + path);
+    for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+    const request = await fetch(url, {signal, credentials: 'omit'});
+    if (request.status === 404) throw Error('Không tìm thấy ' + label + '.');
+    if (!request.ok) throw Error('API trả lỗi HTTP ' + request.status + ' khi tải ' + label + '.');
+    try {
+      return await request.json();
+    } catch (error) {
+      if (signal.aborted) throw error;
+      throw Error('API chưa trả dữ liệu JSON cho ' + label + '.');
+    }
+  }
+
+  function roomInventory(data) {
+    const room = unwrap(data, value => {
+      const valid = key => Array.isArray(value[key]) || value[key] === null;
+      return valid('miners') && valid('racks') &&
+        (Array.isArray(value.rooms) || Array.isArray(value.miners) || Array.isArray(value.racks))
+        ? value : null;
+    }, ['data', 'result']);
+    if (!room) throw Error('JSON chưa có danh sách miners và racks của phòng.');
+
+    const rows = new Map();
+    let skipped = 0;
+    for (const [type, items] of [['Miner', room.miners || []], ['Rack', room.racks || []]]) {
+      const isMiner = type === 'Miner';
+      for (const item of items) {
+        const name = typeof item?.name === 'string' ? item.name.trim() : '';
+        const power = isMiner ? item?.power : 0;
+        const slots = isMiner ? item?.width : item?.rack_info?.width * item?.rack_info?.height;
+        const bonus = (isMiner ? item?.bonus_percent : item?.bonus) / 100;
+        if (!name || !Number.isFinite(power) || (isMiner && power <= 0) ||
+            !Number.isFinite(bonus) || bonus < 0 || !Number.isSafeInteger(slots) || slots <= 0) {
+          skipped++;
+          continue;
+        }
+        const variant = isMiner && item.level > 0 ? ' · Lv. ' + item.level : '';
+        const key = JSON.stringify([type, isMiner ? item.miner_id : item.rack_id,
+          item.level, item.type, name, power, bonus, slots]);
+        const existing = rows.get(key);
+        if (existing) {
+          existing.qty++;
+        } else {
+          rows.set(key, {type, name, variant, power, unit: 'GH/s', bonus, slots, qty: 1});
+        }
+      }
+    }
+    return {rows: [...rows.values()], rooms: room.rooms?.length, skipped};
+  }
+
+  function resetPreview() {
+    pendingRoom = null;
+    preview.hidden = true;
+    body.replaceChildren();
+  }
+
+  function showRoom(data) {
+    pendingRoom = roomInventory(data);
+    const {rows, rooms, skipped} = pendingRoom;
+    for (const row of rows) {
+      const tr = body.insertRow();
+      for (const value of [row.type, row.name + row.variant,
+        row.type === 'Miner' ? row.power.toLocaleString('vi-VN') : '—',
+        row.bonus.toLocaleString('vi-VN', {maximumFractionDigits: 6}), row.slots, row.qty]) {
+        tr.insertCell().textContent = value;
+      }
+    }
+    const count = type => rows.reduce((sum, row) => sum + (row.type === type ? row.qty : 0), 0);
+    const roomCount = Number.isInteger(rooms) ? rooms + ' phòng, ' : '';
+    status.textContent = rows.length
+      ? 'Đã đọc ' + roomCount + count('Miner') + ' miner và ' + count('Rack') + ' rack đang đặt.'
+      : 'Phòng này chưa có miner hoặc rack hợp lệ để nhập.';
+    if (skipped) status.textContent += ' Bỏ qua ' + skipped + ' thiết bị thiếu thông số hợp lệ.';
+    preview.hidden = rows.length === 0;
+  }
+
+  function applyRoom(replace) {
+    if (!pendingRoom) return;
+    if ($('optimize').disabled) {
+      status.textContent = 'Hãy đợi lượt tối ưu hiện tại hoàn tất rồi nhập phòng.';
+      return;
+    }
+    if (replace && (miners.length || racks.length) &&
+        !confirm('Thay danh sách Miner và Rack hiện tại bằng thiết bị đang đặt trong phòng đã tải?')) return;
+    const {rows, skipped} = pendingRoom;
+    if (replace && skipped) {
+      status.textContent = 'Có thiết bị thiếu thông số. Bạn có thể thêm các thiết bị hợp lệ vào danh sách hiện tại.';
+      return;
+    }
+    const nextMiners = rows.filter(row => row.type === 'Miner').map(newMiner);
+    const nextRacks = rows.filter(row => row.type === 'Rack').map(newRack);
+    miners = replace ? nextMiners : miners.concat(nextMiners);
+    racks = replace ? nextRacks : racks.concat(nextRacks);
+    render();
+    save();
+    resetPreview();
+    status.textContent = 'Đã đưa thiết bị của phòng vào danh sách tối ưu.';
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    resetPreview();
+    let name;
+    try {
+      name = profileUsername(profile.value);
+    } catch (error) {
+      status.textContent = error.message;
+      return;
+    }
+    const signal = AbortSignal.timeout(15000);
+    const submit = form.querySelector('button');
+    const pasteButton = $('rc-room-read-json');
+    submit.disabled = pasteButton.disabled = profile.disabled = true;
+    status.textContent = 'Đang tải hồ sơ và dữ liệu phòng…';
+    try {
+      const user = await getJson('', {userName: name}, signal, 'hồ sơ');
+      const userId = readUserId(user);
+      if (!userId) throw Error('API không trả ID cho username này. Hãy kiểm tra link hồ sơ.');
+      showRoom(await getJson('/room', {userId}, signal, 'phòng'));
+    } catch (error) {
+      const message = signal.aborted ? 'API phản hồi quá lâu.' : error instanceof TypeError
+        ? 'Trình duyệt không kết nối được API phòng.'
+        : error.message;
+      status.textContent = message + ' Bạn có thể dán Response JSON để nhập phòng.';
+      $('rc-room-fallback').open = true;
+    } finally {
+      submit.disabled = pasteButton.disabled = profile.disabled = false;
+    }
+  });
+
+  $('rc-room-read-json').addEventListener('click', () => {
+    resetPreview();
+    let value;
+    try {
+      value = JSON.parse(responseText.value);
+    } catch {
+      status.textContent = 'Hãy dán đầy đủ JSON trong tab Response của request room?userId=…';
+      return;
+    }
+    try {
+      showRoom(value);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  $('rc-room-replace').addEventListener('click', () => applyRoom(true));
+  $('rc-room-add').addEventListener('click', () => applyRoom(false));
 })();
 </script>
 
