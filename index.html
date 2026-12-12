@@ -311,10 +311,6 @@
 .rc-room-import{padding:12px;border:1px solid #38506e;border-radius:10px;margin:10px 0 16px}
 .rc-room-import h3{margin:0 0 10px}
 .rc-room-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-.rc-room-import details{margin-top:10px}
-.rc-room-import summary{cursor:pointer;width:fit-content}
-.rc-room-import details label{display:block;margin-top:8px}
-.rc-room-import .rc-textbox{min-height:72px}
 .rc-room-import [role=status]:empty{display:none}
 @media(max-width:480px){.rc-room-lookup{grid-template-columns:1fr}}
 </style>
@@ -392,12 +388,6 @@
       <button type="submit">Tải phòng</button>
     </div>
   </form>
-  <details id="rc-room-fallback">
-    <summary>Dán Response JSON</summary>
-    <label for="rc-room-json">Response của request room?userId=…</label>
-    <textarea id="rc-room-json" class="rc-textbox" rows="3" spellcheck="false"></textarea>
-    <div class="actions"><button id="rc-room-read-json" class="secondary" type="button">Đọc dữ liệu phòng</button></div>
-  </details>
   <p id="rc-room-status" class="rc-text-note" role="status"></p>
   <div id="rc-room-preview" hidden>
     <div class="rc-text-review"><table>
@@ -6573,10 +6563,9 @@ $('rc-import-text').onclick=()=>{
 <script id="rc-room-import-script">
 (() => {
   'use strict';
-  const endpoint = 'https://api.rollercoincalculator.app/api/RollercoinUser';
+  const workerUrl = 'https://rollercoin-room.buluududu.workers.dev';
   const form = $('rc-room-form');
   const profile = $('rc-room-profile');
-  const responseText = $('rc-room-json');
   const status = $('rc-room-status');
   const preview = $('rc-room-preview');
   const body = $('rc-room-rows');
@@ -6626,11 +6615,13 @@ $('rc-import-text').onclick=()=>{
   }
 
   async function getJson(path, query, signal, label) {
-    const url = new URL(endpoint + path);
+    const url = new URL(path, workerUrl);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
     const request = await fetch(url, {signal, credentials: 'omit'});
     if (request.status === 404) throw Error('Không tìm thấy ' + label + '.');
-    if (!request.ok) throw Error('API trả lỗi HTTP ' + request.status + ' khi tải ' + label + '.');
+    if (!request.ok) {
+      throw Error('Máy chủ trả lỗi HTTP ' + request.status + ' khi tải ' + label + '.');
+    }
     try {
       return await request.json();
     } catch (error) {
@@ -6735,42 +6726,24 @@ $('rc-import-text').onclick=()=>{
       status.textContent = error.message;
       return;
     }
-    const signal = AbortSignal.timeout(15000);
+    const signal = AbortSignal.timeout(20000);
     const submit = form.querySelector('button');
-    const pasteButton = $('rc-room-read-json');
-    submit.disabled = pasteButton.disabled = profile.disabled = true;
+    submit.disabled = profile.disabled = true;
     status.textContent = 'Đang tải hồ sơ và dữ liệu phòng…';
     try {
-      const user = await getJson('', {userName: name}, signal, 'hồ sơ');
+      const user = await getJson('/profile', {userName: name}, signal, 'hồ sơ');
       const userId = readUserId(user);
       if (!userId) throw Error('API không trả ID cho username này. Hãy kiểm tra link hồ sơ.');
       showRoom(await getJson('/room', {userId}, signal, 'phòng'));
     } catch (error) {
-      const message = signal.aborted ? 'API phản hồi quá lâu.' : error instanceof TypeError
-        ? 'Trình duyệt không kết nối được API phòng.'
+      status.textContent = signal.aborted ? 'Yêu cầu tải phòng quá thời gian. Hãy thử lại.'
+        : error instanceof TypeError ? 'Chưa kết nối được máy chủ tải phòng. Hãy thử lại.'
         : error.message;
-      status.textContent = message + ' Bạn có thể dán Response JSON để nhập phòng.';
-      $('rc-room-fallback').open = true;
     } finally {
-      submit.disabled = pasteButton.disabled = profile.disabled = false;
+      submit.disabled = profile.disabled = false;
     }
   });
 
-  $('rc-room-read-json').addEventListener('click', () => {
-    resetPreview();
-    let value;
-    try {
-      value = JSON.parse(responseText.value);
-    } catch {
-      status.textContent = 'Hãy dán đầy đủ JSON trong tab Response của request room?userId=…';
-      return;
-    }
-    try {
-      showRoom(value);
-    } catch (error) {
-      status.textContent = error.message;
-    }
-  });
   $('rc-room-replace').addEventListener('click', () => applyRoom(true));
   $('rc-room-add').addEventListener('click', () => applyRoom(false));
 })();
