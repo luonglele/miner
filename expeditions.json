@@ -1,602 +1,661 @@
 {
+  "source": "https://rollercoincalculator.app/en/hamsters/expeditions",
+  "calculation": "rollercoin-calculator-winter-v1",
   "maps": [
     {
-      "name": "Plague City",
-      "hours": 20,
+      "name": "Snowlit Avenue",
       "difficulty": 6,
-      "rewardValue": 8,
-      "rewardAmount": 6
+      "hours": 18.0
     },
     {
-      "name": "Lost Shrine",
-      "hours": 30,
+      "name": "Tousland",
       "difficulty": 10,
-      "rewardValue": 10,
-      "rewardAmount": 10
-    },
-    {
-      "name": "Dark Valleys",
-      "hours": 24,
-      "difficulty": 7,
-      "rewardValue": 8,
-      "rewardAmount": 9
-    },
-    {
-      "name": "Beach Walk",
-      "hours": 24,
-      "difficulty": 8,
-      "rewardValue": 9,
-      "rewardAmount": 6
-    },
-    {
-      "name": "Valhalla Trail",
-      "hours": 18,
-      "difficulty": 8,
-      "rewardValue": 7,
-      "rewardAmount": 8
+      "hours": 30.0
     },
     {
       "name": "Deep Forest",
-      "hours": 3,
-      "difficulty": 2,
-      "rewardValue": 2,
-      "rewardAmount": 4
+      "difficulty": 3,
+      "hours": 3.0
+    },
+    {
+      "name": "Plague City",
+      "difficulty": 7,
+      "hours": 20.0
+    },
+    {
+      "name": "Lost Shrine",
+      "difficulty": 10,
+      "hours": 30.0
+    },
+    {
+      "name": "Dark Valleys",
+      "difficulty": 7,
+      "hours": 24.0
     }
   ],
   "baseline": [
     {
       "name": "GFeast",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 50,
-      "stats": 260,
       "minLevel": 50,
       "maxLevel": 100,
+      "stats": 260,
       "rates": {
-        "Plague City": 70.24,
-        "Lost Shrine": 65.8,
-        "Dark Valleys": 69.13,
-        "Beach Walk": 68.02,
-        "Valhalla Trail": 68.02,
-        "Deep Forest": 74.69
+        "Snowlit Avenue": 69.62,
+        "Tousland": 65.18,
+        "Deep Forest": 72.96,
+        "Plague City": 68.51,
+        "Lost Shrine": 65.18,
+        "Dark Valleys": 68.51
       }
     },
     {
       "name": "Cuscuz",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 50,
-      "stats": 255,
       "minLevel": 50,
       "maxLevel": 100,
+      "stats": 255,
       "rates": {
-        "Plague City": 68.05,
-        "Lost Shrine": 63.61,
-        "Dark Valleys": 66.94,
-        "Beach Walk": 65.83,
-        "Valhalla Trail": 65.83,
-        "Deep Forest": 72.5
+        "Snowlit Avenue": 67.77,
+        "Tousland": 63.33,
+        "Deep Forest": 71.1,
+        "Plague City": 66.66,
+        "Lost Shrine": 63.33,
+        "Dark Valleys": 66.66
       }
     },
     {
       "name": "Plague Dancer",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 195,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 195,
       "rates": {
-        "Plague City": 60.58,
+        "Snowlit Avenue": 60.59,
+        "Tousland": 56.14,
+        "Deep Forest": 63.92,
+        "Plague City": 59.48,
         "Lost Shrine": 56.14,
-        "Dark Valleys": 59.47,
-        "Beach Walk": 58.36,
-        "Valhalla Trail": 58.36,
-        "Deep Forest": 65.03
+        "Dark Valleys": 59.48
       }
     },
     {
       "name": "Gordon Hamzy",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 210,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 210,
       "rates": {
-        "Plague City": 60.55,
+        "Snowlit Avenue": 60.56,
+        "Tousland": 56.11,
+        "Deep Forest": 63.89,
+        "Plague City": 59.44,
         "Lost Shrine": 56.11,
-        "Dark Valleys": 59.44,
-        "Beach Walk": 58.33,
-        "Valhalla Trail": 58.33,
-        "Deep Forest": 65
+        "Dark Valleys": 59.44
       }
     },
     {
       "name": "Homie Hamtana",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 235,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 235,
       "rates": {
-        "Plague City": 59.79,
+        "Snowlit Avenue": 59.8,
+        "Tousland": 55.35,
+        "Deep Forest": 63.13,
+        "Plague City": 58.69,
         "Lost Shrine": 55.35,
-        "Dark Valleys": 58.68,
-        "Beach Walk": 57.57,
-        "Valhalla Trail": 57.57,
-        "Deep Forest": 64.24
+        "Dark Valleys": 58.69
       }
     },
     {
       "name": "Hammy Hooks",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 205,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 205,
       "rates": {
-        "Plague City": 58.85,
+        "Snowlit Avenue": 58.85,
+        "Tousland": 54.41,
+        "Deep Forest": 62.18,
+        "Plague City": 57.74,
         "Lost Shrine": 54.41,
-        "Dark Valleys": 57.74,
-        "Beach Walk": 56.63,
-        "Valhalla Trail": 56.63,
-        "Deep Forest": 63.3
+        "Dark Valleys": 57.74
       }
     },
     {
       "name": "Uncle'Azoth",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 230,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 230,
       "rates": {
-        "Plague City": 57.85,
+        "Snowlit Avenue": 57.85,
+        "Tousland": 53.41,
+        "Deep Forest": 61.19,
+        "Plague City": 56.74,
         "Lost Shrine": 53.41,
-        "Dark Valleys": 56.74,
-        "Beach Walk": 55.63,
-        "Valhalla Trail": 55.63,
-        "Deep Forest": 62.3
+        "Dark Valleys": 56.74
       }
     },
     {
       "name": "Joga Bonito",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 210,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 210,
       "rates": {
-        "Plague City": 55.55,
+        "Snowlit Avenue": 55.56,
+        "Tousland": 51.11,
+        "Deep Forest": 58.89,
+        "Plague City": 54.44,
         "Lost Shrine": 51.11,
-        "Dark Valleys": 54.44,
-        "Beach Walk": 53.33,
-        "Valhalla Trail": 53.33,
-        "Deep Forest": 60
+        "Dark Valleys": 54.44
       }
     },
     {
       "name": "Kitsumi",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 220,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 220,
       "rates": {
-        "Plague City": 54.1,
+        "Snowlit Avenue": 54.11,
+        "Tousland": 49.66,
+        "Deep Forest": 57.44,
+        "Plague City": 53.0,
         "Lost Shrine": 49.66,
-        "Dark Valleys": 52.99,
-        "Beach Walk": 51.88,
-        "Valhalla Trail": 51.88,
-        "Deep Forest": 58.55
+        "Dark Valleys": 53.0
       }
     },
     {
       "name": "Captain Jack Pot",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 220,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 220,
       "rates": {
-        "Plague City": 54.1,
+        "Snowlit Avenue": 54.11,
+        "Tousland": 49.66,
+        "Deep Forest": 57.44,
+        "Plague City": 53.0,
         "Lost Shrine": 49.66,
-        "Dark Valleys": 52.99,
-        "Beach Walk": 51.88,
-        "Valhalla Trail": 51.88,
-        "Deep Forest": 58.55
+        "Dark Valleys": 53.0
       }
     },
     {
       "name": "Jack O’Mine",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 220,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 220,
       "rates": {
-        "Plague City": 54.1,
+        "Snowlit Avenue": 54.11,
+        "Tousland": 49.66,
+        "Deep Forest": 57.44,
+        "Plague City": 53.0,
         "Lost Shrine": 49.66,
-        "Dark Valleys": 52.99,
-        "Beach Walk": 51.88,
-        "Valhalla Trail": 51.88,
-        "Deep Forest": 58.55
+        "Dark Valleys": 53.0
       }
     },
     {
       "name": "Naughty Claus",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 185,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 185,
       "rates": {
-        "Plague City": 52.51,
+        "Snowlit Avenue": 52.51,
+        "Tousland": 48.07,
+        "Deep Forest": 55.85,
+        "Plague City": 51.4,
         "Lost Shrine": 48.07,
-        "Dark Valleys": 51.4,
-        "Beach Walk": 50.29,
-        "Valhalla Trail": 50.29,
-        "Deep Forest": 56.96
+        "Dark Valleys": 51.4
       }
     },
     {
       "name": "Sir Catch-a-Lot",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 215,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 215,
       "rates": {
-        "Plague City": 52.3,
+        "Snowlit Avenue": 52.31,
+        "Tousland": 47.86,
+        "Deep Forest": 55.64,
+        "Plague City": 51.2,
         "Lost Shrine": 47.86,
-        "Dark Valleys": 51.19,
-        "Beach Walk": 50.08,
-        "Valhalla Trail": 50.08,
-        "Deep Forest": 56.75
+        "Dark Valleys": 51.2
       }
     },
     {
       "name": "Davy Coins",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 200,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 200,
       "rates": {
-        "Plague City": 52.19,
+        "Snowlit Avenue": 52.19,
+        "Tousland": 47.75,
+        "Deep Forest": 55.53,
+        "Plague City": 51.08,
         "Lost Shrine": 47.75,
-        "Dark Valleys": 51.08,
-        "Beach Walk": 49.97,
-        "Valhalla Trail": 49.97,
-        "Deep Forest": 56.64
+        "Dark Valleys": 51.08
       }
     },
     {
       "name": "BB Smoke",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 210,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 210,
       "rates": {
-        "Plague City": 50.55,
+        "Snowlit Avenue": 50.56,
+        "Tousland": 46.11,
+        "Deep Forest": 53.89,
+        "Plague City": 49.44,
         "Lost Shrine": 46.11,
-        "Dark Valleys": 49.44,
-        "Beach Walk": 48.33,
-        "Valhalla Trail": 48.33,
-        "Deep Forest": 55
+        "Dark Valleys": 49.44
       }
     },
     {
       "name": "Valkirita",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 205,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 205,
       "rates": {
-        "Plague City": 48.85,
+        "Snowlit Avenue": 48.85,
+        "Tousland": 44.41,
+        "Deep Forest": 52.18,
+        "Plague City": 47.74,
         "Lost Shrine": 44.41,
-        "Dark Valleys": 47.74,
-        "Beach Walk": 46.63,
-        "Valhalla Trail": 46.63,
-        "Deep Forest": 53.3
+        "Dark Valleys": 47.74
       }
     },
     {
       "name": "Lord Hexron",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 205,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 205,
       "rates": {
-        "Plague City": 48.85,
+        "Snowlit Avenue": 48.85,
+        "Tousland": 44.41,
+        "Deep Forest": 52.18,
+        "Plague City": 47.74,
         "Lost Shrine": 44.41,
-        "Dark Valleys": 47.74,
-        "Beach Walk": 46.63,
-        "Valhalla Trail": 46.63,
-        "Deep Forest": 53.3
+        "Dark Valleys": 47.74
       }
     },
     {
       "name": "Uncle",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 200,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 200,
       "rates": {
-        "Plague City": 47.19,
+        "Snowlit Avenue": 47.19,
+        "Tousland": 42.75,
+        "Deep Forest": 50.53,
+        "Plague City": 46.08,
         "Lost Shrine": 42.75,
-        "Dark Valleys": 46.08,
-        "Beach Walk": 44.97,
-        "Valhalla Trail": 44.97,
-        "Deep Forest": 51.64
+        "Dark Valleys": 46.08
       }
     },
     {
       "name": "Dusty McUncle",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 200,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 200,
       "rates": {
-        "Plague City": 47.19,
+        "Snowlit Avenue": 47.19,
+        "Tousland": 42.75,
+        "Deep Forest": 50.53,
+        "Plague City": 46.08,
         "Lost Shrine": 42.75,
-        "Dark Valleys": 46.08,
-        "Beach Walk": 44.97,
-        "Valhalla Trail": 44.97,
-        "Deep Forest": 51.64
+        "Dark Valleys": 46.08
       }
     },
     {
       "name": "Mamita",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 200,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 200,
       "rates": {
-        "Plague City": 47.19,
+        "Snowlit Avenue": 47.19,
+        "Tousland": 42.75,
+        "Deep Forest": 50.53,
+        "Plague City": 46.08,
         "Lost Shrine": 42.75,
-        "Dark Valleys": 46.08,
-        "Beach Walk": 44.97,
-        "Valhalla Trail": 44.97,
-        "Deep Forest": 51.64
+        "Dark Valleys": 46.08
       }
     },
     {
       "name": "Lucky Red",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 200,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 200,
       "rates": {
-        "Plague City": 47.19,
+        "Snowlit Avenue": 47.19,
+        "Tousland": 42.75,
+        "Deep Forest": 50.53,
+        "Plague City": 46.08,
         "Lost Shrine": 42.75,
-        "Dark Valleys": 46.08,
-        "Beach Walk": 44.97,
-        "Valhalla Trail": 44.97,
-        "Deep Forest": 51.64
+        "Dark Valleys": 46.08
       }
     },
     {
       "name": "SOLaire",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 175,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 175,
       "rates": {
-        "Plague City": 44.63,
+        "Snowlit Avenue": 44.63,
+        "Tousland": 40.19,
+        "Deep Forest": 47.97,
+        "Plague City": 43.52,
         "Lost Shrine": 40.19,
-        "Dark Valleys": 43.52,
-        "Beach Walk": 42.41,
-        "Valhalla Trail": 42.41,
-        "Deep Forest": 49.08
+        "Dark Valleys": 43.52
       }
     },
     {
       "name": "Big Daddy",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 190,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 190,
       "rates": {
-        "Plague City": 44.02,
+        "Snowlit Avenue": 44.03,
+        "Tousland": 39.58,
+        "Deep Forest": 47.36,
+        "Plague City": 42.91,
         "Lost Shrine": 39.58,
-        "Dark Valleys": 42.91,
-        "Beach Walk": 41.8,
-        "Valhalla Trail": 41.8,
-        "Deep Forest": 48.47
+        "Dark Valleys": 42.91
       }
     },
     {
       "name": "Lady Minerra",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 205,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 205,
       "rates": {
-        "Plague City": 43.85,
+        "Snowlit Avenue": 43.85,
+        "Tousland": 39.41,
+        "Deep Forest": 47.18,
+        "Plague City": 42.74,
         "Lost Shrine": 39.41,
-        "Dark Valleys": 42.74,
-        "Beach Walk": 41.63,
-        "Valhalla Trail": 41.63,
-        "Deep Forest": 48.3
+        "Dark Valleys": 42.74
+      }
+    },
+    {
+      "name": "Deerham",
+      "url": "https://rollercoincalculator.app/en/hamsters",
+      "level": 1,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "stats": 180,
+      "rates": {
+        "Snowlit Avenue": 42.16,
+        "Tousland": 42.16,
+        "Deep Forest": 44.38,
+        "Plague City": 42.16,
+        "Lost Shrine": 42.16,
+        "Dark Valleys": 42.16
       }
     },
     {
       "name": "Goodncle",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 180,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 180,
       "rates": {
-        "Plague City": 41.04,
+        "Snowlit Avenue": 41.05,
+        "Tousland": 36.6,
+        "Deep Forest": 44.38,
+        "Plague City": 39.94,
         "Lost Shrine": 36.6,
-        "Dark Valleys": 39.93,
-        "Beach Walk": 38.82,
-        "Valhalla Trail": 38.82,
-        "Deep Forest": 45.49
+        "Dark Valleys": 39.94
       }
     },
     {
       "name": "Badncle",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 180,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 180,
       "rates": {
-        "Plague City": 41.04,
+        "Snowlit Avenue": 41.05,
+        "Tousland": 36.6,
+        "Deep Forest": 44.38,
+        "Plague City": 39.94,
         "Lost Shrine": 36.6,
-        "Dark Valleys": 39.93,
-        "Beach Walk": 38.82,
-        "Valhalla Trail": 38.82,
-        "Deep Forest": 45.49
+        "Dark Valleys": 39.94
       }
     },
     {
       "name": "Eliza Bit",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 180,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 180,
       "rates": {
-        "Plague City": 41.04,
+        "Snowlit Avenue": 41.05,
+        "Tousland": 36.6,
+        "Deep Forest": 44.38,
+        "Plague City": 39.94,
         "Lost Shrine": 36.6,
-        "Dark Valleys": 39.93,
-        "Beach Walk": 38.82,
-        "Valhalla Trail": 38.82,
-        "Deep Forest": 45.49
+        "Dark Valleys": 39.94
       }
     },
     {
       "name": "Banjo Walker",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 175,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 175,
       "rates": {
-        "Plague City": 39.63,
+        "Snowlit Avenue": 39.63,
+        "Tousland": 35.19,
+        "Deep Forest": 42.97,
+        "Plague City": 38.52,
         "Lost Shrine": 35.19,
-        "Dark Valleys": 38.52,
-        "Beach Walk": 37.41,
-        "Valhalla Trail": 37.41,
-        "Deep Forest": 44.08
+        "Dark Valleys": 38.52
       }
     },
     {
       "name": "Chillz",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 175,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 175,
       "rates": {
-        "Plague City": 39.63,
+        "Snowlit Avenue": 39.63,
+        "Tousland": 35.19,
+        "Deep Forest": 42.97,
+        "Plague City": 38.52,
         "Lost Shrine": 35.19,
-        "Dark Valleys": 38.52,
-        "Beach Walk": 37.41,
-        "Valhalla Trail": 37.41,
-        "Deep Forest": 44.08
+        "Dark Valleys": 38.52
       }
     },
     {
       "name": "Anomaly",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 160,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 160,
       "rates": {
-        "Plague City": 35.67,
+        "Snowlit Avenue": 35.67,
+        "Tousland": 31.23,
+        "Deep Forest": 39.01,
+        "Plague City": 34.56,
         "Lost Shrine": 31.23,
-        "Dark Valleys": 34.56,
-        "Beach Walk": 33.45,
-        "Valhalla Trail": 33.45,
-        "Deep Forest": 40.12
+        "Dark Valleys": 34.56
       }
     },
     {
       "name": "The Dracula",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 150,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 150,
       "rates": {
-        "Plague City": 33.27,
+        "Snowlit Avenue": 33.27,
+        "Tousland": 28.83,
+        "Deep Forest": 36.6,
+        "Plague City": 32.16,
         "Lost Shrine": 28.83,
-        "Dark Valleys": 32.16,
-        "Beach Walk": 31.05,
-        "Valhalla Trail": 31.05,
-        "Deep Forest": 37.72
+        "Dark Valleys": 32.16
       }
     },
     {
       "name": "Guile",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 100,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 100,
       "rates": {
-        "Plague City": 29.15,
+        "Snowlit Avenue": 29.15,
+        "Tousland": 24.71,
+        "Deep Forest": 32.48,
+        "Plague City": 28.04,
         "Lost Shrine": 24.71,
-        "Dark Valleys": 28.04,
-        "Beach Walk": 26.93,
-        "Valhalla Trail": 26.93,
-        "Deep Forest": 33.6
+        "Dark Valleys": 28.04
       }
     },
     {
       "name": "Cowham",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 110,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 110,
       "rates": {
-        "Plague City": 25.59,
+        "Snowlit Avenue": 25.59,
+        "Tousland": 21.15,
+        "Deep Forest": 28.92,
+        "Plague City": 24.48,
         "Lost Shrine": 21.15,
-        "Dark Valleys": 24.48,
-        "Beach Walk": 23.37,
-        "Valhalla Trail": 23.37,
-        "Deep Forest": 30.04
+        "Dark Valleys": 24.48
+      }
+    },
+    {
+      "name": "Frosty",
+      "url": "https://rollercoincalculator.app/en/hamsters",
+      "level": 1,
+      "minLevel": 1,
+      "maxLevel": 100,
+      "stats": 100,
+      "rates": {
+        "Snowlit Avenue": 24.15,
+        "Tousland": 19.71,
+        "Deep Forest": 27.48,
+        "Plague City": 23.04,
+        "Lost Shrine": 19.71,
+        "Dark Valleys": 23.04
       }
     },
     {
       "name": "Partello",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 90,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 90,
       "rates": {
-        "Plague City": 22.9,
+        "Snowlit Avenue": 22.9,
+        "Tousland": 18.46,
+        "Deep Forest": 26.23,
+        "Plague City": 21.79,
         "Lost Shrine": 18.46,
-        "Dark Valleys": 21.79,
-        "Beach Walk": 20.68,
-        "Valhalla Trail": 20.68,
-        "Deep Forest": 27.35
+        "Dark Valleys": 21.79
       }
     },
     {
       "name": "Birthday Bob",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 70,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 70,
       "rates": {
-        "Plague City": 20.98,
+        "Snowlit Avenue": 20.98,
+        "Tousland": 16.54,
+        "Deep Forest": 24.31,
+        "Plague City": 19.87,
         "Lost Shrine": 16.54,
-        "Dark Valleys": 19.87,
-        "Beach Walk": 18.76,
-        "Valhalla Trail": 18.76,
-        "Deep Forest": 25.43
+        "Dark Valleys": 19.87
       }
     },
     {
       "name": "Mr. Jack",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 65,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 65,
       "rates": {
-        "Plague City": 20.62,
+        "Snowlit Avenue": 20.62,
+        "Tousland": 16.18,
+        "Deep Forest": 23.95,
+        "Plague City": 19.51,
         "Lost Shrine": 16.18,
-        "Dark Valleys": 19.51,
-        "Beach Walk": 18.4,
-        "Valhalla Trail": 18.4,
-        "Deep Forest": 25.07
+        "Dark Valleys": 19.51
       }
     },
     {
       "name": "The Hamster",
+      "url": "https://rollercoincalculator.app/en/hamsters",
       "level": 1,
-      "stats": 50,
       "minLevel": 1,
       "maxLevel": 100,
+      "stats": 50,
       "rates": {
-        "Plague City": 19.82,
+        "Snowlit Avenue": 19.83,
+        "Tousland": 15.38,
+        "Deep Forest": 23.16,
+        "Plague City": 18.72,
         "Lost Shrine": 15.38,
-        "Dark Valleys": 18.71,
-        "Beach Walk": 17.6,
-        "Valhalla Trail": 17.6,
-        "Deep Forest": 24.27
+        "Dark Valleys": 18.72
       }
     }
   ]

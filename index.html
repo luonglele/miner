@@ -5570,6 +5570,7 @@ const expeditionMaxLevel = 100;
 let expeditionHamsterId = '';
 let expeditionLiveRows = new Map();
 let expeditionDataSignature = '';
+let expeditionWinterModel = false;
 
 function expeditionSample(hamster) {
  return hamster ? expeditionLiveRows.get(lookupKey(hamster.name)) : undefined;
@@ -5585,10 +5586,11 @@ function refreshExpeditionData() {
   if (signature === expeditionDataSignature) return;
   const colors = ['#c5a0eb','#e8bb73','#a9afff','#7ecef3','#e99483','#77d5a3'];
   const maps = data.maps.map((map,index) => {
+   const winter = data.calculation === 'rollercoin-calculator-winter-v1';
+   const validReward = value => (winter && value == null) || (Number.isInteger(value) && value >= 0 && value <= 10);
    if (typeof map?.name !== 'string' || !map.name.trim() || !Number.isFinite(map.hours) || map.hours <= 0 ||
        !Number.isInteger(map.difficulty) || map.difficulty < 1 || map.difficulty > 10 ||
-       !Number.isInteger(map.rewardValue) || map.rewardValue < 0 || map.rewardValue > 10 ||
-       !Number.isInteger(map.rewardAmount) || map.rewardAmount < 0 || map.rewardAmount > 10) {
+       !validReward(map.rewardValue) || !validReward(map.rewardAmount)) {
     throw new Error('Invalid Expedition map');
    }
    return {...map,accent:colors[index % colors.length]};
@@ -5603,6 +5605,7 @@ function refreshExpeditionData() {
   expeditions.splice(0,expeditions.length,...maps);
   expeditionLiveRows = new Map(rows.map(row => [lookupKey(row.name),row]));
   expeditionDataSignature = signature;
+  expeditionWinterModel = data.calculation === 'rollercoin-calculator-winter-v1';
   renderExpeditionResults();
   document.dispatchEvent(new Event('rc-freon-expeditions-change'));
  });
@@ -5634,14 +5637,22 @@ function expeditionTotalStats(hamster, level) {
 
 function expeditionBaseChance(stats) {
  // Use hundredths of a percentage point so rounding matches the reference table.
+ if (expeditionWinterModel && stats > 250) {
+  const at250 = 2000 + 7000 * (220 / 270) ** 2;
+  if (stats < 300) return Math.round(at250 + (stats - 250) * (8500 - at250) / 50);
+  return Math.round(8500 + Math.min(stats - 300, 150) * (9200 - 8500) / 150);
+ }
  const scaled = (Math.min(300, Math.max(30, stats)) - 30) / 270;
  return Math.round(2000 + 7000 * scaled ** 2);
 }
 
-function expeditionChance(stats, difficulty, bonus, guaranteed = false) {
+function expeditionChance(stats, difficulty, bonus, guaranteed = false, hamster = null) {
  if (guaranteed) return 100;
- const difficultyChange = Math.round(500 - (difficulty - 1) * 1000 / 9);
- return Math.min(10000, Math.max(0, expeditionBaseChance(stats) + difficultyChange + Math.round(bonus * 100))) / 100;
+ const localExpert = expeditionWinterModel && lookupKey(hamster?.name || '') === 'deerham';
+ const actualDifficulty = localExpert ? Math.min(5, difficulty) : difficulty;
+ const difficultyChange = Math.round(500 - (actualDifficulty - 1) * 1000 / 9);
+ const cap = expeditionWinterModel ? 9990 : 10000;
+ return Math.min(cap, Math.max(0, expeditionBaseChance(stats) + difficultyChange + Math.round(bonus * 100))) / 100;
 }
 
 function expeditionSurvivalOptions(hamster, level) {
@@ -5655,10 +5666,12 @@ function expeditionSurvivalOptions(hamster, level) {
 
 function expeditionCard(expedition, chance) {
  const {name, hours, difficulty, rewardValue, rewardAmount, accent} = expedition;
+ const rewards = (Number.isInteger(rewardValue) ? `<dt>Giá trị thưởng</dt><dd>${rewardValue}/10</dd>` : '') +
+  (Number.isInteger(rewardAmount) ? `<dt>Số lượng thưởng</dt><dd>${rewardAmount}/10</dd>` : '');
  const survival = chance === null ? '' : `<div class="exp-chance"><span>Sống sót</span><strong>${expeditionPercent.format(chance)}%</strong></div><progress max="100" value="${chance}" aria-label="Tỷ lệ sống sót ở ${esc(name)}"></progress>`;
  return `<article class="exp-card" style="--exp-accent:${accent}">
   <h3>${esc(name)}</h3>
-  <dl><dt>Thời lượng gốc</dt><dd>${hours} giờ</dd><dt>Độ khó</dt><dd>${difficulty}/10</dd><dt>Giá trị thưởng</dt><dd>${rewardValue}/10</dd><dt>Số lượng thưởng</dt><dd>${rewardAmount}/10</dd></dl>
+  <dl><dt>Thời lượng gốc</dt><dd>${hours} giờ</dd><dt>Độ khó</dt><dd>${difficulty}/10</dd>${rewards}</dl>
   ${survival}
  </article>`;
 }
@@ -5709,11 +5722,11 @@ function renderExpeditionResults() {
  const samplePassive = sample ? (hamster.abilities || []).reduce((sum, effect) =>
   sum + (effect.type === 'survival' ? Number(levelValue(effect, sample.level)) || 0 : 0), 0) : 0;
  const consistent = !sample || expeditions.every(map =>
-  Math.abs(expeditionChance(sample.stats,map.difficulty,samplePassive) - sample.rates[map.name]) <= 0.06);
+  Math.abs(expeditionChance(sample.stats,map.difficulty,samplePassive,false,hamster) - sample.rates[map.name]) <= 0.06);
  const sorted = expeditions.map(expedition => ({
   expedition,
   chance:exact ? sample.rates[expedition.name] :
-   consistent ? expeditionChance(stats, expedition.difficulty, bonus, guaranteed && ultimate.checked) : null,
+   consistent ? expeditionChance(stats, expedition.difficulty, bonus, guaranteed && ultimate.checked, hamster) : null,
  })).sort((a,b) => b.chance - a.chance);
  const source = exact ? '' :
   consistent ? ' · Tỷ lệ ước tính' : ' · Chưa có tỷ lệ cho cấu hình này ở nguồn.';
@@ -5793,7 +5806,7 @@ function expeditionOwnedPlan(rows, catalog, maps) {
    sum + (e.type === 'survival' ? Number(levelValue(e,at)) || 0 : 0),0);
   const baseline = !!sample && level === sample.level && stats === sample.stats;
   const consistent = !sample || maps.every(map =>
-   Math.abs(expeditionChance(sample.stats,map.difficulty,passive(sample.level)) - sample.rates[map.name]) <= 0.06);
+   Math.abs(expeditionChance(sample.stats,map.difficulty,passive(sample.level),false,hamster) - sample.rates[map.name]) <= 0.06);
   const guaranteed = row.ultimate && hamster.ultimate?.type === 'guaranteed_survival';
   const boosted = hamsterBaseTotal(hamster.ultimate?.active_stats) ?? 300;
   const effective = row.ultimate && hamster.ultimate?.type === 'boost_mode' && Number.isFinite(stats)
@@ -5802,8 +5815,8 @@ function expeditionOwnedPlan(rows, catalog, maps) {
   const results = maps.map(map => {
    const rate = useBaseline ? sample.rates[map.name] : null;
    const chance = guaranteed ? expeditionChance(0,map.difficulty,0,true) :
-    Number.isFinite(rate) ? Math.min(100,Math.round((rate+bonus)*100)/100) :
-    Number.isFinite(effective) && consistent ? expeditionChance(effective,map.difficulty,passive(level)+bonus) : null;
+    Number.isFinite(rate) ? Math.min(expeditionWinterModel ? 99.9 : 100,Math.round((rate+bonus)*100)/100) :
+    Number.isFinite(effective) && consistent ? expeditionChance(effective,map.difficulty,passive(level)+bonus,false,hamster) : null;
    return {name:map.name,hours:map.hours,chance};
   }).sort((a,b)=>(b.chance ?? -1)-(a.chance ?? -1));
   const mode = guaranteed ? 'Ultimate bảo đảm sinh tồn' :

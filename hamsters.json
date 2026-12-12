@@ -2899,6 +2899,32 @@
           }
         ]
       }
+    },
+    {
+      "id": "live_frosty",
+      "abilities": [],
+      "ultimate": null,
+      "name": "Frosty",
+      "generation": 2,
+      "base_stats": {
+        "health": 15,
+        "strength": 35,
+        "luck": 50,
+        "sum": 100
+      }
+    },
+    {
+      "id": "live_deerham",
+      "abilities": [],
+      "ultimate": null,
+      "name": "Deerham",
+      "generation": 2,
+      "base_stats": {
+        "health": 40,
+        "strength": 60,
+        "luck": 80,
+        "sum": 180
+      }
     }
   ],
   "sets": [
@@ -3740,5 +3766,6 @@
     "1": "batch_received_not_independently_exhaustive",
     "2": "complete_as_submitted_by_user_19_hamsters",
     "3": "complete_as_submitted_by_user_5_hamsters"
-  }
+  },
+  "baseStatsSource": "https://rollercoincalculator.app/en/hamsters"
 }
