@@ -178,6 +178,8 @@
 .exp-owned-power{color:#b9cde6;font-size:11px;border:1px solid #395471;border-radius:20px;padding:3px 6px;white-space:nowrap}
 .exp-owned-power.has-power{color:#ffe2a5;border-color:#7a6443}
 .exp-owned-body{border-top:1px solid #395471;margin-top:10px;padding-top:8px}
+.exp-owned-level{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:#e9f0ff}
+.exp-owned-level input{width:86px;min-width:0;margin:0}
 .exp-owned-body p{font-size:13px;color:#b9cde6;margin:0 0 8px}
 .exp-owned-body ol{margin:0;padding-left:22px}
 .exp-owned-body li{margin:0 0 4px;padding:2px 0}
@@ -5748,6 +5750,31 @@ function expeditionOwnedSkillPlan(hamster, level) {
  }
  return {builds,bonus:builds.reduce((sum,plan)=>sum+plan.bonus,0)};
 }
+const expeditionOwnedLevelKey='rc_expedition_owned_levels_v1';
+const expeditionOwnedLevels=new WeakMap();
+function expeditionOwnedBounds(hamster){
+ const first=expeditionStartingLevel(hamster);
+ return {first,max:Math.max(first,expeditionSample(hamster)?.maxLevel ?? expeditionMaxLevel)};
+}
+function expeditionClampedLevel(value,first,max){
+ return Math.min(max,Math.max(first,Math.round(Number(value) || first)));
+}
+function loadOwnedExpeditionLevels(rows){
+ try{
+  const stored=JSON.parse(localStorage.getItem(expeditionOwnedLevelKey)||'null');
+  if (!Array.isArray(stored)||stored.length!==rows.length||!rows.every((row,i)=>stored[i]?.type===row.type)) return;
+  for (const [i,row] of rows.entries()){
+   const level=stored[i].level;
+   if (Number.isInteger(level)&&level>=1&&level<=200) expeditionOwnedLevels.set(row,level);
+  }
+ }catch{}
+}
+function saveOwnedExpeditionLevels(rows){
+ try{
+  const saved=rows.map(row=>({type:row.type,level:expeditionOwnedLevels.get(row)??null}));
+  localStorage.setItem(expeditionOwnedLevelKey,JSON.stringify(saved));
+ }catch{}
+}
 function expeditionOwnedPlan(rows, catalog, maps) {
  const count = new Map();
  return rows.flatMap((row,index) => {
@@ -5755,12 +5782,12 @@ function expeditionOwnedPlan(rows, catalog, maps) {
   if (!hamster) return [];
   const copy = (count.get(row.type) || 0) + 1;
   count.set(row.type,copy);
-  const sample = expeditionSample(hamster), first = expeditionStartingLevel(hamster);
-  const max = Math.max(first,sample?.maxLevel ?? expeditionMaxLevel);
-  const level = Math.min(max,Math.max(first,Math.round(Number(row.level) || first)));
+  const sample = expeditionSample(hamster), {first,max}=expeditionOwnedBounds(hamster);
+  const baseLevel = expeditionClampedLevel(row.level,first,max);
+  const level = expeditionClampedLevel(expeditionOwnedLevels.get(row) ?? baseLevel,first,max);
   const custom = row.stats != null && Number.isFinite(Number(row.stats)) && Number(row.stats) >= 0;
-  const stats = custom ? Number(row.stats) : sample?.level === level && Number.isFinite(sample.stats)
-   ? sample.stats : expeditionTotalStats(hamster,level);
+  const stats = custom ? Math.max(0,Number(row.stats)+level-baseLevel) : sample?.level === level && Number.isFinite(sample.stats)
+   ? sample.stats : expeditionTotalStats(hamster,level) ?? (sample && Number.isFinite(sample.stats) ? Math.max(0,sample.stats+level-sample.level) : undefined);
   const {builds,bonus} = expeditionOwnedSkillPlan(hamster,level);
   const passive = at => (hamster.abilities || []).reduce((sum,e) =>
    sum + (e.type === 'survival' ? Number(levelValue(e,at)) || 0 : 0),0);
@@ -5782,7 +5809,7 @@ function expeditionOwnedPlan(rows, catalog, maps) {
   const mode = guaranteed ? 'Ultimate bảo đảm sinh tồn' :
    useBaseline ? (bonus ? 'Tỷ lệ nguồn + kỹ năng' : 'Tỷ lệ từ nguồn') :
    results.some(map=>map.chance!=null) ? 'Tỷ lệ ước tính' : '';
-  return [{id:String(row.id),name:hamster.name+(copy>1?' #'+copy:''),stats,level,
+  return [{id:String(row.id),name:hamster.name+(copy>1?' #'+copy:''),stats,level,first,max,
    power:freonHasPower(hamster),builds,mode,results,index}];
  }).sort((a,b)=>Number(b.power)-Number(a.power) ||
   (Number.isFinite(b.stats)?b.stats:-1)-(Number.isFinite(a.stats)?a.stats:-1) || a.index-b.index);
@@ -5805,7 +5832,7 @@ function renderOwnedExpeditions(){
  const rows=expeditionAssignOnce(expeditionOwnedPlan(hamsterRows,hamsterCatalog.hamsters,expeditions));
  const open=new Set([...list.querySelectorAll('details[open]')].map(x=>x.dataset.expOwned));
  const assignedCount=rows.filter(row=>row.assigned).length;
- $('exp-owned-status').textContent=rows.length ? 'Xếp '+assignedCount+'/'+rows.length+' Hamster. Mỗi ải một con, không xếp ải 3 giờ.' :
+ $('exp-owned-status').textContent=rows.length ? 'Xếp '+assignedCount+'/'+rows.length+' Hamster. Bấm vào từng con để chỉnh cấp.' :
   'Chưa có Hamster nào. Bấm + Sở hữu ở trang Hamsters để thêm.';
  const percent=x=>expeditionPercent.format(x)+'%';
  list.innerHTML=rows.map((row,index)=>{
@@ -5816,15 +5843,37 @@ function renderOwnedExpeditions(){
    '<summary><span class="exp-owned-name"><strong>'+(index+1)+'. '+esc(row.name)+'</strong><small>'+
    esc(meta)+'</small></span><span class="exp-owned-best">'+(top?'<strong>'+esc(top.name)+'</strong><small>'+percent(top.chance)+'</small>':row.waiting?'Chờ ải trống':'Chưa có ải phù hợp')+
    '</span><span class="exp-owned-power'+(row.power?' has-power':'')+'">'+(row.power?'x Power':'Không x Power')+'</span></summary>'+
-   '<div class="exp-owned-body">'+(top?
+   '<div class="exp-owned-body"><label class="exp-owned-level">Cấp Hamster <input type="number" data-exp-owned-level="'+esc(row.id)+
+   '" aria-label="Cấp '+esc(row.name)+'" inputmode="numeric" min="'+row.first+'" max="'+row.max+'" step="1" value="'+row.level+'"></label>'+(top?
     '<p>Thời lượng gốc: '+top.hours+' giờ · '+esc(row.mode)+'</p>'+(skills?'<p>Kỹ năng gợi ý: '+skills+'</p>':'') :
     '<p>'+(row.waiting ? 'Các ải phù hợp đã được xếp cho Hamster ưu tiên trước.' :
      Number.isFinite(row.stats) ? 'Không có tỷ lệ sinh tồn cho ải đủ điều kiện.' : 'Chưa đủ chỉ số để tính sinh tồn.')+'</p>')+'</div></details>';
  }).join('');
 }
 function initOwnedExpeditions(){
- for (const event of ['guildpagechange','rc-freon-owned-change','rc-freon-expeditions-change'])
-  document.addEventListener(event,renderOwnedExpeditions);
+ loadOwnedExpeditionLevels(hamsterRows);
+ const list=$('exp-owned-results');
+ list.addEventListener('change',event=>{
+  const field=event.target.closest('input[data-exp-owned-level]');
+  const row=field&&hamsterRows.find(h=>String(h.id)===field.dataset.expOwnedLevel);
+  const hamster=row&&hamsterRecord(row.type);
+  if (!hamster) return;
+  const {first,max}=expeditionOwnedBounds(hamster);
+  const before=expeditionClampedLevel(expeditionOwnedLevels.get(row)??row.level,first,max);
+  const level=field.value!==''&&Number.isFinite(Number(field.value)) ? expeditionClampedLevel(field.value,first,max) : before;
+  field.value=level;
+  if (level===before) return;
+  expeditionOwnedLevels.set(row,level);
+  saveOwnedExpeditionLevels(hamsterRows);
+  const hadFocus=document.activeElement===field;
+  renderOwnedExpeditions();
+  if (hadFocus) list.querySelector('input[data-exp-owned-level="'+String(row.id)+'"]')?.focus({preventScroll:true});
+ });
+ for (const event of ['guildpagechange','rc-freon-expeditions-change']) document.addEventListener(event,renderOwnedExpeditions);
+ document.addEventListener('rc-freon-owned-change',()=>{
+  saveOwnedExpeditionLevels(hamsterRows);
+  renderOwnedExpeditions();
+ });
  renderOwnedExpeditions();
 }
 
