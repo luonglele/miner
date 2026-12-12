@@ -5787,27 +5787,39 @@ function expeditionOwnedPlan(rows, catalog, maps) {
  }).sort((a,b)=>Number(b.power)-Number(a.power) ||
   (Number.isFinite(b.stats)?b.stats:-1)-(Number.isFinite(a.stats)?a.stats:-1) || a.index-b.index);
 }
+function expeditionAssignOnce(rows) {
+ const used = new Set();
+ return rows.map(row=>{
+  // The list is already in hamster priority and survival order.
+  const candidates = row.results.filter(map=>map.hours!==3 && Number.isFinite(map.chance));
+  const key = map=>lookupKey(map.name)||map.name.trim().toLowerCase();
+  const assigned = candidates.find(map=>!used.has(key(map))) || null;
+  if (assigned) used.add(key(assigned));
+  return {...row,assigned,waiting:!assigned && candidates.length>0};
+ });
+}
 function renderOwnedExpeditions(){
  const panel=$('guild-expeditions');
  if (!panel || panel.hidden) return;
  const list=$('exp-owned-results');
- const rows=expeditionOwnedPlan(hamsterRows,hamsterCatalog.hamsters,expeditions);
+ const rows=expeditionAssignOnce(expeditionOwnedPlan(hamsterRows,hamsterCatalog.hamsters,expeditions));
  const open=new Set([...list.querySelectorAll('details[open]')].map(x=>x.dataset.expOwned));
- $('exp-owned-status').textContent=rows.length ? rows.length+' Hamster sở hữu · Bấm vào từng con để xem các ải.' :
+ const assignedCount=rows.filter(row=>row.assigned).length;
+ $('exp-owned-status').textContent=rows.length ? 'Xếp '+assignedCount+'/'+rows.length+' Hamster. Mỗi ải một con, không xếp ải 3 giờ.' :
   'Chưa có Hamster nào. Bấm + Sở hữu ở trang Hamsters để thêm.';
  const percent=x=>expeditionPercent.format(x)+'%';
  list.innerHTML=rows.map((row,index)=>{
-  const top=row.results.find(item=>item.chance!=null);
+  const top=row.assigned;
   const meta='Cấp '+row.level+' · Tổng chỉ số: '+(Number.isFinite(row.stats)?row.stats:'chưa rõ');
   const skills=row.builds.map(x=>'Ô '+esc(x.slot)+' · '+esc(x.name || 'Kỹ năng sinh tồn')+' (+'+x.bonus+'%)').join(' · ');
   return '<details class="exp-owned-card" data-exp-owned="'+esc(row.id)+'"'+(open.has(row.id)?' open':'')+'>'+
    '<summary><span class="exp-owned-name"><strong>'+(index+1)+'. '+esc(row.name)+'</strong><small>'+
-   esc(meta)+'</small></span><span class="exp-owned-best">'+(top?'<strong>'+esc(top.name)+'</strong><small>'+percent(top.chance)+'</small>':'Chưa có tỷ lệ')+
+   esc(meta)+'</small></span><span class="exp-owned-best">'+(top?'<strong>'+esc(top.name)+'</strong><small>'+percent(top.chance)+'</small>':row.waiting?'Chờ ải trống':'Chưa có ải phù hợp')+
    '</span><span class="exp-owned-power'+(row.power?' has-power':'')+'">'+(row.power?'x Power':'Không x Power')+'</span></summary>'+
-   '<div class="exp-owned-body">'+(skills?'<p>Kỹ năng gợi ý: '+skills+'</p>':'')+
-   (top?'<p>'+esc(row.mode)+'</p><ol>'+row.results.map(item=>'<li><span>'+esc(item.name)+' <small>· '+item.hours+' giờ gốc</small></span><strong>'+
-    (item.chance==null?'Chưa có tỷ lệ':percent(item.chance))+'</strong></li>').join('')+'</ol>':
-    '<p>'+ (Number.isFinite(row.stats) ? 'Nguồn chưa có tỷ lệ cho cấu hình này.' : 'Chưa đủ chỉ số để tính sinh tồn.') +'</p>')+'</div></details>';
+   '<div class="exp-owned-body">'+(top?
+    '<p>Thời lượng gốc: '+top.hours+' giờ · '+esc(row.mode)+'</p>'+(skills?'<p>Kỹ năng gợi ý: '+skills+'</p>':'') :
+    '<p>'+(row.waiting ? 'Các ải phù hợp đã được xếp cho Hamster ưu tiên trước.' :
+     Number.isFinite(row.stats) ? 'Không có tỷ lệ sinh tồn cho ải đủ điều kiện.' : 'Chưa đủ chỉ số để tính sinh tồn.')+'</p>')+'</div></details>';
  }).join('');
 }
 function initOwnedExpeditions(){
