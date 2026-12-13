@@ -86,6 +86,10 @@
 .br-compare-best{color:#60e5b5}
 .br-compare-table{margin-top:9px;font-variant-numeric:tabular-nums}
 .br-compare-table th:not(:first-child),.br-compare-table td{text-align:right}
+.br-compare-table .br-power-cell{text-align:left}
+.br-power-inputs{display:grid;grid-template-columns:minmax(66px,1fr) 78px;gap:5px;max-width:190px}
+.br-power-inputs input,.br-power-inputs select{padding:6px;min-width:0}
+.br-power-inputs input[aria-invalid="true"]{border-color:#ff9aab}
 @media(max-width:760px){.br-compare-controls{grid-template-columns:minmax(0,1fr) auto;align-items:end}.br-compare-controls>div:first-child{grid-column:1/-1}}
 @media(max-width:450px){.br-card th,.br-card td{padding-inline:2px}.br-card table{font-size:12px}}
 </style>
@@ -744,6 +748,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <button id="br-compare-add" type="button" class="secondary">Thêm</button>
         </div>
         <p id="br-compare-summary" class="br-compare-summary" role="status"></p>
+        <p id="br-power-summary" class="br-compare-summary" role="status" hidden></p>
         <div id="br-compare-results" class="scroll"></div>
       </section>
       <div id="br-results"></div>
@@ -7792,7 +7797,10 @@ const FreonRotation = (() => {
   const compareAdd = document.getElementById('br-compare-add');
   const compareSummary = document.getElementById('br-compare-summary');
   const compareResults = document.getElementById('br-compare-results');
+  const powerSummary = document.getElementById('br-power-summary');
   const compareSlots = [];
+  const rankPowers = new Map();
+  const unitsInPh = {'PH/s': 1, 'EH/s': 1e3, 'ZH/s': 1e6, 'YH/s': 1e9};
   let nextSlotId = 0;
   const miningNumber = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 5});
   const rankFilter = document.getElementById('br-rank');
@@ -7954,20 +7962,73 @@ const FreonRotation = (() => {
     return miningNumber.format(gh / 1000 ** index) + ' ' + units[index];
   }
 
+  function topRankResults(rows) {
+    const valid = rows.filter(row => row.perDay !== null);
+    const best = Math.max(...valid.map(row => row.perDay));
+    return valid.length >= 2 ? valid.filter(row =>
+      Math.abs(row.perDay - best) <= Number.EPSILON * Math.max(row.perDay, best)) : [];
+  }
+
+  function calculateEnteredPower(row, input, unit) {
+    const value = String(input).trim();
+    if (!value) return {perDay: null, invalid: false, capped: false};
+    const powerPh = Number(value.replace(',', '.')) * unitsInPh[unit];
+    if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(value) || !Number.isFinite(powerPh)) {
+      return {perDay: null, invalid: true, capped: false};
+    }
+    if (row.perDay === null) return {perDay: null, invalid: false, capped: false};
+
+    const poolPh = row.poolGh / 1e6;
+    const capped = powerPh > poolPh;
+    const perDay = capped ? row.perDay * poolPh : row.perDay * powerPh;
+    return {perDay: Number.isFinite(perDay) ? perDay : null, invalid: false, capped};
+  }
+
+  function renderEnteredPower(rows, coin, controls) {
+    const estimates = rows.map((row, index) => {
+      const {input, unit} = controls[index];
+      return {rank: row.rank, ...calculateEnteredPower(row, input.value, unit.value)};
+    });
+    const leaders = topRankResults(estimates);
+    const leadingNames = new Set(leaders.map(row => row.rank));
+    estimates.forEach((estimate, index) => {
+      const {input, output} = controls[index];
+      input.setAttribute('aria-invalid', String(estimate.invalid));
+      output.textContent = estimate.perDay === null ? '—' : miningNumber.format(estimate.perDay);
+      output.classList.toggle('br-compare-best', leadingNames.has(estimate.rank));
+      output.title = estimate.capped ? 'Ước tính giới hạn ở tổng thưởng của pool.' : '';
+    });
+
+    powerSummary.hidden = !controls.some(({input}) => input.value.trim());
+    if (powerSummary.hidden) {
+      powerSummary.replaceChildren();
+    } else if (leaders.length) {
+      const highlighted = document.createElement('strong');
+      highlighted.className = 'br-compare-best';
+      highlighted.textContent = leaders.map(row => row.rank).join(', ');
+      powerSummary.replaceChildren(
+        'Với thông số trên thì ' + (leaders.length === 1 ? 'Rank ' : 'các Rank '), highlighted,
+        (leaders.length === 1 ? ' cho' : ' cùng cho') + ' mức đào ' + coin +
+        ' ước tính cao nhất: ' + miningNumber.format(leaders[0].perDay) + ' ' + coin + '/ngày.'
+      );
+    } else {
+      powerSummary.textContent = 'Nhập tốc đào hợp lệ cho ít nhất 2 Rank có dữ liệu để so sánh.';
+    }
+  }
+
   function renderRankComparison() {
     const coin = compareCoin.value;
     const selected = compareSlots.map(({select}) => select.value).filter(Boolean);
     if (!coin || !selected.length) {
       compareResults.replaceChildren();
+      powerSummary.hidden = true;
+      powerSummary.replaceChildren();
       compareSummary.textContent = 'Chọn coin và ít nhất 2 Rank để so sánh.';
       return;
     }
 
     const rows = selected.map(rank => estimateRank(data, rank, coin));
-    const valid = rows.filter(row => row.perDay !== null);
-    const best = Math.max(...valid.map(row => row.perDay));
-    const leaders = valid.length >= 2 ? valid.filter(row =>
-      Math.abs(row.perDay - best) <= Number.EPSILON * Math.max(row.perDay, best)) : [];
+    const leaders = topRankResults(rows);
     const leadingNames = new Set(leaders.map(row => row.rank));
     if (leaders.length) {
       const rankHighlight = document.createElement('strong');
@@ -7983,16 +8044,52 @@ const FreonRotation = (() => {
         : 'Cần ít nhất 2 Rank có đủ dữ liệu pool và thời gian block cho ' + coin + '.';
     }
 
+    const active = document.activeElement;
+    const restoreFocus = active?.id && compareResults.contains(active);
+    const unitOptions = Object.keys(unitsInPh).map(unit => '<option>' + unit + '</option>').join('');
     compareResults.innerHTML = '<table class="br-compare-table" aria-label="So sánh lượng coin đào theo Rank">' +
-      '<thead><tr><th scope="col">Rank</th><th scope="col">Thưởng/block</th>' +
-      '<th scope="col">Power pool</th><th scope="col">Giây/block</th>' +
-      '<th scope="col">' + coin + '/ngày với 1 PH/s</th></tr></thead><tbody>' +
-      rows.map(row => '<tr><th scope="row">' + row.rank + '</th><td>' + (row.reward ?? '—') +
-        '</td><td>' + formatPool(row.poolGh) + '</td><td>' +
-        (Number.isFinite(row.blockSeconds) && row.blockSeconds > 0 ? miningNumber.format(row.blockSeconds) : '—') +
-        '</td><td class="' + (leadingNames.has(row.rank) ? 'br-compare-best' : '') + '"><strong>' +
-        (row.perDay === null ? '—' : miningNumber.format(row.perDay)) + '</strong></td></tr>').join('') +
-      '</tbody></table>';
+      '<thead><tr><th scope="col">Rank</th><th scope="col" class="br-power-cell">Tốc đào tối đa</th>' +
+      '<th scope="col">Thưởng/block</th><th scope="col">Power pool</th><th scope="col">Giây/block</th>' +
+      '<th scope="col">' + coin + '/ngày với 1 PH/s</th>' +
+      '<th scope="col">' + coin + '/ngày theo tốc đào</th></tr></thead><tbody>' +
+      rows.map(row => {
+        const id = 'br-power-' + row.rank.replaceAll(' ', '-');
+        return '<tr><th scope="row">' + row.rank + '</th><td class="br-power-cell"><div class="br-power-inputs">' +
+          '<input id="' + id + '" data-br-power type="text" inputmode="decimal" maxlength="24" autocomplete="off" ' +
+          'aria-label="Tốc đào tối đa của ' + row.rank + '">' +
+          '<select id="' + id + '-unit" aria-label="Đơn vị tốc đào của ' + row.rank + '">' + unitOptions + '</select></div></td><td>' +
+          (row.reward ?? '—') + '</td><td>' + formatPool(row.poolGh) + '</td><td>' +
+          (Number.isFinite(row.blockSeconds) && row.blockSeconds > 0 ? miningNumber.format(row.blockSeconds) : '—') +
+          '</td><td class="' + (leadingNames.has(row.rank) ? 'br-compare-best' : '') + '"><strong>' +
+          (row.perDay === null ? '—' : miningNumber.format(row.perDay)) + '</strong></td>' +
+          '<td><strong data-br-power-output>—</strong></td></tr>';
+      }).join('') + '</tbody></table>';
+
+    const controls = Array.from(compareResults.querySelectorAll('tbody tr'), (tr, index) => {
+      const {rank} = rows[index];
+      const input = tr.querySelector('[data-br-power]');
+      const unit = tr.querySelector('select');
+      const output = tr.querySelector('[data-br-power-output]');
+      const saved = rankPowers.get(rank);
+      input.value = saved?.value ?? '';
+      unit.value = saved?.unit ?? 'PH/s';
+      const onChange = () => {
+        rankPowers.set(rank, {value: input.value, unit: unit.value});
+        renderEnteredPower(rows, coin, controls);
+      };
+      input.addEventListener('input', onChange);
+      unit.addEventListener('change', onChange);
+      return {input, unit, output};
+    });
+    renderEnteredPower(rows, coin, controls);
+
+    if (restoreFocus) {
+      const replacement = document.getElementById(active.id);
+      replacement?.focus({preventScroll: true});
+      if (replacement && active.selectionStart !== null && active.selectionStart !== undefined) {
+        replacement.setSelectionRange(active.selectionStart, active.selectionEnd);
+      }
+    }
   }
 
   async function refresh(force = false) {
