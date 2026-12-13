@@ -51,9 +51,12 @@
 </style>
 <style id="freon-income-style">
 .fr-room-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.fr-room-stats,.fr-gains{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
-#fr-room-data[hidden],#fr-gains[hidden]{display:none}
-#fr-room-rank{max-width:250px}
+#guild-freon .fr-room-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));column-gap:13px;row-gap:10px;align-items:start}
+#guild-freon .fr-room-stats span,#guild-freon .fr-room-stats label{font-size:.86rem;color:var(--fr-muted)}
+#guild-freon .fr-room-stats strong{font-size:clamp(1rem,1.8vw,1.28rem)}
+#guild-freon .fr-room-stats label{margin:0}
+#fr-room-data[hidden],#fr-gains[hidden],#fr-income-status:empty{display:none}
+#fr-room-rank{padding:5px 8px}
 #fr-income-usage{padding:0;accent-color:#53dcce}
 #fr-income-usage-label{margin-left:6px;font-weight:700}
 #fr-income-extra{color:#55e4cf}
@@ -660,9 +663,11 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <div><span>Power gốc</span><strong id="fr-room-base"></strong></div>
         <div><span>Bonus miner</span><strong id="fr-room-miner"></strong></div>
         <div><span>Bonus rack</span><strong id="fr-room-rack"></strong></div>
+        <div>
+          <label for="fr-room-rank" id="fr-room-rank-label">Rank</label>
+          <select id="fr-room-rank"></select>
+        </div>
       </div>
-      <label for="fr-room-rank" id="fr-room-rank-label">Rank</label>
-      <select id="fr-room-rank"></select>
     </div>
   </section>
   <div class="fr-top">
@@ -7230,10 +7235,7 @@ const FreonRotation = (() => {
     $('income-ham').textContent = '+' + amount(gain.fromHamsters);
     $('income-recharge').textContent = filled > held ? '+' + amount(gain.fromRecharge) : '—';
     $('gains').hidden = false;
-    message.textContent = (held > 0 ? 'Freon đang có đóng góp +' + amount(gain.fromTank) + '. ' : '') +
-      'Dự phóng từ ' + showP(room.rankPower) + ' của phòng, phân bổ 100% cho ' + coin +
-      ' và giữ nguyên pool hiện tại.' +
-      (!activeCycle && cards.length ? ' Bấm Tự điều phối để tính các ca nối tiếp.' : '');
+    message.textContent = held > 0 ? 'Freon đang có đóng góp +' + amount(gain.fromTank) + '.' : '';
   }
 
   $('room-form').addEventListener('submit', async event => {
