@@ -5358,7 +5358,7 @@ function lookupMemberLink(id){const h=hamsterRecord(id);return h?'<button type="
 function hamsterLookupHtml(p,catalog,previewLevel){
  const b=p.base_stats||{},u=p.ultimate;
  let html='<div class="hl-heading"><h3>'+esc(p.name)+'</h3><span class="chip">Thế hệ '+esc(p.generation||'—')+'</span></div>';
- html+='<div class="hl-stats">'+[['Máu',b.health],['Sức mạnh',b.strength],['May mắn',b.luck],['Tổng chỉ số',hamsterBaseTotal(b)]].map(([label,value])=>'<div class="stat">'+label+'<strong>'+esc(value??'—')+'</strong></div>').join('')+'</div><p class="help">Đây là chỉ số gốc trong ảnh. Chỉ số thực tế có thể khác sau khi nâng cấp hoặc phân bổ điểm.</p>';
+ html+='<div class="hl-stats">'+[['Máu',b.health],['Sức mạnh',b.strength],['May mắn',b.luck],['Tổng chỉ số',hamsterBaseTotal(b)]].map(([label,value])=>'<div class="stat">'+label+'<strong>'+esc(value??'—')+'</strong></div>').join('')+'</div>';
  if(p.builder||(p.abilities||[]).length)html+='<h3>Kỹ năng / chức năng</h3>';
  if(p.builder){
   html+='<p class="help">Mỗi ô kỹ năng chọn một phương án. Hiệu ứng có lợi và bất lợi của cùng phương án luôn đi kèm nhau.</p>';
@@ -7786,6 +7786,12 @@ const FreonRotation = (() => {
  const refreshInterval = 5 * 60 * 1000;
  const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
  const startsAt = day => Date.parse(day + 'T22:00:00+07:00');
+ const eventEnd = event => {
+  const knownEnd = Date.parse(event.endsAt);
+  if (Number.isFinite(knownEnd)) return knownEnd;
+  return event.category === 'Progression Event' ? startsAt(event.end)
+   : Date.parse(event.end + 'T00:00:00+07:00') + 86400000;
+ };
  const dayPeriod = (now, today) => today + (now >= startsAt(today) ? '/opened' : '/before');
  let data, pending, failed, lastPeriod, nextEnd = Infinity, retryAt = 0;
 
@@ -7805,6 +7811,9 @@ const FreonRotation = (() => {
  const pointsFormat = new Intl.NumberFormat('vi-VN');
  const assetHosts = ['api.minaryganar.com','minaryganar.com'];
  const displayDate = day => day.split('-').reverse().join('/');
+ const endClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh', hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+ });
 
  const progressionCosts = {small:199n,large:399n};
  const progressionBoxPoints = {small:1990n,large:3990n};
@@ -7955,10 +7964,12 @@ const FreonRotation = (() => {
   card.querySelector('.event-badge').textContent = 'Đang diễn ra';
   card.querySelector('h2').textContent = event.name;
   card.querySelector('.event-type').textContent = event.category;
-  const endHour = typeof event.endsAt === 'string' && /T\d{2}:\d{2}:\d{2}\+07:00$/.test(event.endsAt)
-   ? event.endsAt.slice(11,16) + ' ' : '';
+  const showEndTime = Number.isFinite(Date.parse(event.endsAt)) || event.category === 'Progression Event';
+  const closing = eventEnd(event);
+  const endLabel = showEndTime ? endClock.format(closing) + ' ' + displayDate(vietnamDay(closing))
+   : displayDate(event.end);
   card.querySelector('.event-date').textContent =
-   '22:00 ' + displayDate(event.start) + ' – ' + endHour + displayDate(event.end);
+   '22:00 ' + displayDate(event.start) + ' – ' + endLabel;
 
   const image = allowedUrl(event.image, assetHosts, '/assets/rollercoin/events/');
   if (image) {
@@ -7975,11 +7986,8 @@ const FreonRotation = (() => {
  function render() {
   const now = Date.now(), today = vietnamDay(now);
   lastPeriod = dayPeriod(now, today);
-  const current = data.events.filter(event => {
-   const knownEnd = Date.parse(event.endsAt);
-   return startsAt(event.start) <= now && (Number.isFinite(knownEnd) ? now < knownEnd : today <= event.end);
-  });
-  nextEnd = Math.min(Infinity, ...current.map(event => Date.parse(event.endsAt)).filter(Number.isFinite));
+  const current = data.events.filter(event => startsAt(event.start) <= now && now < eventEnd(event));
+  nextEnd = Math.min(Infinity, ...current.map(eventEnd));
   const open = new Set(Array.from(list.querySelectorAll('.event-rewards[open]'), details => details.closest('.event-card').dataset.eventKey));
   const plans = new Map(Array.from(list.querySelectorAll('.event-optimizer:not([hidden])'), section => [
    section.closest('.event-card').dataset.eventKey,
