@@ -50,9 +50,8 @@
 </style>
 <style id="block-reward-style">
 #guild-block-reward{max-width:1250px}
-.br-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:24px}
-.br-header h1{margin:0 0 8px}
-.br-header p{margin:0}
+.br-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.br-header h1{margin:0}
 .br-date{color:#a9bedc;border:1px solid #304364;background:#15213a;border-radius:9px;padding:9px 13px;font-variant-numeric:tabular-nums}
 .br-filters{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:12px;padding:12px 16px 16px}
 .br-filters label{margin-top:0}
@@ -73,9 +72,8 @@
 .br-down{color:#ff9aab}
 .br-delta{font-size:12px}
 .br-empty{margin:24px 0}
-.br-source{font-size:13px}
-.br-refresh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.br-refresh p{margin:0;font-size:13px}
+.br-refresh{display:flex;justify-content:flex-end}
+#br-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .br-refresh button{font-size:13px}
 @media(max-width:450px){.br-card th,.br-card td{padding-inline:2px}.br-card table{font-size:12px}}
 </style>
@@ -712,10 +710,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 
     <section id="guild-block-reward" class="guild-content" data-guild-page aria-labelledby="br-title" hidden>
       <div class="br-header">
-        <div>
-          <h1 id="br-title" tabindex="-1">Block Reward</h1>
-          <p>Xem phần thưởng mỗi block theo Rank và so sánh các lần ghi nhận.</p>
-        </div>
+        <h1 id="br-title" tabindex="-1">Block Reward</h1>
         <time id="br-date" class="br-date" datetime="2026-12-12">Đợt cập nhật 12/12/2026</time>
       </div>
       <div class="panel br-filters">
@@ -728,7 +723,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       </div>
       <div id="br-results"></div>
       <p id="br-empty" class="br-empty" role="status" aria-live="polite" hidden>Đợt cập nhật này không có dữ liệu cho Rank và coin đã chọn.</p>
-      <p class="br-source muted">Nguồn dữ liệu: <a id="br-source" href="https://minaryganar.com/rollercoin/leaderboard?lang=en" target="_blank" rel="noopener noreferrer">Minar y Ganar</a>.</p>
     </section>
 
   </main>
@@ -7764,11 +7758,7 @@ const FreonRotation = (() => {
   };
   const status = document.getElementById('br-status');
   const date = document.getElementById('br-date');
-  const source = document.getElementById('br-source');
   const refreshButton = document.getElementById('br-refresh');
-  const clock = new Intl.DateTimeFormat('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short'
-  });
   let data = fallback;
   let nextCheck = 0;
   let pending = false;
@@ -7813,24 +7803,27 @@ const FreonRotation = (() => {
     return value.split('-').reverse().join('/');
   }
 
+  function fillHistoricalBefore(snapshot, historicalRanks = fallback.ranks) {
+    if (snapshot.mode !== 'league') return snapshot;
+    for (const [rank, rows] of Object.entries(snapshot.ranks)) {
+      const historical = new Map((historicalRanks[rank] || []).map(row => [row[0], row]));
+      snapshot.ranks[rank] = rows.map(row => {
+        const [coin, before, after] = row;
+        const known = historical.get(coin);
+        return before === null && known?.[2] === after ? [coin, known[1], after] : row;
+      });
+    }
+    return snapshot;
+  }
+
   function apply(snapshot) {
-    data = snapshot;
+    data = fillHistoricalBefore(snapshot);
     const ranks = Object.keys(data.ranks);
     const coins = [...new Set(Object.values(data.ranks).flatMap(rows => rows.map(row => row[0])))].sort();
     setOptions(rankFilter, ranks);
     setOptions(coinFilter, coins);
     date.dateTime = data.date;
     date.textContent = (data.mode === 'league' ? 'Ngày ghi nhận ' : 'Đợt cập nhật ') + displayDate(data.date);
-    try {
-      const sourceUrl = new URL(data.source);
-      if (sourceUrl.origin === 'https://rollercoincalculator.app') {
-        source.href = sourceUrl.href;
-        source.textContent = 'RollerCoin Calculator';
-      } else if (sourceUrl.origin === 'https://minaryganar.com') {
-        source.href = sourceUrl.href;
-        source.textContent = 'Minar y Ganar';
-      }
-    } catch {}
     render();
   }
 
@@ -7856,6 +7849,7 @@ const FreonRotation = (() => {
     if (page.hidden || pending || (!force && Date.now() < nextCheck)) return;
     pending = true;
     refreshButton.disabled = true;
+    refreshButton.textContent = 'Đang tải…';
     status.textContent = 'Đang kiểm tra dữ liệu Block Reward…';
     try {
       const response = await fetch(endpoint, {
@@ -7871,15 +7865,13 @@ const FreonRotation = (() => {
       }
       apply(compareBrowserSnapshot(snapshot, data));
       try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
-      const scope = data.mode !== 'league' ? '' : data.history === 'shared'
-        ? ' So sánh theo dữ liệu đã ghi nhận chung.'
-        : ' So sánh theo các lần ghi nhận trên trình duyệt này.';
-      status.textContent = 'Kiểm tra nguồn lúc ' + clock.format(new Date(data.checkedAt)) + ' (giờ Việt Nam).' + scope;
+      status.textContent = 'Đã tải dữ liệu Block Reward.';
     } catch {
       status.textContent = 'Chưa lấy được dữ liệu mới. Đang hiển thị bản lưu ngày ' + displayDate(data.date) + '.';
     } finally {
       nextCheck = Date.now() + pollInterval;
       refreshButton.disabled = false;
+      refreshButton.textContent = 'Tải lại dữ liệu';
       pending = false;
     }
   }
