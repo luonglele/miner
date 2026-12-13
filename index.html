@@ -75,6 +75,18 @@
 .br-refresh{display:flex;justify-content:flex-end}
 #br-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .br-refresh button{font-size:13px}
+.br-rank-compare{margin-top:14px}
+.br-compare-controls{display:grid;grid-template-columns:minmax(130px,200px) minmax(0,1fr) auto;align-items:end;gap:12px}
+.br-compare-controls label{margin:0 0 5px}
+.br-compare-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.br-compare-rank-input{display:flex;align-items:stretch;gap:5px}
+.br-compare-rank-input select{flex:1}
+.br-compare-rank-input button{padding-inline:9px}
+.br-compare-summary{margin:12px 0 0;font-size:13px}
+.br-compare-best{color:#60e5b5}
+.br-compare-table{margin-top:9px;font-variant-numeric:tabular-nums}
+.br-compare-table th:not(:first-child),.br-compare-table td{text-align:right}
+@media(max-width:760px){.br-compare-controls{grid-template-columns:minmax(0,1fr) auto;align-items:end}.br-compare-controls>div:first-child{grid-column:1/-1}}
 @media(max-width:450px){.br-card th,.br-card td{padding-inline:2px}.br-card table{font-size:12px}}
 </style>
 <style id="guild-shell-style">
@@ -721,6 +733,19 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <p id="br-status" role="status" aria-live="polite">Đang hiển thị bản lưu ngày 12/12/2026.</p>
         <button type="button" id="br-refresh" class="secondary">Tải lại dữ liệu</button>
       </div>
+      <section class="panel br-rank-compare" aria-labelledby="br-compare-title">
+        <h2 id="br-compare-title">Xác định Rank</h2>
+        <div class="br-compare-controls">
+          <div>
+            <label for="br-compare-coin">Coin muốn đào</label>
+            <select id="br-compare-coin"><option value="">Chọn coin</option></select>
+          </div>
+          <div id="br-compare-ranks" class="br-compare-ranks"></div>
+          <button id="br-compare-add" type="button" class="secondary">Thêm</button>
+        </div>
+        <p id="br-compare-summary" class="br-compare-summary" role="status"></p>
+        <div id="br-compare-results" class="scroll"></div>
+      </section>
       <div id="br-results"></div>
       <p id="br-empty" class="br-empty" role="status" aria-live="polite" hidden>Đợt cập nhật này không có dữ liệu cho Rank và coin đã chọn.</p>
     </section>
@@ -7762,6 +7787,14 @@ const FreonRotation = (() => {
   let data = fallback;
   let nextCheck = 0;
   let pending = false;
+  const compareCoin = document.getElementById('br-compare-coin');
+  const compareRanks = document.getElementById('br-compare-ranks');
+  const compareAdd = document.getElementById('br-compare-add');
+  const compareSummary = document.getElementById('br-compare-summary');
+  const compareResults = document.getElementById('br-compare-results');
+  const compareSlots = [];
+  let nextSlotId = 0;
+  const miningNumber = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 5});
   const rankFilter = document.getElementById('br-rank');
   const coinFilter = document.getElementById('br-coin');
   const results = document.getElementById('br-results');
@@ -7822,6 +7855,9 @@ const FreonRotation = (() => {
     const coins = [...new Set(Object.values(data.ranks).flatMap(rows => rows.map(row => row[0])))].sort();
     setOptions(rankFilter, ranks);
     setOptions(coinFilter, coins);
+    setOptions(compareCoin, coins);
+    updateRankOptions();
+    renderRankComparison();
     date.dateTime = data.date;
     date.textContent = (data.mode === 'league' ? 'Ngày ghi nhận ' : 'Đợt cập nhật ') + displayDate(data.date);
     render();
@@ -7832,6 +7868,11 @@ const FreonRotation = (() => {
     for (const [rank, rows] of Object.entries(snapshot.ranks)) {
       if (!previous.ranks[rank]) continue;
       if (Date.parse(snapshot.rankTimes[rank]) <= Date.parse(previous.rankTimes[rank])) {
+        if (snapshot.mining) {
+          const lastMetrics = previous.mining?.[rank];
+          if (lastMetrics) snapshot.mining[rank] = lastMetrics;
+          else if (Date.parse(snapshot.rankTimes[rank]) < Date.parse(previous.rankTimes[rank])) delete snapshot.mining[rank];
+        }
         snapshot.ranks[rank] = previous.ranks[rank];
         snapshot.rankTimes[rank] = previous.rankTimes[rank];
         continue;
@@ -7843,6 +7884,111 @@ const FreonRotation = (() => {
       });
     }
     return snapshot;
+  }
+
+  function updateRankOptions() {
+    const rankNames = Object.keys(data.ranks);
+    for (const {select} of compareSlots) setOptions(select, rankNames);
+    const selected = new Set(compareSlots.map(({select}) => select.value).filter(Boolean));
+    for (const {select} of compareSlots) {
+      for (const option of select.options) {
+        option.disabled = selected.has(option.value) && option.value !== select.value;
+      }
+    }
+    compareAdd.disabled = compareSlots.length >= rankNames.length;
+  }
+
+  function addRankSlot(removable = false) {
+    const id = 'br-compare-rank-' + ++nextSlotId;
+    const item = document.createElement('div');
+    const label = document.createElement('label');
+    const controls = document.createElement('div');
+    const select = document.createElement('select');
+    const slot = {select, label};
+    controls.className = 'br-compare-rank-input';
+    select.id = id;
+    select.add(new Option('Chọn Rank', ''));
+    label.htmlFor = id;
+    controls.append(select);
+    item.append(label, controls);
+    if (removable) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'secondary';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Bỏ mức Rank so sánh');
+      remove.addEventListener('click', () => {
+        compareSlots.splice(compareSlots.indexOf(slot), 1);
+        item.remove();
+        updateComparison();
+        compareAdd.focus();
+      });
+      controls.append(remove);
+    }
+    select.addEventListener('change', updateComparison);
+    compareSlots.push(slot);
+    compareRanks.append(item);
+    return select;
+  }
+
+  function updateComparison() {
+    compareSlots.forEach(({label}, i) => { label.textContent = 'Rank ' + (i + 1); });
+    updateRankOptions();
+    renderRankComparison();
+  }
+
+  function estimateRank(snapshot, rank, coin) {
+    const reward = snapshot.ranks[rank]?.find(row => row[0] === coin)?.[2];
+    const {poolGh, blockSeconds} = snapshot.mining?.[rank]?.[coin] || {};
+    const perDay = isAmount(reward) && Number.isFinite(poolGh) && poolGh > 0 &&
+      Number.isFinite(blockSeconds) && blockSeconds > 0
+      ? Number(reward) * (1e6 / poolGh) * (86400 / blockSeconds)
+      : null;
+    return {rank, reward, poolGh, blockSeconds, perDay: Number.isFinite(perDay) ? perDay : null};
+  }
+
+  function formatPool(gh) {
+    if (!Number.isFinite(gh) || gh <= 0) return '—';
+    const units = ['GH/s', 'TH/s', 'PH/s', 'EH/s', 'ZH/s', 'YH/s'];
+    const index = Math.min(units.length - 1, Math.max(0, Math.floor(Math.log10(gh) / 3)));
+    return miningNumber.format(gh / 1000 ** index) + ' ' + units[index];
+  }
+
+  function renderRankComparison() {
+    const coin = compareCoin.value;
+    const selected = compareSlots.map(({select}) => select.value).filter(Boolean);
+    if (!coin || !selected.length) {
+      compareResults.replaceChildren();
+      compareSummary.textContent = 'Chọn coin và ít nhất 2 Rank để so sánh.';
+      return;
+    }
+
+    const rows = selected.map(rank => estimateRank(data, rank, coin));
+    const valid = rows.filter(row => row.perDay !== null);
+    const best = Math.max(...valid.map(row => row.perDay));
+    const leaders = valid.length >= 2 ? valid.filter(row =>
+      Math.abs(row.perDay - best) <= Number.EPSILON * Math.max(row.perDay, best)) : [];
+    const leadingNames = new Set(leaders.map(row => row.rank));
+    if (leaders.length === 1) {
+      compareSummary.textContent = leaders[0].rank + ' cho mức đào ' + coin + ' ước tính cao nhất trong các Rank có đủ dữ liệu.';
+    } else if (leaders.length > 1) {
+      compareSummary.textContent = leaders.map(row => row.rank).join(', ') + ' cùng cho mức đào ' + coin + ' ước tính cao nhất.';
+    } else {
+      compareSummary.textContent = selected.length < 2
+        ? 'Chọn thêm Rank để so sánh.'
+        : 'Cần ít nhất 2 Rank có đủ dữ liệu pool và thời gian block cho ' + coin + '.';
+    }
+
+    compareResults.innerHTML = '<table class="br-compare-table" aria-label="So sánh lượng coin đào theo Rank">' +
+      '<thead><tr><th scope="col">Rank</th><th scope="col">Thưởng/block</th>' +
+      '<th scope="col">Power pool</th><th scope="col">Giây/block</th>' +
+      '<th scope="col">' + coin + '/ngày với 1 PH/s</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><th scope="row">' + row.rank + '</th><td>' + (row.reward ?? '—') +
+        '</td><td>' + formatPool(row.poolGh) + '</td><td>' +
+        (Number.isFinite(row.blockSeconds) && row.blockSeconds > 0 ? miningNumber.format(row.blockSeconds) : '—') +
+        '</td><td class="' + (leadingNames.has(row.rank) ? 'br-compare-best' : '') + '"><strong>' +
+        (row.perDay === null ? '—' : miningNumber.format(row.perDay)) + '</strong></td></tr>').join('') +
+      '</tbody></table>';
   }
 
   async function refresh(force = false) {
@@ -7908,6 +8054,15 @@ const FreonRotation = (() => {
     ).join('');
   }
 
+  addRankSlot();
+  addRankSlot();
+  updateComparison();
+  compareCoin.addEventListener('change', renderRankComparison);
+  compareAdd.addEventListener('click', () => {
+    const select = addRankSlot(true);
+    updateComparison();
+    select.focus();
+  });
   rankFilter.addEventListener('change', render);
   coinFilter.addEventListener('change', render);
   refreshButton.addEventListener('click', () => refresh(true));
