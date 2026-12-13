@@ -50,6 +50,8 @@
 @media(max-width:480px){.inventory-filter-fields label{max-width:none}}
 </style>
 <style id="freon-income-style">
+.rc-usdt{display:block;color:#a9bedc;font-size:.82rem;line-height:1.4;font-weight:400}
+.rc-usdt:empty{display:none}
 .fr-room-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #guild-freon .fr-room-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));column-gap:13px;row-gap:10px;align-items:start}
 #guild-freon .fr-room-stats span,#guild-freon .fr-room-stats label{font-size:.86rem;color:var(--fr-muted)}
@@ -757,15 +759,15 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <h2 id="fr-income-title">Thu nhập dự kiến</h2>
     <div class="fr-inputs">
       <label>Coin muốn đào<select id="fr-income-coin" disabled><option value="">Chọn coin</option></select></label>
-      <label>Tính đến (giờ Việt Nam)<input id="fr-income-end" type="datetime-local" value="2027-02-09T00:00"></label>
+      <label>Tính đến (giờ Việt Nam)<input id="fr-income-end" type="text" value="09/02/2027 00:00" placeholder="dd/mm/yyyy HH:mm" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Hạn dự phóng theo giờ Việt Nam, ngày/tháng/năm giờ:phút"></label>
     </div>
     <label for="fr-income-usage">Tỷ lệ thực hiện lịch hamster <output id="fr-income-usage-label" for="fr-income-usage">100%</output></label>
     <input id="fr-income-usage" type="range" min="50" max="100" value="100">
     <div class="fr-results fr-gains" id="fr-gains" hidden>
-      <div><span>Tổng thu nhập dự kiến</span><strong id="fr-income-total"></strong></div>
-      <div><span>Tăng thêm nhờ Freon</span><strong id="fr-income-extra"></strong></div>
-      <div><span>Thưởng từ hamster</span><strong id="fr-income-ham"></strong></div>
-      <div><span>Thưởng từ nạp Freon</span><strong id="fr-income-recharge"></strong></div>
+      <div><span>Tổng thu nhập dự kiến</span><strong id="fr-income-total"></strong><small id="fr-income-total-usdt" class="rc-usdt"></small></div>
+      <div><span>Tăng thêm nhờ Freon</span><strong id="fr-income-extra"></strong><small id="fr-income-extra-usdt" class="rc-usdt"></small></div>
+      <div><span>Thưởng từ hamster</span><strong id="fr-income-ham"></strong><small id="fr-income-ham-usdt" class="rc-usdt"></small></div>
+      <div><span>Thưởng từ nạp Freon</span><strong id="fr-income-recharge"></strong><small id="fr-income-recharge-usdt" class="rc-usdt"></small></div>
     </div>
     <p id="fr-income-status" class="fr-note" role="status">Tải phòng để tính thu nhập.</p>
   </section>
@@ -6988,6 +6990,59 @@ $('rc-import-text').onclick=()=>{
   update();
 })();
 </script>
+<script id="market-quotes-script">
+const MarketQuotes = (() => {
+  const endpoint = 'https://rollercoin-block-reward.buluududu.workers.dev/prices.json';
+  const supported = new Set(['BTC', 'ETH', 'BNB', 'SOL', 'LTC', 'DOGE', 'XRP', 'TRX', 'POL', 'ALGO']);
+  const amountFormat = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 6});
+  const timeFormat = new Intl.DateTimeFormat('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh', timeStyle: 'short', dateStyle: 'short'});
+  let last = null, nextCheck = 0, pending = false;
+
+  async function refresh(coin) {
+    const now = Date.now();
+    if (!supported.has(coin) || pending || now < nextCheck) return;
+    pending = true;
+    nextCheck = now + 60000;
+    try {
+      const response = await fetch(endpoint, {credentials: 'omit', signal: AbortSignal.timeout(12000)});
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      const data = await response.json();
+      if (!data?.quotes || !Number.isFinite(Date.parse(data.checkedAt))) throw Error('Invalid market data');
+      if (!last || Date.parse(data.checkedAt) >= Date.parse(last.checkedAt)) last = data;
+    } catch (error) {
+      console.warn('Giá spot:', error.message);
+    } finally {
+      pending = false;
+      document.dispatchEvent(new Event('rc-market-quotes'));
+    }
+  }
+
+  function show(element, value, coin) {
+    if (!element) return;
+    element.textContent = '';
+    element.title = '';
+    if (!Number.isFinite(value) || value < 0) return;
+    if (coin === 'USDT') {
+      element.textContent = '≈ ' + amountFormat.format(value) + ' USDT';
+      return;
+    }
+    const quote = supported.has(coin) && last?.quotes?.[coin];
+    const fresh = last && Date.now() - Date.parse(last.checkedAt) <= 5 * 60000;
+    if (!fresh || !Number.isFinite(quote?.price) || quote.price <= 0 ||
+        !Number.isFinite(value * quote.price)) {
+      element.textContent = 'Chưa có giá USDT';
+      return;
+    }
+    element.textContent = '≈ ' + amountFormat.format(value * quote.price) + ' USDT';
+    element.title = 'Giá spot ' + quote.source + ' · ' + timeFormat.format(new Date(last.checkedAt)) + ' (giờ Việt Nam)';
+  }
+
+  return {refresh, show};
+})();
+setInterval(() => {
+  if (!document.hidden) document.dispatchEvent(new Event('rc-market-quotes'));
+}, 60000);
+</script>
 <script id="guild-freon-script">
 const FreonIncome = (() => {
   function dutyBonusMinutes(cycle, start, end) {
@@ -7144,8 +7199,19 @@ const FreonRotation = (() => {
     const cached = JSON.parse(localStorage.getItem('rc-block-rewards-feed-v1') || 'null');
     if (cached?.mode === 'league' && cached.mining && cached.ranks) poolData = cached;
   } catch {}
-  if (typeof incomeSettings.end === 'string' && Number.isFinite(Date.parse(incomeSettings.end + '+07:00'))) {
-    incomeEnd.value = incomeSettings.end;
+  function parseIncomeEnd(value) {
+    const parts = String(value).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})(?: +(\d{2}):(\d{2}))?$/);
+    if (!parts) return NaN;
+    const [, day, month, year, hour = '00', minute = '00'] = parts;
+    const iso = year + '-' + month + '-' + day + 'T' + hour + ':' + minute;
+    const utc = Date.parse(iso + 'Z');
+    if (!Number.isFinite(utc) || new Date(utc).toISOString().slice(0, 16) !== iso) return NaN;
+    return Date.parse(iso + '+07:00');
+  }
+  if (typeof incomeSettings.end === 'string') {
+    const old = incomeSettings.end.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/);
+    const savedEnd = old ? old[3] + '/' + old[2] + '/' + old[1] + ' ' + old[4] : incomeSettings.end;
+    if (Number.isFinite(parseIncomeEnd(savedEnd))) incomeEnd.value = savedEnd;
   }
   $('income-usage').value = Number.isFinite(incomeSettings.usage)
     ? Math.max(50, Math.min(100, incomeSettings.usage)) : 100;
@@ -7194,7 +7260,7 @@ const FreonRotation = (() => {
 
   function renderGains() {
     const now = Date.now();
-    const end = Date.parse(incomeEnd.value + '+07:00');
+    const end = parseIncomeEnd(incomeEnd.value);
     const rank = incomeRank.value, coin = incomeCoin.value;
     const minutes = (end - now) / 60000;
     const metrics = poolData?.mining?.[rank]?.[coin];
@@ -7214,6 +7280,7 @@ const FreonRotation = (() => {
       message.textContent = incomeCoin.disabled && !poolLoading ? 'Rank đã chọn chưa có dữ liệu pool hợp lệ.' : 'Chọn coin muốn đào.';
       return;
     }
+    if (!Number.isFinite(end)) { message.textContent = 'Nhập hạn theo dạng ngày/tháng/năm giờ:phút.'; return; }
     if (!(minutes > 0)) { message.textContent = 'Chọn thời điểm kết thúc sau giờ hiện tại.'; return; }
     if (!Number.isFinite(reward) || !(metrics?.poolGh > 0) || !(metrics?.blockSeconds > 0)) {
       message.textContent = 'Coin và Rank đã chọn chưa đủ dữ liệu pool để tính thu nhập.';
@@ -7234,6 +7301,11 @@ const FreonRotation = (() => {
     $('income-extra').textContent = '+' + amount(gain.additional);
     $('income-ham').textContent = '+' + amount(gain.fromHamsters);
     $('income-recharge').textContent = filled > held ? '+' + amount(gain.fromRecharge) : '—';
+    MarketQuotes.refresh(coin);
+    MarketQuotes.show($('income-total-usdt'), gain.total, coin);
+    MarketQuotes.show($('income-extra-usdt'), gain.additional, coin);
+    MarketQuotes.show($('income-ham-usdt'), gain.fromHamsters, coin);
+    MarketQuotes.show($('income-recharge-usdt'), filled > held ? gain.fromRecharge : null, coin);
     $('gains').hidden = false;
     message.textContent = held > 0 ? 'Freon đang có đóng góp +' + amount(gain.fromTank) + '.' : '';
   }
@@ -7276,6 +7348,7 @@ const FreonRotation = (() => {
     try { localStorage.setItem(gainKey, JSON.stringify(incomeSettings)); } catch {}
     renderGains();
   }
+  document.addEventListener('rc-market-quotes', () => { if (!page.hidden && room) renderGains(); });
   incomeCoin.addEventListener('change', changeIncomeInputs);
   incomeEnd.addEventListener('input', changeIncomeInputs);
   $('income-usage').addEventListener('input', changeIncomeInputs);
@@ -7960,6 +8033,7 @@ const FreonRotation = (() => {
   const powerSummary = document.getElementById('br-power-summary');
   const compareSlots = [];
   const rankPowers = new Map();
+  let updatePowerQuotes = null;
   const unitsInPh = {'PH/s': 1, 'EH/s': 1e3, 'ZH/s': 1e6, 'YH/s': 1e9};
   let nextSlotId = 0;
   const miningNumber = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 5});
@@ -8150,9 +8224,11 @@ const FreonRotation = (() => {
       return {rank: row.rank, ...calculateEnteredPower(row, input.value, unit.value)};
     });
     const leaders = topRankResults(estimates);
+    if (estimates.some(row => row.perDay !== null)) MarketQuotes.refresh(coin);
     const leadingNames = new Set(leaders.map(row => row.rank));
     estimates.forEach((estimate, index) => {
-      const {input, output} = controls[index];
+      const {input, output, usdt} = controls[index];
+      MarketQuotes.show(usdt, estimate.perDay, coin);
       input.setAttribute('aria-invalid', String(estimate.invalid));
       output.textContent = estimate.perDay === null ? '—' : miningNumber.format(estimate.perDay);
       output.classList.toggle('br-compare-best', leadingNames.has(estimate.rank));
@@ -8180,6 +8256,7 @@ const FreonRotation = (() => {
     const coin = compareCoin.value;
     const selected = compareSlots.map(({select}) => select.value).filter(Boolean);
     if (!coin || !selected.length) {
+      updatePowerQuotes = null;
       compareResults.replaceChildren();
       powerSummary.hidden = true;
       powerSummary.replaceChildren();
@@ -8222,7 +8299,7 @@ const FreonRotation = (() => {
           (Number.isFinite(row.blockSeconds) && row.blockSeconds > 0 ? miningNumber.format(row.blockSeconds) : '—') +
           '</td><td class="' + (leadingNames.has(row.rank) ? 'br-compare-best' : '') + '"><strong>' +
           (row.perDay === null ? '—' : miningNumber.format(row.perDay)) + '</strong></td>' +
-          '<td><strong data-br-power-output>—</strong></td></tr>';
+          '<td><strong data-br-power-output>—</strong><small class="rc-usdt" data-br-power-usdt></small></td></tr>';
       }).join('') + '</tbody></table>';
 
     const controls = Array.from(compareResults.querySelectorAll('tbody tr'), (tr, index) => {
@@ -8230,6 +8307,7 @@ const FreonRotation = (() => {
       const input = tr.querySelector('[data-br-power]');
       const unit = tr.querySelector('select');
       const output = tr.querySelector('[data-br-power-output]');
+      const usdt = tr.querySelector('[data-br-power-usdt]');
       const saved = rankPowers.get(rank);
       input.value = saved?.value ?? '';
       unit.value = saved?.unit ?? 'PH/s';
@@ -8239,9 +8317,10 @@ const FreonRotation = (() => {
       };
       input.addEventListener('input', onChange);
       unit.addEventListener('change', onChange);
-      return {input, unit, output};
+      return {input, unit, output, usdt};
     });
-    renderEnteredPower(rows, coin, controls);
+    updatePowerQuotes = () => renderEnteredPower(rows, coin, controls);
+    updatePowerQuotes();
 
     if (restoreFocus) {
       const replacement = document.getElementById(active.id);
@@ -8318,6 +8397,7 @@ const FreonRotation = (() => {
   addRankSlot();
   addRankSlot();
   updateComparison();
+  document.addEventListener('rc-market-quotes', () => { if (!page.hidden) updatePowerQuotes?.(); });
   compareCoin.addEventListener('change', renderRankComparison);
   compareAdd.addEventListener('click', () => {
     const select = addRankSlot(true);
