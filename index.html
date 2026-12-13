@@ -7969,10 +7969,14 @@ const FreonRotation = (() => {
     const leaders = valid.length >= 2 ? valid.filter(row =>
       Math.abs(row.perDay - best) <= Number.EPSILON * Math.max(row.perDay, best)) : [];
     const leadingNames = new Set(leaders.map(row => row.rank));
-    if (leaders.length === 1) {
-      compareSummary.textContent = leaders[0].rank + ' cho mức đào ' + coin + ' ước tính cao nhất trong các Rank có đủ dữ liệu.';
-    } else if (leaders.length > 1) {
-      compareSummary.textContent = leaders.map(row => row.rank).join(', ') + ' cùng cho mức đào ' + coin + ' ước tính cao nhất.';
+    if (leaders.length) {
+      const rankHighlight = document.createElement('strong');
+      rankHighlight.className = 'br-compare-best';
+      rankHighlight.textContent = leaders.map(row => row.rank).join(', ');
+      const summaryText = leaders.length === 1
+        ? ' cho mức đào ' + coin + ' ước tính cao nhất trong các Rank có đủ dữ liệu.'
+        : ' cùng cho mức đào ' + coin + ' ước tính cao nhất.';
+      compareSummary.replaceChildren(rankHighlight, summaryText);
     } else {
       compareSummary.textContent = selected.length < 2
         ? 'Chọn thêm Rank để so sánh.'
