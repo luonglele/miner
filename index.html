@@ -48,6 +48,37 @@
 .inventory-filter-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 @media(max-width:480px){.inventory-filter-fields label{max-width:none}}
 </style>
+<style id="block-reward-style">
+#guild-block-reward{max-width:1250px}
+.br-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.br-header h1{margin:0 0 8px}
+.br-header p{margin:0}
+.br-date{color:#a9bedc;border:1px solid #304364;background:#15213a;border-radius:9px;padding:9px 13px;font-variant-numeric:tabular-nums}
+.br-filters{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:12px;padding:12px 16px 16px}
+.br-filters label{margin-top:0}
+.br-group{margin:28px 0}
+.br-group h2{display:flex;align-items:center;gap:12px;color:var(--br-accent,#c5ddff);margin-bottom:12px}
+.br-group h2::after{content:"";height:1px;flex:1;background:#304364}
+.br-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,275px),1fr));gap:12px;align-items:start}
+.br-card{padding:14px;margin:0;min-width:0;border-top:2px solid var(--br-accent,#c5ddff)}
+.br-card h3{margin:0 0 10px;font-size:16px}
+.br-card table{font-variant-numeric:tabular-nums;line-height:1.4}
+.br-card th,.br-card td{padding:7px 3px;white-space:normal}
+.br-card thead th{color:#a9bedc;font-size:12px}
+.br-card td{text-align:right;overflow-wrap:anywhere}
+.br-card thead th:not(:first-child){text-align:right}
+.br-card tbody tr:last-child>*{border-bottom:0}
+.br-before{color:#b1c4dd}
+.br-up{color:#60e5b5}
+.br-down{color:#ff9aab}
+.br-delta{font-size:12px}
+.br-empty{margin:24px 0}
+.br-source{font-size:13px}
+.br-refresh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.br-refresh p{margin:0;font-size:13px}
+.br-refresh button{font-size:13px}
+@media(max-width:450px){.br-card th,.br-card td{padding-inline:2px}.br-card table{font-size:12px}}
+</style>
 <style id="guild-shell-style">
 .guild-shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
 .guild-sidebar{position:sticky;top:0;align-self:start;min-height:100vh;max-height:100vh;overflow:auto;padding:24px 14px;background:#101c30;border-right:1px solid #2b3d57}
@@ -325,6 +356,7 @@
       <a href="?page=hamsters" data-guild-route="hamsters" aria-controls="guild-hamsters"><span class="guild-icon" aria-hidden="true">🐾</span>Hamsters</a>
       <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
       <a href="?page=event" data-guild-route="event" aria-controls="guild-event"><span class="guild-icon" aria-hidden="true">▦</span>Event</a>
+      <a href="?page=block-reward" data-guild-route="block-reward" aria-controls="guild-block-reward"><span class="guild-icon" aria-hidden="true">◈</span>Block Reward</a>
       <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
     </nav>
   </div>
@@ -355,6 +387,11 @@
           <li><a class="guild-card" href="?page=event" data-guild-route="event">
             <span class="guild-icon" aria-hidden="true">▦</span>
             <div><strong>Event</strong><p>Lịch sự kiện hiện tại của RollerCoin.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=block-reward" data-guild-route="block-reward">
+            <span class="guild-icon" aria-hidden="true">◈</span>
+            <div><strong>Block Reward</strong><p>So sánh phần thưởng mỗi block theo Rank và coin.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
           <li><a class="guild-card" href="?page=freon" data-guild-route="freon"><span class="guild-icon" aria-hidden="true">❄</span><div><strong>Freon</strong><p>Tính bonus và xếp hamster vào bình Freon.</p></div><span class="guild-arrow" aria-hidden="true">→</span></a></li>
@@ -672,6 +709,27 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <div id="fr-timeline"></div>
   </div>
 </section>
+
+    <section id="guild-block-reward" class="guild-content" data-guild-page aria-labelledby="br-title" hidden>
+      <div class="br-header">
+        <div>
+          <h1 id="br-title" tabindex="-1">Block Reward</h1>
+          <p>Xem phần thưởng mỗi block theo Rank và so sánh các lần ghi nhận.</p>
+        </div>
+        <time id="br-date" class="br-date" datetime="2026-12-12">Đợt cập nhật 12/12/2026</time>
+      </div>
+      <div class="panel br-filters">
+        <div><label for="br-rank">Rank</label><select id="br-rank"><option value="">Tất cả Rank</option></select></div>
+        <div><label for="br-coin">Coin</label><select id="br-coin"><option value="">Tất cả coin</option></select></div>
+      </div>
+      <div class="br-refresh">
+        <p id="br-status" role="status" aria-live="polite">Đang hiển thị bản lưu ngày 12/12/2026.</p>
+        <button type="button" id="br-refresh" class="secondary">Tải lại dữ liệu</button>
+      </div>
+      <div id="br-results"></div>
+      <p id="br-empty" class="br-empty" role="status" aria-live="polite" hidden>Đợt cập nhật này không có dữ liệu cho Rank và coin đã chọn.</p>
+      <p class="br-source muted">Nguồn dữ liệu: <a id="br-source" href="https://minaryganar.com/rollercoin/leaderboard?lang=en" target="_blank" rel="noopener noreferrer">Minar y Ganar</a>.</p>
+    </section>
 
   </main>
 </div>
@@ -7666,6 +7724,211 @@ const FreonRotation = (() => {
  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
  window.setInterval(refresh, 1000);
  refresh();
+})();
+</script>
+<script id="br-data" type="application/json">
+{
+  "Legend": [["RST", "53.0994", "175"], ["XRP", "0.042", "0.139"], ["TRX", "0.21", "0.69"], ["DOGE", "0.714", "2.36"], ["BTC", "0.00000084", "0.00000277"], ["ETH", "0.0000252", "0.000099"], ["BNB", "0.0000504", "0.000165"], ["POL", "0.42", "1.39"], ["SOL", "0.000672", "0.0022"], ["LTC", "0.00084", "0.00277"], ["ALGO", "1.3275", "4.38"], ["USDT", "0.2035", "0.671"]],
+  "Emerald III": [["RST", "205", "41"], ["XRP", "0.220414", "0.045"], ["TRX", "1.11541382", "0.23"], ["DOGE", "0.79", "1.58"], ["BTC", "0.00000389", "0.00000778"], ["ETH", "0.00015557", "0.000031"], ["BNB", "0.00031114", "0.000063"], ["POL", "2.46431737", "0.5"], ["SOL", "0.0008", "0.0016"], ["LTC", "0.00440962", "0.00089"], ["ALGO", "6.839248", "1.38"], ["USDT", "1.094333", "0.221"]],
+  "Emerald II": [["RST", "41", "161"], ["XRP", "0.499822", "0.197"], ["TRX", "1.99954675", "0.79"], ["DOGE", "2.95", "4.72"], ["BTC", "0.00000687", "0.000011679"], ["ETH", "0.00025069", "0.000099"], ["BNB", "0.00059984", "0.000236"], ["POL", "4.34902065", "1.71"], ["SOL", "0.003", "0.00495"], ["LTC", "0.01249762", "0.00492"], ["ALGO", "10.561132", "4.16"], ["USDT", "1.980164", "0.779"]],
+  "Emerald I": [["RST", "254.8733", "588"], ["XRP", "0.478201", "1.107"], ["TRX", "1.79314953", "4.15"], ["DOGE", "16.14", "32.28"], ["BTC", "0.00000667", "0.00001334"], ["ETH", "0.00019915", "0.000461"], ["BNB", "0.0003985", "0.000922"], ["POL", "3.98459368", "9.22"], ["SOL", "0.0157", "0.0314"], ["LTC", "0.00996148", "0.02305"], ["ALGO", "10.078048", "23.32"], ["USDT", "1.889531", "4.372"]],
+  "Titan III": [["RST", "55.761152", "72"], ["XRP", "1.222482", "1.584"], ["TRX", "5.077698", "6.58"], ["DOGE", "53.85", "107.7"], ["BTC", "0.000037", "0.000074"], ["ETH", "0.000809", "0.001048"], ["BNB", "0.003009", "0.003899"], ["POL", "16.662429", "21.59"], ["SOL", "0.0231", "0.0462"], ["LTC", "0.03009", "0.03899"], ["ALGO", "45.84801", "59.4"], ["USDT", "2.5519", "3.306"]],
+  "Titan II": [["RST", "32.321689", "37"], ["XRP", "0.604091", "0.694"], ["TRX", "2.449075", "2.81"], ["DOGE", "23.45", "37.52"], ["BTC", "0.000016", "0.0000272"], ["ETH", "0.000408", "0.000469"], ["BNB", "0.001469", "0.001688"], ["POL", "8.000168", "9.19"], ["SOL", "0.0099", "0.016335"], ["LTC", "0.014367", "0.01651"], ["ALGO", "21.901815", "25.17"], ["USDT", "1.161", "1.334"]],
+  "Titan I": [["RST", "35.677381", "35"], ["XRP", "0.746266", "0.739"], ["TRX", "3.049793", "3.02"], ["DOGE", "24.58", "39.328"], ["BTC", "0.000022", "0.0000374"], ["ETH", "0.000503", "0.000498"], ["BNB", "0.001817", "0.001799"], ["POL", "9.944306", "9.85"], ["SOL", "0.0106", "0.01749"], ["LTC", "0.017974", "0.0178"], ["ALGO", "27.650054", "27.38"], ["USDT", "1.3886", "1.375"]],
+  "Diamond III": [["RST", "34.289117", "41"], ["XRP", "0.708437", "0.838"], ["TRX", "2.904668", "3.43"], ["DOGE", "28.18", "45.088"], ["BTC", "0.0000215", "0.00003655"], ["ETH", "0.000465", "0.00055"], ["BNB", "0.001729", "0.002044"], ["POL", "9.120475", "10.79"], ["SOL", "0.0116", "0.01914"], ["LTC", "0.017272", "0.02043"], ["ALGO", "26.027013", "30.78"], ["USDT", "2.026206", "2.396"]],
+  "Diamond II": [["RST", "40.315299", "63"], ["XRP", "0.858247", "1.349"], ["TRX", "3.269434", "5.14"], ["DOGE", "45.4", "72.64"], ["BTC", "0.0000256", "0.00004096"], ["ETH", "0.000552", "0.000867"], ["BNB", "0.002125", "0.003339"], ["POL", "11.042982", "17.35"], ["SOL", "0.0186", "0.02976"], ["LTC", "0.020634", "0.03242"], ["ALGO", "31.80427", "49.98"], ["USDT", "2.687719", "4.223"]],
+  "Diamond I": [["RST", "109.698585", "132"], ["XRP", "1.229914", "1.48"], ["TRX", "5.018222", "6.04"], ["DOGE", "27.51", "35.763"], ["BTC", "0.00002", "0.000026"], ["ETH", "0.00076", "0.000915"], ["BNB", "0.001378", "0.001658"], ["POL", "14.242519", "17.14"], ["SOL", "0.0137", "0.01781"], ["LTC", "0.020865", "0.02511"], ["ALGO", "25.230636", "30.37"], ["USDT", "1.755208", "2.112"]],
+  "Platinum III": [["RLT", "1.428575", "1.45"], ["RST", "107.458435", "109"], ["HMT", "2458.255471", "2499"], ["XRP", "0.580768", "0.59"], ["TRX", "12.913517", "13.13"], ["DOGE", "16.8237", "17.1"], ["BTC", "0.000016", "0.0000208"], ["ETH", "0.000688", "0.000699"], ["BNB", "0.000982", "0.000998"], ["POL", "6.431693", "6.54"], ["SOL", "0.033984", "0.0345"], ["LTC", "0.00785", "0.010205"], ["ALGO", "8.7083", "8.85"], ["USDT", "1.553004", "1.579"]],
+  "Platinum II": [["RLT", "2.116887", "0.74"], ["RST", "169.352887", "59"], ["HMT", "2423.43932", "847"], ["XRP", "0.771876", "0.27"], ["TRX", "13.121341", "4.59"], ["DOGE", "19.4888", "6.81"], ["BTC", "0.000008", "0.0000104"], ["ETH", "0.000744", "0.00026"], ["BNB", "0.001158", "0.000405"], ["POL", "7.448041", "2.6"], ["SOL", "0.028306", "0.0099"], ["LTC", "0.00341", "0.004433"], ["ALGO", "11.85468", "4.15"], ["USDT", "1.524165", "0.533"]],
+  "Platinum I": [["RLT", "4.094563", "4.3"], ["RST", "297.78448", "313"], ["HMT", "2903.398947", "3048"], ["XRP", "0.862933", "0.906"], ["TRX", "16.223746", "17.03"], ["DOGE", "23.0103", "24.15"], ["BTC", "0.000031", "0.0000403"], ["ETH", "0.000886", "0.00093"], ["BNB", "0.001622", "0.001703"], ["POL", "10.326244", "10.84"], ["SOL", "0.021982", "0.0231"], ["LTC", "0.01464", "0.019032"], ["ALGO", "26.056173", "27.35"], ["USDT", "2.233372", "2.344"]],
+  "Gold III": [["RLT", "3.910603", "5.13"], ["RST", "244.413416", "32"], ["HMT", "1515.363309", "1986"], ["XRP", "0.629465", "0.825"], ["TRX", "7.194063", "9.43"], ["DOGE", "27.248", "35.72"], ["BTC", "0.000035", "0.0000455"], ["ETH", "0.00052", "0.000682"], ["BNB", "0.001529", "0.002004"], ["POL", "6.074425", "7.96"], ["SOL", "0.018222", "0.0239"], ["LTC", "0.0119", "0.01547"], ["USDT", "1.613156", "2.114"]],
+  "Gold II": [["RLT", "2.693064", "4.41"], ["RST", "201.975832", "331"], ["HMT", "87.522852", "143"], ["XRP", "0.212363", "0.348"], ["TRX", "2.623091", "4.29"], ["DOGE", "10.0921", "16.52"], ["BTC", "0.000013", "0.0000208"], ["ETH", "0.000337", "0.000552"], ["BNB", "0.000624", "0.001022"], ["POL", "3.254264", "5.33"], ["SOL", "0.009647", "0.0158"], ["LTC", "0.00537", "0.008592"], ["USDT", "0.403889", "0.661"]],
+  "Gold I": [["RLT", "2.193498", "2.6"], ["RST", "146.22922", "173"], ["XRP", "0.400083", "0.474"], ["TRX", "2.667037", "3.16"], ["DOGE", "10.7745", "12.78"], ["BTC", "0.00002", "0.000026"], ["ETH", "0.000386", "0.000458"], ["POL", "4.503864", "5.34"], ["LTC", "0.00799", "0.010387"], ["USDT", "0.40854", "0.484"]],
+  "Silver III": [["RLT", "1.323133", "2"], ["RST", "99.236138", "15"], ["XRP", "0.248043", "0.374"], ["DOGE", "3.7204", "5.61"], ["BTC", "0.000006", "0.0000069"], ["ETH", "0.000155", "0.000234"], ["BNB", "0.00031", "0.000468"], ["POL", "1.860228", "2.81"], ["LTC", "0.00702", "0.008073"], ["USDT", "0.192975", "0.291"]],
+  "Silver II": [["RLT", "0.452143", "0.5"], ["RST", "41.100315", "46"], ["XRP", "0.076986", "0.086"], ["DOGE", "4.2348", "4.72"], ["BTC", "0.000003", "0.0000039"], ["BNB", "0.000077", "0.000086"], ["POL", "0.769941", "0.86"], ["LTC", "0.00172", "0.002236"], ["USDT", "0.178435", "0.199"]],
+  "Silver I": [["RLT", "0.896942", "0.71"], ["RST", "56.05744", "44"], ["XRP", "0.264154", "0.208"], ["BTC", "0.000003", "0.0000045"], ["BNB", "0.000148", "0.000116"], ["POL", "1.479242", "1.16"], ["LTC", "0.00166", "0.00249"], ["USDT", "0.072638", "0.057"]],
+  "Bronze III": [["RLT", "1.574151", "0.78"], ["RST", "125.929462", "63"], ["BTC", "0.0000068", "0.0000034"], ["BNB", "0.0007775", "0.000387"], ["POL", "5.923755", "2.95"], ["LTC", "0.004443", "0.00221"]],
+  "Bronze II": [["RLT", "0.189194", "0.19"], ["RST", "28.379134", "29"], ["BNB", "0.000107", "0.000108"], ["LTC", "0.001075", "0.00108"]],
+  "Bronze I": [["RLT", "1.505931", "1.5"], ["RST", "80.316046", "8"], ["LTC", "0.002412", "0.0024"]]
+}
+</script>
+<script id="block-reward">
+(() => {
+  const page = document.getElementById('guild-block-reward');
+  const endpoint = 'https://rollercoin-block-reward.buluududu.workers.dev/block-rewards.json';
+  const pollInterval = 5 * 60 * 1000;
+  const cacheKey = 'rc-block-rewards-feed-v1';
+  const fallback = {
+    date: '2026-12-12',
+    ranks: JSON.parse(document.getElementById('br-data').textContent)
+  };
+  const status = document.getElementById('br-status');
+  const date = document.getElementById('br-date');
+  const source = document.getElementById('br-source');
+  const refreshButton = document.getElementById('br-refresh');
+  const clock = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short'
+  });
+  let data = fallback;
+  let nextCheck = 0;
+  let pending = false;
+  const rankFilter = document.getElementById('br-rank');
+  const coinFilter = document.getElementById('br-coin');
+  const results = document.getElementById('br-results');
+  const empty = document.getElementById('br-empty');
+  const accents = {
+    Legend: '#f8d798', Emerald: '#6fe2ab', Titan: '#e2abf2', Diamond: '#8ce2f3',
+    Platinum: '#a4c9ff', Gold: '#ffd16d', Silver: '#cbd8e7', Bronze: '#eab483'
+  };
+  const percent = new Intl.NumberFormat('vi-VN', {
+    style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero'
+  });
+
+  function isAmount(value) {
+    return typeof value === 'string' && /^\d+(\.\d+)?$/.test(value) && Number.isFinite(Number(value));
+  }
+
+  function isValid(snapshot) {
+    if (!snapshot || !/^20\d{2}-\d{2}-\d{2}$/.test(snapshot.date) ||
+        !Number.isFinite(Date.parse(snapshot.checkedAt)) || !snapshot.ranks) return false;
+    const entries = Object.entries(snapshot.ranks);
+    return entries.length > 0 && entries.length <= 22 && entries.every(([rank, rows]) =>
+      /^(Legend|(Emerald|Titan|Diamond|Platinum|Gold|Silver|Bronze) (I|II|III))$/.test(rank) &&
+      Array.isArray(rows) && rows.length > 0 && rows.length <= 32 &&
+      (snapshot.mode !== 'league' || Number.isFinite(Date.parse(snapshot.rankTimes?.[rank]))) &&
+      rows.every(row => Array.isArray(row) && row.length === 3 &&
+        /^[A-Z][A-Z0-9]{1,9}$/.test(row[0]) &&
+        (row[1] === null || isAmount(row[1])) && isAmount(row[2]))
+    );
+  }
+
+  function setOptions(select, values) {
+    const current = select.value;
+    select.length = 1;
+    for (const value of values) select.add(new Option(value, value));
+    if (values.includes(current)) select.value = current;
+  }
+
+  function displayDate(value) {
+    return value.split('-').reverse().join('/');
+  }
+
+  function apply(snapshot) {
+    data = snapshot;
+    const ranks = Object.keys(data.ranks);
+    const coins = [...new Set(Object.values(data.ranks).flatMap(rows => rows.map(row => row[0])))].sort();
+    setOptions(rankFilter, ranks);
+    setOptions(coinFilter, coins);
+    date.dateTime = data.date;
+    date.textContent = (data.mode === 'league' ? 'Ngày ghi nhận ' : 'Đợt cập nhật ') + displayDate(data.date);
+    try {
+      const sourceUrl = new URL(data.source);
+      if (sourceUrl.origin === 'https://rollercoincalculator.app') {
+        source.href = sourceUrl.href;
+        source.textContent = 'RollerCoin Calculator';
+      } else if (sourceUrl.origin === 'https://minaryganar.com') {
+        source.href = sourceUrl.href;
+        source.textContent = 'Minar y Ganar';
+      }
+    } catch {}
+    render();
+  }
+
+  function compareBrowserSnapshot(snapshot, previous) {
+    if (snapshot.mode !== 'league' || snapshot.history !== 'browser' || previous.mode !== 'league') return snapshot;
+    for (const [rank, rows] of Object.entries(snapshot.ranks)) {
+      if (!previous.ranks[rank]) continue;
+      if (Date.parse(snapshot.rankTimes[rank]) <= Date.parse(previous.rankTimes[rank])) {
+        snapshot.ranks[rank] = previous.ranks[rank];
+        snapshot.rankTimes[rank] = previous.rankTimes[rank];
+        continue;
+      }
+      const oldRows = new Map(previous.ranks[rank].map(row => [row[0], row]));
+      snapshot.ranks[rank] = rows.map(([coin, , now]) => {
+        const old = oldRows.get(coin);
+        return [coin, old ? (old[2] === now ? old[1] : old[2]) : null, now];
+      });
+    }
+    return snapshot;
+  }
+
+  async function refresh(force = false) {
+    if (page.hidden || pending || (!force && Date.now() < nextCheck)) return;
+    pending = true;
+    refreshButton.disabled = true;
+    status.textContent = 'Đang kiểm tra dữ liệu Block Reward…';
+    try {
+      const response = await fetch(endpoint, {
+        cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(19000)
+      });
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      const snapshot = await response.json();
+      if (!isValid(snapshot)) throw Error('Invalid snapshot');
+      if (snapshot.date < data.date ||
+          (snapshot.date === data.date && Date.parse(snapshot.checkedAt) < Date.parse(data.checkedAt))) {
+        status.textContent = 'Nguồn trả về bản cũ hơn. Đang hiển thị bản lưu ngày ' + displayDate(data.date) + '.';
+        return;
+      }
+      apply(compareBrowserSnapshot(snapshot, data));
+      try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
+      const scope = data.mode !== 'league' ? '' : data.history === 'shared'
+        ? ' So sánh theo dữ liệu đã ghi nhận chung.'
+        : ' So sánh theo các lần ghi nhận trên trình duyệt này.';
+      status.textContent = 'Kiểm tra nguồn lúc ' + clock.format(new Date(data.checkedAt)) + ' (giờ Việt Nam).' + scope;
+    } catch {
+      status.textContent = 'Chưa lấy được dữ liệu mới. Đang hiển thị bản lưu ngày ' + displayDate(data.date) + '.';
+    } finally {
+      nextCheck = Date.now() + pollInterval;
+      refreshButton.disabled = false;
+      pending = false;
+    }
+  }
+
+  function rewardRow([coin, before, after]) {
+    const change = before === null ? 0 : Number(after) - Number(before);
+    const tone = change > 0 ? 'br-up' : change < 0 ? 'br-down' : '';
+    const ratio = Number(before) > 0 ? percent.format(change / Number(before)) : '—';
+    return '<tr><th scope="row">' + coin + '</th><td class="br-before">' + (before ?? '—') +
+      '</td><td class="' + tone + '"><strong>' + after + '</strong></td><td class="br-delta ' +
+      tone + '">' + ratio + '</td></tr>';
+  }
+
+  function render() {
+    const groups = new Map();
+    for (const [rank, rewards] of Object.entries(data.ranks)) {
+      if (rankFilter.value && rankFilter.value !== rank) continue;
+      const rows = rewards.filter(([coin]) => !coinFilter.value || coinFilter.value === coin);
+      if (!rows.length) continue;
+      const group = rank.split(' ')[0];
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(
+        '<article class="panel br-card"><h3>' + rank + '</h3><table aria-label="Block Reward ' + rank +
+        '"><thead><tr><th scope="col">Coin</th><th scope="col">Trước</th><th scope="col">Sau</th>' +
+        '<th scope="col" aria-label="Thay đổi phần trăm">%</th></tr></thead><tbody>' +
+        rows.map(rewardRow).join('') + '</tbody></table></article>'
+      );
+    }
+
+    empty.hidden = groups.size > 0;
+    results.innerHTML = Array.from(groups, ([name, cards]) =>
+      '<section class="br-group" style="--br-accent:' + accents[name] + '"><h2>' + name +
+      '</h2><div class="br-grid">' + cards.join('') + '</div></section>'
+    ).join('');
+  }
+
+  rankFilter.addEventListener('change', render);
+  coinFilter.addEventListener('change', render);
+  refreshButton.addEventListener('click', () => refresh(true));
+  document.addEventListener('guildpagechange', () => refresh());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.setInterval(() => { if (!document.hidden) refresh(); }, pollInterval);
+  try {
+    const saved = JSON.parse(localStorage.getItem(cacheKey));
+    if (isValid(saved) && saved.date >= fallback.date) data = saved;
+  } catch {}
+  apply(data);
+  status.textContent = 'Đang hiển thị bản lưu ngày ' + displayDate(data.date) + '.';
+  refresh();
 })();
 </script>
 </body></html>
