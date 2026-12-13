@@ -6993,7 +6993,47 @@ $('rc-import-text').onclick=()=>{
 <script id="market-quotes-script">
 const MarketQuotes = (() => {
   const endpoint = 'https://rollercoin-block-reward.buluududu.workers.dev/prices.json';
-  const supported = new Set(['BTC', 'ETH', 'BNB', 'SOL', 'LTC', 'DOGE', 'XRP', 'TRX', 'POL', 'ALGO']);
+  const llamaCoins = {
+    BTC: 'bitcoin', ETH: 'ethereum', BNB: 'binancecoin', SOL: 'solana', LTC: 'litecoin',
+    DOGE: 'dogecoin', XRP: 'ripple', TRX: 'tron', POL: 'polygon-ecosystem-token', ALGO: 'algorand',
+  };
+  const llamaEndpoint = 'https://coins.llama.fi/prices/current/' +
+    ['tether', ...Object.values(llamaCoins)].map(id => 'coingecko:' + id).join(',');
+
+  function llamaQuotes(payload, now = Date.now()) {
+    const coins = payload?.coins;
+    const quoteFor = id => {
+      const quote = coins?.['coingecko:' + id];
+      const observed = Number(quote?.timestamp) * 1000;
+      return Number.isFinite(quote?.price) && quote.price > 0 && Number.isFinite(observed) &&
+        observed >= now - 15 * 60000 && observed <= now + 60000 ? quote : null;
+    };
+    const tether = quoteFor('tether');
+    if (!tether) return {};
+    const quotes = {};
+    for (const [coin, id] of Object.entries(llamaCoins)) {
+      const quote = quoteFor(id);
+      if (!quote) continue;
+      const price = quote.price / tether.price;
+      if (Number.isFinite(price) && price > 0) quotes[coin] = {price, source: 'DefiLlama (USD/USDT)'};
+    }
+    return quotes;
+  }
+  const coinbaseEndpoint = 'https://api.coinbase.com/v2/exchange-rates?currency=USDT';
+
+  function coinbaseQuotes(payload) {
+    const values = payload?.data;
+    if (values?.currency !== 'USDT' || !values.rates) return {};
+    const quotes = {};
+    for (const coin of Object.keys(llamaCoins)) {
+      const rate = Number(values.rates[coin]);
+      if (Number.isFinite(rate) && rate > 0 && Number.isFinite(1 / rate)) {
+        quotes[coin] = {price: 1 / rate, source: 'Coinbase (tỷ giá tham chiếu)'};
+      }
+    }
+    return quotes;
+  }
+  const supported = new Set(Object.keys(llamaCoins));
   const amountFormat = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 6});
   const timeFormat = new Intl.DateTimeFormat('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh', timeStyle: 'short', dateStyle: 'short'});
   let last = null, nextCheck = 0, pending = false;
@@ -7004,13 +7044,42 @@ const MarketQuotes = (() => {
     pending = true;
     nextCheck = now + 60000;
     try {
-      const response = await fetch(endpoint, {credentials: 'omit', signal: AbortSignal.timeout(12000)});
-      if (!response.ok) throw Error('HTTP ' + response.status);
-      const data = await response.json();
-      if (!data?.quotes || !Number.isFinite(Date.parse(data.checkedAt))) throw Error('Invalid market data');
-      if (!last || Date.parse(data.checkedAt) >= Date.parse(last.checkedAt)) last = data;
-    } catch (error) {
-      console.warn('Giá spot:', error.message);
+      let workerData = null;
+      try {
+        const response = await fetch(endpoint, {credentials: 'omit', signal: AbortSignal.timeout(16500)});
+        if (!response.ok) throw Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (!data?.quotes || !Number.isFinite(Date.parse(data.checkedAt))) throw Error('Invalid market data');
+        workerData = data;
+      } catch (error) { console.warn('Giá từ Worker:', error.message); }
+
+      let direct = {};
+      if ([...supported].some(symbol => !(workerData?.quotes?.[symbol]?.price > 0))) {
+        async function tryDirect(url, parse) {
+          try {
+            const response = await fetch(url, {credentials: 'omit', signal: AbortSignal.timeout(6000)});
+            if (!response.ok) throw Error('HTTP ' + response.status);
+            return parse(await response.json());
+          } catch (error) {
+            console.warn('Giá từ ' + new URL(url).hostname + ':', error.message);
+            return {};
+          }
+        }
+        const [coinbase, llama] = await Promise.all([
+          tryDirect(coinbaseEndpoint, coinbaseQuotes),
+          tryDirect(llamaEndpoint, llamaQuotes),
+        ]);
+        direct = {...llama, ...coinbase};
+      }
+
+      if (workerData || Object.keys(direct).length) {
+        const hasDirect = Object.keys(direct).length > 0;
+        const snapshot = {
+          checkedAt: hasDirect ? new Date().toISOString() : workerData.checkedAt,
+          quotes: {...direct, ...workerData?.quotes},
+        };
+        if (!last || Date.parse(snapshot.checkedAt) >= Date.parse(last.checkedAt)) last = snapshot;
+      }
     } finally {
       pending = false;
       document.dispatchEvent(new Event('rc-market-quotes'));
@@ -7030,11 +7099,13 @@ const MarketQuotes = (() => {
     const fresh = last && Date.now() - Date.parse(last.checkedAt) <= 5 * 60000;
     if (!fresh || !Number.isFinite(quote?.price) || quote.price <= 0 ||
         !Number.isFinite(value * quote.price)) {
-      element.textContent = 'Chưa có giá USDT';
+      element.textContent = supported.has(coin)
+        ? (pending ? 'Đang lấy giá USDT…' : 'Chưa lấy được giá USDT')
+        : 'Chưa có giá USDT';
       return;
     }
     element.textContent = '≈ ' + amountFormat.format(value * quote.price) + ' USDT';
-    element.title = 'Giá spot ' + quote.source + ' · ' + timeFormat.format(new Date(last.checkedAt)) + ' (giờ Việt Nam)';
+    element.title = 'Nguồn giá ' + quote.source + ' · ' + timeFormat.format(new Date(last.checkedAt)) + ' (giờ Việt Nam)';
   }
 
   return {refresh, show};
