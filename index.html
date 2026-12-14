@@ -438,6 +438,17 @@
 .sp-stats .sp-skip{grid-column:1/-1}
 .sp-stats dd{margin:0;color:#73e5c2;font-size:1.25rem;font-weight:750;font-variant-numeric:tabular-nums}
 .sp-note{margin:10px 0 0}
+.sp-rewards{padding:clamp(12px,2vw,20px)}
+.sp-rewards-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.sp-rewards-header h2{margin:0}
+.sp-rewards-header p{margin:4px 0 0;color:#aec3dc}
+.sp-rewards .sp-overview{margin-bottom:0}
+.sp-reward-track{background:#0e1a30;border:1px solid #304564;border-radius:8px;padding:12px}
+.sp-reward-track h3{margin:0 0 8px;color:#73e5c2}
+.sp-reward-track:last-child h3{color:#ffc674}
+.sp-reward-track ul{margin:0;padding-left:1.25rem}
+.sp-reward-track li+li{margin-top:4px}
+#sp-reward-status:empty{display:none}
 #sp-error:empty{display:none}
 @media(max-width:950px){.sp-overview{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -794,6 +805,17 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           </div>
         </section>
       </div>
+      <section class="panel sp-rewards" aria-labelledby="sp-reward-title">
+        <div class="sp-rewards-header">
+          <div><h2 id="sp-reward-title">Phần thưởng khi hoàn thành</h2><p id="sp-reward-season"></p></div>
+          <a id="sp-reward-source" target="_blank" rel="noopener noreferrer">Thông báo RollerCoin</a>
+        </div>
+        <div class="sp-overview">
+          <div class="sp-reward-track"><h3>Free Pass</h3><ul id="sp-free-rewards"></ul></div>
+          <div class="sp-reward-track"><h3 id="sp-gold-heading">Gold Pass</h3><ul id="sp-gold-rewards"></ul></div>
+        </div>
+        <p id="sp-reward-status" class="sp-note" role="status"></p>
+      </section>
     </section>
     <section id="guild-freon" class="guild-content" data-guild-page aria-labelledby="fr-title" hidden>
   <h1 id="fr-title" tabindex="-1">Freon</h1>
@@ -8075,6 +8097,102 @@ const FreonRotation = (() => {
   addQuest.addEventListener('click', () => appendQuest().querySelector('[data-sp-quest-name]').focus());
   appendQuest();
   render();
+})();
+</script>
+<script id="season-rewards-script">
+(() => {
+  const page = document.getElementById('guild-season-pass');
+  const title = document.getElementById('sp-reward-season');
+  const status = document.getElementById('sp-reward-status');
+  const link = document.getElementById('sp-reward-source');
+  const freeList = document.getElementById('sp-free-rewards');
+  const goldList = document.getElementById('sp-gold-rewards');
+  const goldHeading = document.getElementById('sp-gold-heading');
+  const storageKey = 'rc-season-pass-rewards-v1';
+  const baseline = {
+    title: 'Slope to the Top',
+    source: 'https://rollercoin.com/blog/new-season-slope-to-the-top',
+    free: ['4,6 EH/s trước khi gộp', '34 miner', '1.500 RST', '1.200 linh kiện Common',
+      '48 vật phẩm Speed Up', '12 vật phẩm Skip Rest', '2 rack 6 ô và cúp mùa', 'Hamster Frosty'],
+    gold: ['25,6 EH/s trước khi gộp', '64 miner', '15.000 RST', '7.500 linh kiện Common',
+      '120 vật phẩm Speed Up', '60 vật phẩm Skip Rest', '7 rack, mũ mùa và cúp', 'Hamster Frosty và Deerham'],
+    goldIncludesFree: true,
+  };
+  let season = baseline, pending = false, nextCheck = 0;
+
+  function validSource(value) {
+    return typeof value === 'string' && /^https:\/\/rollercoin\.com\/blog\/[a-z0-9-]+\/?$/.test(value);
+  }
+
+  function validSeason(value) {
+    return value && typeof value.title === 'string' && validSource(value.source) &&
+      [value.free, value.gold].every(rows => Array.isArray(rows) && rows.length && rows.length <= 30 &&
+        rows.every(row => typeof row === 'string' && row.length <= 180));
+  }
+
+  function rewardText(value) {
+    return value
+      .replace(/(\d+)\.(\d+)\s+(?=[KMGTEPZY]h\/s)/gi, '$1,$2 ')
+      .replace(/(\d),(?=\d{3}\b)/g, '$1.')
+      .replace(/\b([KMGTEPZY])h\/s\b/gi, (_, unit) => unit.toUpperCase() + 'H/s')
+      .replace(/ of Mining Power before Merge\b/gi, ' trước khi gộp')
+      .replace(/\bCommon Parts\b/gi, 'linh kiện Common')
+      .replace(/\bSpeed Up Items\b/gi, 'vật phẩm Speed Up')
+      .replace(/\bSkip Rest Items\b/gi, 'vật phẩm Skip Rest')
+      .replace(/\bMiners\b/gi, 'miner');
+  }
+
+  function renderList(element, rows) {
+    element.replaceChildren(...rows.map(row => {
+      const line = document.createElement('li');
+      line.textContent = rewardText(row);
+      return line;
+    }));
+  }
+
+  function render() {
+    title.textContent = season.title;
+    link.href = season.source;
+    goldHeading.textContent = season.goldIncludesFree ? 'Gold Pass (gồm Free Pass)' : 'Gold Pass';
+    renderList(freeList, season.free);
+    renderList(goldList, season.gold);
+  }
+
+  async function refresh() {
+    if (page.hidden || document.hidden || pending || Date.now() < nextCheck) return;
+    pending = true;
+    nextCheck = Date.now() + 15 * 60000;
+    try {
+      const response = await fetch('https://rollercoin-block-reward.buluududu.workers.dev/season-pass-rewards.json', {
+        credentials: 'omit', signal: AbortSignal.timeout(18000),
+      });
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      const data = await response.json();
+      const published = data.pending && validSource(data.pending.source) && typeof data.pending.title === 'string';
+      if (validSeason(data.season) && (!data.stale || season.source === baseline.source || season.source === data.season.source)) {
+        season = data.season;
+        try { localStorage.setItem(storageKey, JSON.stringify(season)); } catch {}
+        render();
+      }
+      status.textContent = published ? 'Chưa có đủ dữ liệu thưởng cho mùa ' + data.pending.title + '. Đang hiển thị bảng gần nhất.'
+        : data.stale ? 'Đang hiển thị bảng thưởng đã lưu.' : '';
+    } catch {
+      nextCheck = Date.now() + 2 * 60000;
+      status.textContent = 'Đang hiển thị bảng thưởng đã lưu.';
+    } finally {
+      pending = false;
+    }
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (validSeason(saved)) season = saved;
+  } catch {}
+  render();
+  document.addEventListener('guildpagechange', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  window.setInterval(refresh, 60000);
+  refresh();
 })();
 </script>
 <script id="guild-event-loader">
