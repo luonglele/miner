@@ -390,7 +390,7 @@
 .event-plan-goal{grid-column:1/-1}
 .event-plan-fields input,.event-plan-fields select{min-width:0;width:100%;font-size:13px}
 .event-plan-fields input[aria-invalid="true"]{border-color:#e88b84}
-.event-plan-note,.event-plan-message{font-size:12px;margin:9px 0}
+.event-plan-message{font-size:12px;margin:9px 0}
 .event-plan-message:empty,.event-plan-output[hidden],.event-plan-output [hidden]{display:none}
 .event-plan-output{margin:9px 0;padding:8px 10px;border-radius:8px;background:#0d192e;font-size:12px}
 .event-plan-output div{display:flex;justify-content:space-between;gap:6px;padding:4px 0}
@@ -674,7 +674,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <label>Hộp 1,99 RLT<input data-input="small" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
                 <label>Hộp 3,99 RLT<input data-input="large" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
                 <label>Trận thắng<input data-input="wins" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
-                <label>Giảm giá đổi coin (%)<input data-input="discount" type="text" inputmode="numeric" pattern="[0-9]*" value="30"></label>
+                <label>Ưu đãi đổi coin<input data-exchange-offer type="text" value="Đang kiểm tra…" readonly></label>
               </div>
               <p class="event-plan-message" role="status"></p>
               <dl class="event-plan-output" hidden>
@@ -687,7 +687,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <div><dt>Tổng điểm / Mục tiêu</dt><dd data-output="points"></dd></div>
                 <div><dt>Tổng giá hộp</dt><dd data-output="box-cost"></dd></div>
               </dl>
-              <p class="event-plan-note">Giá trị coin tính theo 1 USD/RLT trước giảm giá. Nhập mức giảm thực tế của coin bạn chọn.</p>
             </details>
           </div>
         </article>
@@ -7913,6 +7912,44 @@ const FreonRotation = (() => {
  const progressionBoxPoints = {small:1990n,large:3990n};
  const progressionCap = 1000n;
  const coinValueFormat = new Intl.NumberFormat('vi-VN', {style:'currency',currency:'USD'});
+ const rltDiscountUrl = 'https://rollercoin-block-reward.buluududu.workers.dev/rlt-discounts.json';
+ let discountOffers = [], discountPending = false, discountRetryAt = 0;
+ let discountReady = false, discountExpiresAt = Infinity;
+
+ function bestExchangeOffer(now) {
+  const active = discountOffers.filter(offer => Date.parse(offer.endsAt) > now);
+  if (!active.length) return null;
+  const discount = Math.max(...active.map(offer => offer.discount));
+  const coins = [...new Set(active.filter(offer => offer.discount === discount).map(offer => offer.coin))];
+  return {discount, coins:coins.join(' / ')};
+ }
+
+ async function refreshExchangeOffers(now) {
+  if (now >= discountExpiresAt) {
+   discountOffers = discountOffers.filter(offer => Date.parse(offer.endsAt) > now);
+   discountExpiresAt = Math.min(Infinity, ...discountOffers.map(offer => Date.parse(offer.endsAt)));
+   if (data) render();
+  }
+  if (discountPending || now < discountRetryAt) return;
+  discountPending = true;
+  discountRetryAt = now + refreshInterval;
+  try {
+   const response = await fetch(rltDiscountUrl, {cache:'no-store', credentials:'omit', signal:AbortSignal.timeout(10000)});
+   if (!response.ok) throw Error('HTTP ' + response.status);
+   const result = await response.json();
+   if (!Array.isArray(result.offers)) throw Error('Invalid discount feed');
+   discountOffers = result.offers.filter(offer => /^[A-Z0-9]{2,6}$/.test(offer?.coin) &&
+    Number.isInteger(offer.discount) && offer.discount > 0 && offer.discount < 100 &&
+    Date.parse(offer.endsAt) > Date.now());
+   discountExpiresAt = Math.min(Infinity, ...discountOffers.map(offer => Date.parse(offer.endsAt)));
+  } catch {
+   // An already verified offer remains usable until its reported expiry.
+  } finally {
+   discountPending = false;
+   discountReady = true;
+   if (data && !page.hidden) render();
+  }
+ }
 
  function selectedRewardRows(event) {
   return Array.isArray(event.rewards) ? event.rewards.filter(reward =>
@@ -7946,8 +7983,12 @@ const FreonRotation = (() => {
   if (!rows.length) return;
 
   const section = card.querySelector('.event-optimizer');
-  const fields = ['goal','small','large','wins','discount'].map(name => section.querySelector('[data-input="' + name + '"]'));
-  const [goal, small, large, wins, discount] = fields;
+  const fields = ['goal','small','large','wins'].map(name => section.querySelector('[data-input="' + name + '"]'));
+  const [goal, small, large, wins] = fields;
+  const offer = bestExchangeOffer(Date.now());
+  section.querySelector('[data-exchange-offer]').value = offer
+   ? offer.coins + ' · giảm ' + offer.discount + '%'
+   : discountReady ? 'Chưa xác minh được ưu đãi' : 'Đang kiểm tra…';
   for (const reward of rows) {
    const option = document.createElement('option');
    option.value = String(reward.tier);
@@ -7965,7 +8006,7 @@ const FreonRotation = (() => {
   const output = section.querySelector('.event-plan-output');
   const message = section.querySelector('.event-plan-message');
   const put = (key, value) => { output.querySelector('[data-output="' + key + '"]').textContent = value; };
-  const integerFields = [small,large,wins,discount];
+  const integerFields = [small,large,wins];
   for (const field of integerFields) {
    field.addEventListener('beforeinput', event => {
     if (event.inputType === 'insertText' && event.data && !/^[0-9]+$/.test(event.data)) event.preventDefault();
@@ -7974,13 +8015,11 @@ const FreonRotation = (() => {
 
   function calculate() {
    const values = integerFields.map(readWhole);
-   const [smallCount,largeCount,winCount,discountRate] = values;
-   const discountValid = discountRate !== null && discountRate <= 100n;
-   if (!discountValid) discount.setAttribute('aria-invalid','true');
+   const [smallCount,largeCount,winCount] = values;
    const target = rows.find(reward => String(reward.tier) === goal.value);
-   output.hidden = !target || values.includes(null) || !discountValid;
-   if (values.includes(null) || !discountValid) {
-    message.textContent = 'Nhập số nguyên không âm. Mức giảm giá từ 0 đến 100%.';
+   output.hidden = !target || values.includes(null);
+   if (values.includes(null)) {
+    message.textContent = 'Nhập số nguyên không âm.';
     return;
    }
    if (!target) {
@@ -8002,7 +8041,8 @@ const FreonRotation = (() => {
    if (plan.reachable) {
     const exchange = multiplier - 1n;
     put('rlt',pointsFormat.format(exchange) + ' RLT');
-    put('coin',coinValueFormat.format(Number(exchange * (100n - discountRate)) / 100));
+    output.querySelector('.event-plan-coin').hidden = !offer;
+    if (offer) put('coin',coinValueFormat.format(Number(exchange * BigInt(100 - offer.discount)) / 100) + ' · ' + offer.coins);
    }
 
    message.textContent = plan.reachable ? '' :
@@ -8132,6 +8172,8 @@ const FreonRotation = (() => {
   if (page.hidden) return;
   const now = Date.now();
   if (data && (now >= nextEnd || dayPeriod(now, vietnamDay(now)) !== lastPeriod)) render();
+  if (data?.events.some(event => event.category === 'Progression Event' &&
+   startsAt(event.start) <= now && now < eventEnd(event))) refreshExchangeOffers(now);
   if (pending || now < retryAt) return;
   retryAt = now + refreshInterval;
   pending = true;
