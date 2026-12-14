@@ -7914,7 +7914,7 @@ const FreonRotation = (() => {
  const progressionCosts = {small:199n,large:399n};
  const progressionBoxPoints = {small:1990n,large:3990n};
  const progressionCap = 1000n;
- const coinValueFormat = new Intl.NumberFormat('vi-VN', {style:'currency',currency:'USD'});
+ const coinValueFormat = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:2});
  const rltDiscountUrl = 'https://rollercoin-block-reward.buluududu.workers.dev/rlt-discounts.json';
  let discountOffers = [], discountPending = false, discountRetryAt = 0;
  let discountReady = false, trackerAvailable = false, discountExpiresAt = Infinity;
@@ -8105,9 +8105,9 @@ const FreonRotation = (() => {
     const exchange = multiplier - 1n;
     put('rlt',pointsFormat.format(exchange) + ' RLT');
     const coinLabel = output.querySelector('.event-plan-coin dt');
-    coinLabel.textContent = estimate ? 'Giá trị coin cần đổi' : 'Giá trị coin cần đổi (giá gốc)';
+    coinLabel.textContent = estimate ? 'Giá trị coin ' + estimate.coins + ' cần đổi:' : 'Giá trị coin cần đổi (giá gốc):';
     const cents = exchange * BigInt(100 - (estimate?.discount ?? 0));
-    put('coin',coinValueFormat.format(Number(cents) / 100) + (estimate ? ' · ' + estimate.coins : ''));
+    put('coin',coinValueFormat.format(Number(cents) / 100) + ' USD$');
    }
 
    message.textContent = plan.reachable ? '' :
