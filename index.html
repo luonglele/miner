@@ -432,6 +432,7 @@
 .sp-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
 .sp-stats div{display:grid;gap:5px;padding:10px;background:#0e1a30;border:1px solid #304564;border-radius:8px}
 .sp-stats dt,.sp-note{color:#aec3dc;font-size:.88rem}
+.sp-stats .sp-skip{grid-column:1/-1}
 .sp-stats dd{margin:0;color:#73e5c2;font-size:1.25rem;font-weight:750;font-variant-numeric:tabular-nums}
 .sp-note{margin:10px 0 0}
 #sp-error:empty{display:none}
@@ -732,9 +733,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <section class="panel sp-panel" aria-labelledby="sp-progress-title">
           <h2 id="sp-progress-title">Tiến độ Pass</h2>
           <div class="sp-fields">
-            <label>Cấp đã đạt<input id="sp-level" type="number" inputmode="numeric" min="0" max="60" step="1" value="0"></label>
+            <label>Cấp đã đạt<input id="sp-level" type="number" inputmode="numeric" min="0" max="1000" step="1" value="0"></label>
             <label>XP trong thanh hiện tại<input id="sp-current-xp" type="number" inputmode="numeric" min="0" max="199" step="1" value="0"></label>
-            <label>Cấp muốn đạt<input id="sp-target" type="number" inputmode="numeric" min="1" max="60" step="1" value="60"></label>
+            <label>Cấp muốn đạt<input id="sp-target" type="number" inputmode="numeric" min="1" max="1000" step="1" value="60"></label>
+            <label>Cấp cuối cùng<input id="sp-final" type="number" inputmode="numeric" min="1" max="1000" step="1" value="60"></label>
           </div>
         </section>
         <section class="panel sp-panel sp-results" aria-labelledby="sp-results-title">
@@ -744,6 +746,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             <div><dt>Auto Complete ở cấp mục tiêu</dt><dd id="sp-target-cost">—</dd></div>
             <div><dt>XP còn thiếu</dt><dd id="sp-needed">—</dd></div>
             <div><dt>Thời gian đến cấp mục tiêu</dt><dd id="sp-days">—</dd></div>
+            <div class="sp-skip"><dt>RLT Skip</dt><dd id="sp-skip">—</dd></div>
           </dl>
           <p id="sp-error" class="sp-note" role="status"></p>
         </section>
@@ -7977,23 +7980,22 @@ const FreonRotation = (() => {
 <script id="season-pass-script">
 (() => {
   const field = id => document.getElementById('sp-' + id);
-  const maxLevel = 60;
   const xpPerLevel = 200;
   const referenceLevel = 3;
   const referencePrice = 57145;
   const priceDrop = 875;
   const checkInBonuses = [8, 12, 16, 20, 24, 28, 32];
   const questMilestones = [[8, 100], [15, 150], [22, 200], [30, 250]];
-  const ids = ['level','current-xp','target','daily-low','daily-high','check-in','quests-daily','quests-done','week-left'];
+  const ids = ['level','current-xp','target','final','daily-low','daily-high','check-in','quests-daily','quests-done','week-left'];
   const fields = ids.map(field);
   const quests = field('quests');
   const addQuest = field('add-quest');
   const number = new Intl.NumberFormat('vi-VN');
   const money = new Intl.NumberFormat('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
-  function priceAt(level) {
-    if (level === maxLevel) return 'Đã hoàn thành';
-    return money.format((referencePrice + (referenceLevel - level) * priceDrop) / 100) + ' RLT';
+  function priceAt(level, finalLevel) {
+    if (level === finalLevel) return 'Đã hoàn thành';
+    return money.format(Math.max(0, referencePrice + (referenceLevel - level) * priceDrop) / 100) + ' RLT';
   }
 
   function daysToTarget(needed, dailyXp, checkIn, questsPerDay, weekQuests, daysLeft, optionalXp) {
@@ -8029,25 +8031,26 @@ const FreonRotation = (() => {
       if (name) optionalXp += value;
     }
     const low = Number(field('daily-low').value), high = Number(field('daily-high').value);
-    const error = field('error');
-    if (invalid || invalidQuest || !Number.isSafeInteger(optionalXp) || low > high) {
-      error.textContent = invalid || invalidQuest || !Number.isSafeInteger(optionalXp)
-        ? 'Nhập XP và tiến độ bằng số nguyên không âm trong giới hạn.'
-        : 'Số XP sau “đến” phải lớn hơn hoặc bằng số XP đầu khoảng.';
-      for (const id of ['cost','target-cost','needed','days']) field(id).textContent = '—';
-      return;
-    }
-
-    error.textContent = '';
     const level = Number(field('level').value);
     const target = Number(field('target').value);
+    const finalLevel = Number(field('final').value);
+    const error = field('error');
+    const invalidInputs = invalid || invalidQuest || !Number.isSafeInteger(optionalXp);
+    error.textContent = invalidInputs ? 'Nhập XP và tiến độ bằng số nguyên không âm trong giới hạn.'
+      : Math.max(level, target) > finalLevel ? 'Cấp đã đạt và cấp muốn đạt phải nằm trong giới hạn của Pass.'
+      : low > high ? 'Số XP sau “đến” phải lớn hơn hoặc bằng số XP đầu khoảng.' : '';
+    if (error.textContent) {
+      for (const id of ['cost','target-cost','needed','days','skip']) field(id).textContent = '—';
+      return;
+    }
     const currentXp = Number(field('current-xp').value);
     const needed = Math.max(0, (target - level) * xpPerLevel - currentXp);
     const settings = ['check-in','quests-daily','quests-done','week-left'].map(id => Number(field(id).value));
     const fastest = daysToTarget(needed, high, ...settings, optionalXp);
     const slowest = daysToTarget(needed, low, ...settings, optionalXp);
-    field('cost').textContent = priceAt(level);
-    field('target-cost').textContent = priceAt(Math.max(level, target));
+    field('cost').textContent = priceAt(level, finalLevel);
+    field('target-cost').textContent = priceAt(Math.max(level, target), finalLevel);
+    field('skip').textContent = money.format((finalLevel - target) * priceDrop / 100) + ' RLT';
     field('needed').textContent = number.format(needed) + ' XP';
     field('days').textContent = !needed ? 'Đã đạt' : (fastest === slowest ? fastest : fastest + '–' + slowest) + ' ngày';
   }
