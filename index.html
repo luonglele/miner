@@ -388,6 +388,8 @@
 .event-plan-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .event-plan-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}
 .event-plan-goal{grid-column:1/-1}
+.event-offer [hidden]{display:none}
+.event-offer a{display:block;margin-top:5px;font-size:12px}
 .event-plan-fields input,.event-plan-fields select{min-width:0;width:100%;font-size:13px}
 .event-plan-fields input[aria-invalid="true"]{border-color:#e88b84}
 .event-plan-message{font-size:12px;margin:9px 0}
@@ -674,7 +676,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <label>Hộp 1,99 RLT<input data-input="small" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
                 <label>Hộp 3,99 RLT<input data-input="large" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
                 <label>Trận thắng<input data-input="wins" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
-                <label>Ưu đãi đổi coin<input data-exchange-offer type="text" value="Đang kiểm tra…" readonly></label>
+                <div class="event-offer">
+                  <label>Ưu đãi đổi coin<input data-exchange-offer type="text" value="Đang kiểm tra…" readonly></label>
+                  <a data-exchange-announcement hidden target="_blank" rel="noopener noreferrer"></a>
+                </div>
               </div>
               <p class="event-plan-message" role="status"></p>
               <dl class="event-plan-output" hidden>
@@ -7914,7 +7919,24 @@ const FreonRotation = (() => {
  const coinValueFormat = new Intl.NumberFormat('vi-VN', {style:'currency',currency:'USD'});
  const rltDiscountUrl = 'https://rollercoin-block-reward.buluududu.workers.dev/rlt-discounts.json';
  let discountOffers = [], discountPending = false, discountRetryAt = 0;
- let discountReady = false, discountExpiresAt = Infinity;
+ let discountReady = false, trackerAvailable = false, discountExpiresAt = Infinity;
+ // Verified publication for this event, retained if either remote source is unavailable.
+ const knownAnnouncements = [{
+  coin:'ALGO', discount:30, headline:'Snow Warriors', postedAt:'2026-12-13T17:02:00Z',
+  source:'https://t.me/RollerCoin_official/4109',
+ }];
+ let discountAnnouncements = [];
+
+ function eventExchangeAnnouncement(event, now) {
+  const announcementName = event.name.normalize('NFKC').toLowerCase().trim();
+  const eventStart = startsAt(event.start);
+  const eventClose = eventEnd(event);
+  return [...discountAnnouncements, ...knownAnnouncements].filter(entry => {
+   const posted = Date.parse(entry.postedAt);
+   return entry.headline.normalize('NFKC').toLowerCase().includes(announcementName) &&
+    posted >= eventStart - 6 * 3600000 && posted <= now && posted < eventClose && now < eventClose;
+  }).sort((a,b) => Date.parse(b.postedAt) - Date.parse(a.postedAt) || b.discount - a.discount)[0];
+ }
 
  function bestExchangeOffer(now) {
   const active = discountOffers.filter(offer => Date.parse(offer.endsAt) > now);
@@ -7938,11 +7960,19 @@ const FreonRotation = (() => {
    if (!response.ok) throw Error('HTTP ' + response.status);
    const result = await response.json();
    if (!Array.isArray(result.offers)) throw Error('Invalid discount feed');
-   discountOffers = result.offers.filter(offer => /^[A-Z0-9]{2,6}$/.test(offer?.coin) &&
+   trackerAvailable = result.trackerAvailable !== false;
+   if (Array.isArray(result.announcements)) {
+    discountAnnouncements = result.announcements.filter(entry =>
+     /^[A-Z0-9]{2,6}$/.test(entry?.coin) && Number.isInteger(entry.discount) && entry.discount > 0 &&
+     entry.discount < 100 && typeof entry.headline === 'string' && Number.isFinite(Date.parse(entry.postedAt)) &&
+     /^https:\/\/t\.me\/RollerCoin_official\/\d+$/.test(entry.source));
+   }
+   if (trackerAvailable) discountOffers = result.offers.filter(offer => /^[A-Z0-9]{2,6}$/.test(offer?.coin) &&
     Number.isInteger(offer.discount) && offer.discount > 0 && offer.discount < 100 &&
     Date.parse(offer.endsAt) > Date.now());
    discountExpiresAt = Math.min(Infinity, ...discountOffers.map(offer => Date.parse(offer.endsAt)));
   } catch {
+   trackerAvailable = false;
    // An already verified offer remains usable until its reported expiry.
   } finally {
    discountPending = false;
@@ -7985,10 +8015,20 @@ const FreonRotation = (() => {
   const section = card.querySelector('.event-optimizer');
   const fields = ['goal','small','large','wins'].map(name => section.querySelector('[data-input="' + name + '"]'));
   const [goal, small, large, wins] = fields;
-  const offer = bestExchangeOffer(Date.now());
+  const now = Date.now();
+  const offer = bestExchangeOffer(now);
+  const announcement = eventExchangeAnnouncement(event, now);
   section.querySelector('[data-exchange-offer]').value = offer
    ? offer.coins + ' · giảm ' + offer.discount + '%'
-   : discountReady ? 'Chưa xác minh được ưu đãi' : 'Đang kiểm tra…';
+   : announcement ? announcement.coin + ' · công bố giảm ' + announcement.discount + '%'
+   : !discountReady ? 'Đang kiểm tra…'
+   : trackerAvailable ? 'Chưa thấy ưu đãi còn hiệu lực' : 'Chưa kết nối được nguồn ưu đãi';
+  if (!offer && announcement) {
+   const link = section.querySelector('[data-exchange-announcement]');
+   link.href = announcement.source;
+   link.textContent = 'Thông báo gốc · Chưa xác nhận còn hiệu lực';
+   link.hidden = false;
+  }
   for (const reward of rows) {
    const option = document.createElement('option');
    option.value = String(reward.tier);
