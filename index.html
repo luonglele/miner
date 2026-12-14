@@ -72,7 +72,7 @@
 .earn-input input{min-width:0}
 .earn-input button{white-space:nowrap}
 .earn-input select{width:auto}
-.earn-status,.earn-note{color:#aac0db;font-size:13px;margin:6px 0 12px}
+.earn-status{color:#aac0db;font-size:13px;margin:6px 0 12px}
 .earn-settings .earn-status{grid-column:1/-1;margin:0}
 .earn-status:empty{display:none}
 .earn-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.36fr);gap:14px;align-items:start}
@@ -86,7 +86,6 @@
 .earn-main table{min-width:680px}
 .earn-main tbody td:nth-child(4){color:#61e5d4;font-weight:700}
 .earn-grid td small{display:block;white-space:nowrap;color:#aac0db}
-.earn-withdrawal p:last-child{margin:8px 0 0}
 @media(max-width:1220px){
   .earn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .earn-main{grid-column:1/-1;grid-row:auto}
@@ -843,7 +842,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       <div class="earn-grid">
         <section class="panel earn-main" aria-labelledby="earn-table-title">
           <h2 id="earn-table-title">Thu nhập dự kiến</h2>
-          <p class="earn-note">Mỗi dòng tính khi dồn 100% tốc đào vào coin đó. Số ngày đạt ngưỡng rút tính từ số dư 0.</p>
           <p id="earn-feed-status" class="earn-status" role="status"></p>
           <div class="scroll" id="earn-table"></div>
         </section>
@@ -854,7 +852,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <section class="panel earn-withdrawal" aria-labelledby="earn-withdrawal-title">
           <h2 id="earn-withdrawal-title">Ngưỡng rút tham khảo</h2>
           <div class="scroll" id="earn-withdrawal"></div>
-          <p class="earn-note"><a href="https://rollthecal.com/en/guides/withdrawal-minimum/" target="_blank" rel="noopener noreferrer">Nguồn ngưỡng rút · 13/10/2026</a></p>
         </section>
       </div>
     </section>
@@ -8207,9 +8204,6 @@ const MiningEstimate = (() => {
   const refreshButton = el('refresh'), feedStatus = el('feed-status'), profileStatus = el('profile-status');
   const amounts = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 7});
   const wholeDays = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
-  const snapshotTime = new Intl.DateTimeFormat('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short',
-  });
   const unitFactors = {'PH/s': 1e6, 'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
   const withdrawal = {BTC: .00085, LTC: 5, BNB: .06, POL: 300, XRP: 40, DOGE: 220, ETH: .014, TRX: 300, SOL: .6};
   const internal = new Set(['RLT', 'RST', 'HMT']);
@@ -8323,8 +8317,7 @@ const MiningEstimate = (() => {
     } else if (!snapshot) {
       feedStatus.textContent = 'Chưa có dữ liệu pool. Bấm Tải lại dữ liệu để thử lại.';
     } else {
-      const time = snapshotTime.format(new Date(snapshot.checkedAt));
-      feedStatus.textContent = (status === 'error' ? 'Đang dùng bản lưu · ' : 'Dữ liệu kiểm tra lúc ') + time + ' (giờ Việt Nam)';
+      feedStatus.textContent = status === 'error' ? 'Chưa cập nhật được dữ liệu mới. Đang dùng bản lưu.' : '';
     }
     render();
   }
