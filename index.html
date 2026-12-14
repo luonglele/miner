@@ -421,6 +421,8 @@
 .sp-fields input,.sp-fields select,.sp-quest input{display:block;margin-top:auto;min-width:0}
 .sp-xp-range{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;white-space:nowrap;color:#aec3dc}
 .sp-xp-range span{display:inline-flex;flex:none;align-items:center;gap:5px}
+.sp-check-in{grid-column:1/-1;white-space:nowrap}
+.sp-check-in select{width:min(100%,190px)}
 .sp-xp-range input{width:5.5ch;margin:0;padding-inline:5px;box-sizing:content-box}
 @media(max-width:500px){.sp-xp-range,.sp-xp-range input{font-size:clamp(.7rem,3.3vw,.9rem)}}
 .sp-optional{margin-top:15px}
@@ -748,14 +750,14 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       </div>
       <div class="sp-overview">
         <section class="panel sp-panel" aria-labelledby="sp-daily-title">
-          <h2 id="sp-daily-title">XP hằng ngày</h2>
+          <h2 id="sp-daily-title">XP hàng ngày</h2>
           <div class="sp-fields">
             <div class="sp-xp-range" role="group" aria-labelledby="sp-xp-range-label">
               <span id="sp-xp-range-label">XP nhiệm vụ mỗi ngày từ</span>
               <span><input id="sp-daily-low" type="number" inputmode="numeric" min="0" max="9999" step="1" value="70" aria-label="Từ bao nhiêu XP"> XP</span>
               <span>đến <input id="sp-daily-high" type="number" inputmode="numeric" min="0" max="9999" step="1" value="80" aria-label="Đến bao nhiêu XP"> XP</span>
             </div>
-            <label>Ngày điểm danh hiện tại
+            <label class="sp-check-in">Ngày điểm danh hiện tại
               <select id="sp-check-in" title="Chọn ngày gần nhất đã nhận XP điểm danh">
                 <option value="0">Chưa điểm danh</option>
                 <option value="1">Ngày 1</option><option value="2">Ngày 2</option><option value="3">Ngày 3</option>
