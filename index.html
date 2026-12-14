@@ -808,11 +808,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       <section class="panel sp-rewards" aria-labelledby="sp-reward-title">
         <div class="sp-rewards-header">
           <div><h2 id="sp-reward-title">Phần thưởng khi hoàn thành</h2><p id="sp-reward-season"></p></div>
-          <a id="sp-reward-source" target="_blank" rel="noopener noreferrer">Thông báo RollerCoin</a>
         </div>
         <div class="sp-overview">
-          <div class="sp-reward-track"><h3>Free Pass</h3><ul id="sp-free-rewards"></ul></div>
-          <div class="sp-reward-track"><h3 id="sp-gold-heading">Gold Pass</h3><ul id="sp-gold-rewards"></ul></div>
+          <div class="sp-reward-track"><h3>Vé miễn phí</h3><ul id="sp-free-rewards"></ul></div>
+          <div class="sp-reward-track"><h3 id="sp-gold-heading">Vé vàng</h3><ul id="sp-gold-rewards"></ul></div>
         </div>
         <p id="sp-reward-status" class="sp-note" role="status"></p>
       </section>
@@ -8104,7 +8103,6 @@ const FreonRotation = (() => {
   const page = document.getElementById('guild-season-pass');
   const title = document.getElementById('sp-reward-season');
   const status = document.getElementById('sp-reward-status');
-  const link = document.getElementById('sp-reward-source');
   const freeList = document.getElementById('sp-free-rewards');
   const goldList = document.getElementById('sp-gold-rewards');
   const goldHeading = document.getElementById('sp-gold-heading');
@@ -8112,10 +8110,10 @@ const FreonRotation = (() => {
   const baseline = {
     title: 'Slope to the Top',
     source: 'https://rollercoin.com/blog/new-season-slope-to-the-top',
-    free: ['4,6 EH/s trước khi gộp', '34 miner', '1.500 RST', '1.200 linh kiện Common',
-      '48 vật phẩm Speed Up', '12 vật phẩm Skip Rest', '2 rack 6 ô và cúp mùa', 'Hamster Frosty'],
-    gold: ['25,6 EH/s trước khi gộp', '64 miner', '15.000 RST', '7.500 linh kiện Common',
-      '120 vật phẩm Speed Up', '60 vật phẩm Skip Rest', '7 rack, mũ mùa và cúp', 'Hamster Frosty và Deerham'],
+    free: ['4.6 EH/s trước khi gộp', '34 máy đào', '1500 RST', '1200 linh kiện thường',
+      '48 vật phẩm tăng tốc', '12 vật phẩm bỏ qua nghỉ', '2 giá máy 6 ô và cúp mùa', 'Chuột Frosty'],
+    gold: ['25.6 EH/s trước khi gộp', '64 máy đào', '15000 RST', '7500 linh kiện thường',
+      '120 vật phẩm tăng tốc', '60 vật phẩm bỏ qua nghỉ', '7 giá máy, mũ mùa và cúp', '2 chuột mới: Frosty và Deerham'],
     goldIncludesFree: true,
   };
   let season = baseline, pending = false, nextCheck = 0;
@@ -8131,15 +8129,27 @@ const FreonRotation = (() => {
   }
 
   function rewardText(value) {
+    const counts = {one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10};
     return value
-      .replace(/(\d+)\.(\d+)\s+(?=[KMGTEPZY]h\/s)/gi, '$1,$2 ')
-      .replace(/(\d),(?=\d{3}\b)/g, '$1.')
+      .replace(/^([a-z]+)(?=\s+(?:\d+-cell racks?|racks?|(?:new )?hamsters?|miners?)\b)/i,
+        word => counts[word.toLowerCase()] ?? word)
+      .replace(/\b\d{1,3}(?:,\d{3})+\b/g, token => token.replaceAll(',', ''))
       .replace(/\b([KMGTEPZY])h\/s\b/gi, (_, unit) => unit.toUpperCase() + 'H/s')
-      .replace(/ of Mining Power before Merge\b/gi, ' trước khi gộp')
-      .replace(/\bCommon Parts\b/gi, 'linh kiện Common')
-      .replace(/\bSpeed Up Items\b/gi, 'vật phẩm Speed Up')
-      .replace(/\bSkip Rest Items\b/gi, 'vật phẩm Skip Rest')
-      .replace(/\bMiners\b/gi, 'miner');
+      .replace(/\s+of Mining Power before (?:Merge|Merging)\b/gi, ' trước khi gộp')
+      .replace(/\s+of Mining Power\b/gi, ' sức mạnh đào')
+      .replace(/\bCommon Parts\b/gi, 'linh kiện thường')
+      .replace(/\bSpeed Up Items?\b/gi, 'vật phẩm tăng tốc')
+      .replace(/\bSkip Rest Items?\b/gi, 'vật phẩm bỏ qua nghỉ')
+      .replace(/\bMiners?\b/gi, 'máy đào')
+      .replace(/\b(\d+)-cell Racks?\b/gi, (_, cells) => 'giá máy ' + cells + ' ô')
+      .replace(/\bRacks?\b/gi, 'giá máy')
+      .replace(/\ba Season Hat\b/gi, 'mũ mùa')
+      .replace(/\ba Season Trophy\b/gi, 'cúp mùa')
+      .replace(/\ba Trophy\b/gi, 'cúp')
+      .replace(/^(.+?),\s*the new hamster[.!]?$/i, 'Chuột $1')
+      .replace(/\bnew Hamsters?\b/gi, 'chuột mới')
+      .replace(/\bHamsters?\b/gi, 'chuột')
+      .replace(/,?\s+and\s+/gi, ' và ');
   }
 
   function renderList(element, rows) {
@@ -8152,8 +8162,7 @@ const FreonRotation = (() => {
 
   function render() {
     title.textContent = season.title;
-    link.href = season.source;
-    goldHeading.textContent = season.goldIncludesFree ? 'Gold Pass (gồm Free Pass)' : 'Gold Pass';
+    goldHeading.textContent = season.goldIncludesFree ? 'Vé vàng (gồm vé miễn phí)' : 'Vé vàng';
     renderList(freeList, season.free);
     renderList(goldList, season.gold);
   }
