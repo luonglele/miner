@@ -388,8 +388,7 @@
 .event-plan-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .event-plan-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px}
 .event-plan-goal{grid-column:1/-1}
-.event-offer [hidden]{display:none}
-.event-offer a{display:block;margin-top:5px;font-size:12px}
+.event-offer output{display:block;padding:9px 12px;border:1px solid #425774;border-radius:10px;background:#0e182d;color:#e9f0ff;font-size:13px;white-space:pre-line}
 .event-plan-fields input,.event-plan-fields select{min-width:0;width:100%;font-size:13px}
 .event-plan-fields input[aria-invalid="true"]{border-color:#e88b84}
 .event-plan-message{font-size:12px;margin:9px 0}
@@ -676,10 +675,9 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <label>Hộp 1,99 RLT<input data-input="small" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
                 <label>Hộp 3,99 RLT<input data-input="large" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
                 <label>Trận thắng<input data-input="wins" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
-                <div class="event-offer">
-                  <label>Ưu đãi đổi coin<input data-exchange-offer type="text" value="Đang kiểm tra…" readonly></label>
-                  <a data-exchange-announcement hidden target="_blank" rel="noopener noreferrer"></a>
-                </div>
+                <label class="event-offer">Ưu đãi đổi coin
+                  <output data-exchange-offer>Đang kiểm tra…</output>
+                </label>
               </div>
               <p class="event-plan-message" role="status"></p>
               <dl class="event-plan-output" hidden>
@@ -7927,19 +7925,20 @@ const FreonRotation = (() => {
  }];
  let discountAnnouncements = [];
 
- function eventExchangeAnnouncement(event, now) {
+ function eventExchangeAnnouncements(event, now) {
   const announcementName = event.name.normalize('NFKC').toLowerCase().trim();
   const eventStart = startsAt(event.start);
   const eventClose = eventEnd(event);
-  return [...discountAnnouncements, ...knownAnnouncements].filter(entry => {
+  const matches = [...discountAnnouncements, ...knownAnnouncements].filter(entry => {
    const posted = Date.parse(entry.postedAt);
    return entry.headline.normalize('NFKC').toLowerCase().includes(announcementName) &&
     posted >= eventStart - 6 * 3600000 && posted <= now && posted < eventClose && now < eventClose;
-  }).sort((a,b) => Date.parse(b.postedAt) - Date.parse(a.postedAt) || b.discount - a.discount)[0];
+  }).sort((a,b) => Date.parse(b.postedAt) - Date.parse(a.postedAt) || b.discount - a.discount);
+  const latest = Date.parse(matches[0]?.postedAt);
+  return matches.filter(entry => Date.parse(entry.postedAt) === latest);
  }
 
- function bestExchangeOffer(now) {
-  const active = discountOffers.filter(offer => Date.parse(offer.endsAt) > now);
+ function bestExchangeOffer(active) {
   if (!active.length) return null;
   const discount = Math.max(...active.map(offer => offer.discount));
   const coins = [...new Set(active.filter(offer => offer.discount === discount).map(offer => offer.coin))];
@@ -8016,19 +8015,15 @@ const FreonRotation = (() => {
   const fields = ['goal','small','large','wins'].map(name => section.querySelector('[data-input="' + name + '"]'));
   const [goal, small, large, wins] = fields;
   const now = Date.now();
-  const offer = bestExchangeOffer(now);
-  const announcement = eventExchangeAnnouncement(event, now);
-  section.querySelector('[data-exchange-offer]').value = offer
-   ? offer.coins + ' · giảm ' + offer.discount + '%'
-   : announcement ? announcement.coin + ' · công bố giảm ' + announcement.discount + '%'
+  const activeOffers = discountOffers.filter(entry => Date.parse(entry.endsAt) > now);
+  const offer = bestExchangeOffer(activeOffers);
+  const displayed = offer ? activeOffers : eventExchangeAnnouncements(event, now);
+  const offerOutput = section.querySelector('[data-exchange-offer]');
+  const lines = new Map(displayed.map(entry => [entry.coin, entry.coin + ': -' + entry.discount + '%']));
+  offerOutput.textContent = lines.size ? [...lines.values()].join('\n')
    : !discountReady ? 'Đang kiểm tra…'
    : trackerAvailable ? 'Chưa thấy ưu đãi còn hiệu lực' : 'Chưa kết nối được nguồn ưu đãi';
-  if (!offer && announcement) {
-   const link = section.querySelector('[data-exchange-announcement]');
-   link.href = announcement.source;
-   link.textContent = 'Thông báo gốc · Chưa xác nhận còn hiệu lực';
-   link.hidden = false;
-  }
+  if (!offer && lines.size) offerOutput.title = 'Mức ưu đãi đã công bố, chưa xác nhận còn hiệu lực';
   for (const reward of rows) {
    const option = document.createElement('option');
    option.value = String(reward.tier);
