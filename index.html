@@ -8257,6 +8257,12 @@ const MiningEstimate = (() => {
       return;
     }
     cell.textContent = amounts.format(value) + ' ' + coin;
+    if (coin !== 'USDT' && !internal.has(coin)) {
+      const quote = document.createElement('small');
+      quote.className = 'rc-usdt';
+      MarketQuotes.show(quote, value, coin);
+      cell.append(quote);
+    }
   }
 
   function render() {
