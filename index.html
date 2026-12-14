@@ -83,9 +83,16 @@
 .earn-grid thead th{color:#a9bedc;font-size:12px}
 .earn-grid :is(td,thead th):not(:first-child){text-align:right}
 .earn-grid tbody tr:last-child>*{border-bottom:0}
-.earn-main table{min-width:680px}
-.earn-main tbody td:nth-child(4){color:#61e5d4;font-weight:700}
-.earn-grid td small{display:block;white-space:nowrap;color:#aac0db}
+.earn-main-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.earn-main-head h2,.earn-main-head label{margin:0}
+.earn-main-head label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.earn-main-head input{width:auto;margin:0}
+.earn-main:has(#earn-details:checked) table{min-width:680px}
+.earn-main:not(:has(#earn-details:checked)) tr>:is(:nth-child(2),:nth-child(3),:last-child){display:none}
+.earn-main table tr>:nth-child(n+3):nth-child(-n+6){text-align:center}
+.earn-main tbody td:nth-child(n+3):nth-child(-n+6){padding:12px 6px;font-weight:650;white-space:nowrap}
+.earn-main td .rc-usdt{color:#61e5b9;font-weight:650;margin-top:3px}
+.earn-main td sub{font-size:.74em}
 @media(max-width:1220px){
   .earn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .earn-main{grid-column:1/-1;grid-row:auto}
@@ -841,7 +848,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       </section>
       <div class="earn-grid">
         <section class="panel earn-main" aria-labelledby="earn-table-title">
-          <h2 id="earn-table-title">Thu nhập dự kiến</h2>
+          <div class="earn-main-head">
+            <h2 id="earn-table-title">Thu nhập dự kiến</h2>
+            <label><input type="checkbox" id="earn-details" aria-controls="earn-table"> Chi tiết</label>
+          </div>
           <p id="earn-feed-status" class="earn-status" role="status"></p>
           <div class="scroll" id="earn-table"></div>
         </section>
@@ -7169,13 +7179,13 @@ const MarketQuotes = (() => {
     }
   }
 
-  function show(element, value, coin) {
+  function show(element, value, coin, format = amount => '≈ ' + amountFormat.format(amount) + ' USDT') {
     if (!element) return;
     element.textContent = '';
     element.title = '';
     if (!Number.isFinite(value) || value < 0) return;
     if (coin === 'USDT') {
-      element.textContent = '≈ ' + amountFormat.format(value) + ' USDT';
+      element.textContent = format(value);
       return;
     }
     const quote = supported.has(coin) && last?.quotes?.[coin];
@@ -7187,7 +7197,7 @@ const MarketQuotes = (() => {
         : 'Chưa có giá USDT';
       return;
     }
-    element.textContent = '≈ ' + amountFormat.format(value * quote.price) + ' USDT';
+    element.textContent = format(value * quote.price);
     element.title = 'Nguồn giá ' + quote.source + ' · ' + timeFormat.format(new Date(last.checkedAt)) + ' (giờ Việt Nam)';
   }
 
@@ -8204,6 +8214,13 @@ const MiningEstimate = (() => {
   const refreshButton = el('refresh'), feedStatus = el('feed-status'), profileStatus = el('profile-status');
   const amounts = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 7});
   const wholeDays = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
+  const roundedCoins = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2});
+  const smallCoins = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 4});
+  const roundedUsdt = new Intl.NumberFormat('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  function formatUsdt(value) {
+    return value > 0 && value < .01 ? '<0,01 USDT' : '≈ ' + roundedUsdt.format(value) + ' USDT';
+  }
   const unitFactors = {'PH/s': 1e6, 'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
   const withdrawal = {BTC: .00085, LTC: 5, BNB: .06, POL: 300, XRP: 40, DOGE: 220, ETH: .014, TRX: 300, SOL: .6};
   const internal = new Set(['RLT', 'RST', 'HMT']);
@@ -8253,14 +8270,31 @@ const MiningEstimate = (() => {
   function showAmount(cell, value, coin) {
     if (!Number.isFinite(value)) return;
     if (currency.value === 'usdt' && !internal.has(coin)) {
-      MarketQuotes.show(cell, value, coin);
+      MarketQuotes.show(cell, value, coin, formatUsdt);
       return;
     }
-    cell.textContent = amounts.format(value) + ' ' + coin;
+
+    const displayValue = coin === 'BTC' ? value * 1e8 : value;
+    const unit = coin === 'BTC' ? 'SAT' : coin;
+    const formatter = displayValue >= 1 ? (coin === 'BTC' ? wholeDays : roundedCoins) : smallCoins;
+    const display = formatter.format(displayValue);
+    const tiny = display.match(/^0,(0{3,})([1-9]\d*)$/);
+    cell.title = amounts.format(value) + ' ' + coin;
+    if (tiny) {
+      const compact = document.createElement('span');
+      compact.setAttribute('role', 'img');
+      compact.setAttribute('aria-label', display + ' ' + unit);
+      const zeroCount = document.createElement('sub');
+      zeroCount.textContent = tiny[1].length;
+      compact.append('0,0', zeroCount, tiny[2], ' ' + unit);
+      cell.replaceChildren(compact);
+    } else {
+      cell.textContent = display + ' ' + unit;
+    }
     if (coin !== 'USDT' && !internal.has(coin)) {
       const quote = document.createElement('small');
       quote.className = 'rc-usdt';
-      MarketQuotes.show(quote, value, coin);
+      MarketQuotes.show(quote, value, coin, formatUsdt);
       cell.append(quote);
     }
   }
