@@ -419,9 +419,10 @@
 .sp-fields,.sp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:12px}
 .sp-fields label,.sp-quest label{display:flex;flex-direction:column;gap:5px;margin:0;min-width:0}
 .sp-fields input,.sp-fields select,.sp-quest input{display:block;margin-top:auto;min-width:0}
-.sp-xp-range{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;color:#aec3dc}
-.sp-xp-range span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.sp-xp-range input{width:5.5ch;margin:0;padding-inline:8px;box-sizing:content-box}
+.sp-xp-range{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;white-space:nowrap;color:#aec3dc}
+.sp-xp-range span{display:inline-flex;flex:none;align-items:center;gap:5px}
+.sp-xp-range input{width:5.5ch;margin:0;padding-inline:5px;box-sizing:content-box}
+@media(max-width:500px){.sp-xp-range,.sp-xp-range input{font-size:clamp(.7rem,3.3vw,.9rem)}}
 .sp-optional{margin-top:15px}
 .sp-optional h3{margin:0 0 8px}
 .sp-quest{display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,100px) auto;align-items:end;gap:8px;margin-bottom:8px}
@@ -750,7 +751,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <h2 id="sp-daily-title">XP hằng ngày</h2>
           <div class="sp-fields">
             <div class="sp-xp-range" role="group" aria-labelledby="sp-xp-range-label">
-              <span id="sp-xp-range-label">XP nhiệm vụ mỗi ngày trong khoảng</span>
+              <span id="sp-xp-range-label">XP nhiệm vụ mỗi ngày từ</span>
               <span><input id="sp-daily-low" type="number" inputmode="numeric" min="0" max="9999" step="1" value="70" aria-label="Từ bao nhiêu XP"> XP</span>
               <span>đến <input id="sp-daily-high" type="number" inputmode="numeric" min="0" max="9999" step="1" value="80" aria-label="Đến bao nhiêu XP"> XP</span>
             </div>
