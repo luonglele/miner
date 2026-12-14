@@ -773,13 +773,13 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             <label>Số ngày còn lại trước khi reset<input id="sp-week-left" type="number" inputmode="numeric" min="1" max="7" step="1" value="7"></label>
           </div>
           <div class="sp-optional" aria-labelledby="sp-optional-title">
-            <h3 id="sp-optional-title">Nhiệm vụ tùy chọn tuần này</h3>
+            <h3 id="sp-optional-title">Nhiệm vụ tùy chọn</h3>
             <div id="sp-quests"></div>
             <button id="sp-add-quest" class="secondary" type="button">+ Thêm nhiệm vụ</button>
             <template id="sp-quest-template">
               <div class="sp-quest">
                 <label>Tên nhiệm vụ<input type="text" maxlength="120" data-sp-quest-name></label>
-                <label>XP thưởng<input type="number" inputmode="numeric" min="0" step="1" data-sp-quest-xp></label>
+                <label>XP mỗi tuần<input type="number" inputmode="numeric" min="0" step="1" data-sp-quest-xp></label>
                 <button class="secondary" type="button" aria-label="Xóa nhiệm vụ" data-sp-remove-quest>×</button>
               </div>
             </template>
@@ -8008,7 +8008,6 @@ const FreonRotation = (() => {
       daysLeft--;
       if (daysLeft === 0) {
         gained += optionalXp;
-        optionalXp = 0;
         weekQuests = 0;
         daysLeft = 7;
       }
