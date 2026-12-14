@@ -417,15 +417,16 @@
 .sp-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .sp-panel{min-width:0;margin:0}
 .sp-fields,.sp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:12px}
-.sp-fields label{margin:0}
-.sp-fields input,.sp-fields select{display:block;margin-top:5px;min-width:0}
+.sp-fields label,.sp-quest label{display:flex;flex-direction:column;gap:5px;margin:0;min-width:0}
+.sp-fields input,.sp-fields select,.sp-quest input{display:block;margin-top:auto;min-width:0}
+.sp-optional{margin-top:15px}
+.sp-optional h3{margin:0 0 8px}
+.sp-quest{display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,100px) auto;align-items:end;gap:8px;margin-bottom:8px}
+.sp-quest button{padding:8px 10px}
 .sp-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
-.sp-stats div,.sp-bonuses span{display:grid;gap:5px;padding:10px;background:#0e1a30;border:1px solid #304564;border-radius:8px}
-.sp-stats dt,.sp-note,.sp-bonuses span{color:#aec3dc;font-size:.88rem}
+.sp-stats div{display:grid;gap:5px;padding:10px;background:#0e1a30;border:1px solid #304564;border-radius:8px}
+.sp-stats dt,.sp-note{color:#aec3dc;font-size:.88rem}
 .sp-stats dd{margin:0;color:#73e5c2;font-size:1.25rem;font-weight:750;font-variant-numeric:tabular-nums}
-.sp-bonuses{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
-.sp-bonuses span{flex:1 0 auto;padding:6px 8px}
-.sp-bonuses strong{color:#e9f0ff}
 .sp-note{margin:10px 0 0}
 #sp-error:empty{display:none}
 @media(max-width:950px){.sp-overview{grid-template-columns:minmax(0,1fr)}}
@@ -729,7 +730,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             <label>XP trong thanh hiện tại<input id="sp-current-xp" type="number" inputmode="numeric" min="0" max="199" step="1" value="0"></label>
             <label>Cấp muốn đạt<input id="sp-target" type="number" inputmode="numeric" min="1" max="60" step="1" value="60"></label>
           </div>
-          <p class="sp-note">Mỗi cấp cần 200 XP và giảm 8,75 RLT. Giá tham chiếu Auto Complete ở cấp 3 là 571,45 RLT.</p>
         </section>
         <section class="panel sp-panel sp-results" aria-labelledby="sp-results-title">
           <h2 id="sp-results-title">Dự báo</h2>
@@ -748,19 +748,15 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <div class="sp-fields">
             <label>XP nhiệm vụ mỗi ngày, thấp<input id="sp-daily-low" type="number" inputmode="numeric" min="0" max="9999" step="1" value="70"></label>
             <label>XP nhiệm vụ mỗi ngày, cao<input id="sp-daily-high" type="number" inputmode="numeric" min="0" max="9999" step="1" value="80"></label>
-            <label>Ngày điểm danh tiếp theo
-              <select id="sp-check-in">
+            <label>Ngày điểm danh hiện tại
+              <select id="sp-check-in" title="Chọn ngày gần nhất đã nhận XP điểm danh">
+                <option value="0">Chưa điểm danh</option>
                 <option value="1">Ngày 1</option><option value="2">Ngày 2</option><option value="3">Ngày 3</option>
                 <option value="4">Ngày 4</option><option value="5">Ngày 5</option><option value="6">Ngày 6</option><option value="7">Ngày 7</option>
               </select>
             </label>
           </div>
-          <div class="sp-bonuses" aria-label="XP điểm danh trong chu kỳ 7 ngày">
-            <span>Ngày 1<strong>+8 XP</strong></span><span>Ngày 2<strong>+12 XP</strong></span>
-            <span>Ngày 3<strong>+16 XP</strong></span><span>Ngày 4<strong>+20 XP</strong></span>
-            <span>Ngày 5<strong>+24 XP</strong></span><span>Ngày 6<strong>+28 XP</strong></span><span>Ngày 7<strong>+32 XP</strong></span>
-          </div>
-          <p class="sp-note">Dự báo tính đủ 7 ngày điểm danh liên tiếp rồi lặp lại từ ngày 1.</p>
+
         </section>
         <section class="panel sp-panel" aria-labelledby="sp-weekly-title">
           <h2 id="sp-weekly-title">Nhiệm vụ tuần</h2>
@@ -769,18 +765,18 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             <label>Đã làm trong tuần này<input id="sp-quests-done" type="number" inputmode="numeric" min="0" max="999" step="1" value="0"></label>
             <label>Số ngày còn lại trước khi reset<input id="sp-week-left" type="number" inputmode="numeric" min="1" max="7" step="1" value="7"></label>
           </div>
-          <div class="sp-bonuses" aria-label="XP khi đạt mốc nhiệm vụ tuần">
-            <span>8 nhiệm vụ<strong>+100 XP</strong></span><span>15 nhiệm vụ<strong>+150 XP</strong></span>
-            <span>22 nhiệm vụ<strong>+200 XP</strong></span><span>30 nhiệm vụ<strong>+250 XP</strong></span>
+          <div class="sp-optional" aria-labelledby="sp-optional-title">
+            <h3 id="sp-optional-title">Nhiệm vụ tùy chọn</h3>
+            <div id="sp-quests"></div>
+            <button id="sp-add-quest" class="secondary" type="button">+ Thêm nhiệm vụ</button>
+            <template id="sp-quest-template">
+              <div class="sp-quest">
+                <label>Tên nhiệm vụ<input type="text" maxlength="120" data-sp-quest-name></label>
+                <label>XP mỗi tuần<input type="number" inputmode="numeric" min="0" step="1" data-sp-quest-xp></label>
+                <button class="secondary" type="button" aria-label="Xóa nhiệm vụ" data-sp-remove-quest>×</button>
+              </div>
+            </template>
           </div>
-          <label>Task Wall · 10 RLT (+250 XP vào ngày cuối tuần)
-            <select id="sp-task-wall">
-              <option value="none">Bỏ qua Task Wall</option>
-              <option value="all">Hoàn thành mỗi tuần</option>
-              <option value="after-reset">Đã nhận tuần này, tính từ tuần sau</option>
-            </select>
-          </label>
-          <p class="sp-note">XP hiện tại cần bao gồm thưởng của các mốc tuần bạn đã đạt. Bộ đếm nhiệm vụ về 0 sau mỗi tuần.</p>
         </section>
       </div>
     </section>
@@ -7979,8 +7975,10 @@ const FreonRotation = (() => {
   const priceDrop = 875;
   const checkInBonuses = [8, 12, 16, 20, 24, 28, 32];
   const questMilestones = [[8, 100], [15, 150], [22, 200], [30, 250]];
-  const ids = ['level','current-xp','target','daily-low','daily-high','check-in','quests-daily','quests-done','week-left','task-wall'];
+  const ids = ['level','current-xp','target','daily-low','daily-high','check-in','quests-daily','quests-done','week-left'];
   const fields = ids.map(field);
+  const quests = field('quests');
+  const addQuest = field('add-quest');
   const number = new Intl.NumberFormat('vi-VN');
   const money = new Intl.NumberFormat('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
@@ -7989,21 +7987,20 @@ const FreonRotation = (() => {
     return money.format((referencePrice + (referenceLevel - level) * priceDrop) / 100) + ' RLT';
   }
 
-  function daysToTarget(needed, dailyXp, checkIn, questsPerDay, weekQuests, daysLeft, taskWall) {
-    let gained = 0, days = 0, weeks = 0;
+  function daysToTarget(needed, dailyXp, checkIn, questsPerDay, weekQuests, daysLeft, optionalXp) {
+    let gained = 0, days = 0;
     while (gained < needed) {
-      gained += dailyXp + checkInBonuses[checkIn - 1];
+      gained += dailyXp + checkInBonuses[checkIn % 7];
+      checkIn = checkIn % 7 + 1;
       const nextQuests = weekQuests + questsPerDay;
       for (const [threshold, bonus] of questMilestones) {
         if (weekQuests < threshold && nextQuests >= threshold) gained += bonus;
       }
       weekQuests = nextQuests;
       days++;
-      checkIn = checkIn % 7 + 1;
       daysLeft--;
       if (daysLeft === 0) {
-        if (taskWall === 'all' || (taskWall === 'after-reset' && weeks > 0)) gained += 250;
-        weeks++;
+        gained += optionalXp;
         weekQuests = 0;
         daysLeft = 7;
       }
@@ -8013,10 +8010,21 @@ const FreonRotation = (() => {
 
   function render() {
     const invalid = fields.find(input => input.type === 'number' && (!input.value || !input.validity.valid));
+    let optionalXp = 0;
+    let invalidQuest = false;
+    for (const row of quests.children) {
+      const name = row.querySelector('[data-sp-quest-name]').value.trim();
+      const xp = row.querySelector('[data-sp-quest-xp]');
+      const value = Number(xp.value);
+      if (!xp.validity.valid || !Number.isSafeInteger(value)) invalidQuest = true;
+      if (name) optionalXp += value;
+    }
     const low = Number(field('daily-low').value), high = Number(field('daily-high').value);
     const error = field('error');
-    if (invalid || low > high) {
-      error.textContent = invalid ? 'Nhập số nguyên trong giới hạn của từng ô.' : 'XP ngày mức cao phải lớn hơn hoặc bằng mức thấp.';
+    if (invalid || invalidQuest || !Number.isSafeInteger(optionalXp) || low > high) {
+      error.textContent = invalid || invalidQuest || !Number.isSafeInteger(optionalXp)
+        ? 'Nhập XP và tiến độ bằng số nguyên không âm trong giới hạn.'
+        : 'XP ngày mức cao phải lớn hơn hoặc bằng mức thấp.';
       for (const id of ['cost','target-cost','needed','days']) field(id).textContent = '—';
       return;
     }
@@ -8027,16 +8035,30 @@ const FreonRotation = (() => {
     const currentXp = Number(field('current-xp').value);
     const needed = Math.max(0, (target - level) * xpPerLevel - currentXp);
     const settings = ['check-in','quests-daily','quests-done','week-left'].map(id => Number(field(id).value));
-    const taskWall = field('task-wall').value;
-    const fastest = daysToTarget(needed, high, ...settings, taskWall);
-    const slowest = daysToTarget(needed, low, ...settings, taskWall);
+    const fastest = daysToTarget(needed, high, ...settings, optionalXp);
+    const slowest = daysToTarget(needed, low, ...settings, optionalXp);
     field('cost').textContent = priceAt(level);
     field('target-cost').textContent = priceAt(Math.max(level, target));
     field('needed').textContent = number.format(needed) + ' XP';
     field('days').textContent = !needed ? 'Đã đạt' : (fastest === slowest ? fastest : fastest + '–' + slowest) + ' ngày';
   }
 
+  function appendQuest() {
+    const row = field('quest-template').content.firstElementChild.cloneNode(true);
+    quests.append(row);
+    return row;
+  }
+
   fields.forEach(input => input.addEventListener('input', render));
+  quests.addEventListener('input', render);
+  quests.addEventListener('click', event => {
+    if (!event.target.closest('[data-sp-remove-quest]')) return;
+    event.target.closest('.sp-quest').remove();
+    addQuest.focus();
+    render();
+  });
+  addQuest.addEventListener('click', () => appendQuest().querySelector('[data-sp-quest-name]').focus());
+  appendQuest();
   render();
 })();
 </script>
