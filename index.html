@@ -92,7 +92,7 @@
 .earn-main table tr>:nth-child(n+3):nth-child(-n+6){text-align:center}
 .earn-main tbody td:nth-child(n+3):nth-child(-n+6){padding:12px 6px;font-weight:650;white-space:nowrap}
 .earn-main td .rc-usdt{color:#61e5b9;font-weight:650;margin-top:3px}
-.earn-main td sub{font-size:.74em}
+.earn-main td sub,.br-rank-compare sub{font-size:.74em}
 @media(max-width:1220px){
   .earn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .earn-main{grid-column:1/-1;grid-row:auto}
@@ -8181,6 +8181,41 @@ const FreonRotation = (() => {
 }
 </script>
 <script id="mining-estimate">
+const EarningsDisplay = (() => {
+  const wholeSats = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0});
+  const roundedCoins = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
+  const smallCoins = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 4});
+  const roundedUsdt = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  function formatUsdt(value) {
+    return value > 0 && value < .01 ? '<0.01 USDT' : '≈ ' + roundedUsdt.format(value) + ' USDT';
+  }
+
+  function showCoin(cell, value, coin, includeUnit = true) {
+    if (!Number.isFinite(value)) {
+      cell.textContent = '—';
+      return;
+    }
+    const displayValue = coin === 'BTC' ? value * 1e8 : value;
+    const unit = coin === 'BTC' ? ' SAT' : includeUnit ? ' ' + coin : '';
+    const formatter = displayValue >= 1 ? (coin === 'BTC' ? wholeSats : roundedCoins) : smallCoins;
+    const display = formatter.format(displayValue);
+    const tiny = display.match(/^0\.(0{3,})([1-9]\d*)$/);
+    if (tiny) {
+      const compact = document.createElement('span');
+      compact.setAttribute('role', 'img');
+      compact.setAttribute('aria-label', display + unit);
+      const zeroCount = document.createElement('sub');
+      zeroCount.textContent = tiny[1].length;
+      compact.append('0.0', zeroCount, tiny[2], unit);
+      cell.replaceChildren(compact);
+    } else {
+      cell.textContent = display + unit;
+    }
+  }
+
+  return {showCoin, formatUsdt};
+})();
 const MiningEstimate = (() => {
   function byRank(snapshot, rank, coin, powerGh) {
     const reward = snapshot.ranks[rank]?.find(row => row[0] === coin)?.[2];
@@ -8212,14 +8247,6 @@ const MiningEstimate = (() => {
   const power = el('power'), unit = el('unit'), rank = el('rank'), currency = el('currency');
   const refreshButton = el('refresh'), feedStatus = el('feed-status'), profileStatus = el('profile-status');
   const amounts = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 7});
-  const wholeDays = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0});
-  const roundedCoins = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
-  const smallCoins = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 4});
-  const roundedUsdt = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-
-  function formatUsdt(value) {
-    return value > 0 && value < .01 ? '<0.01 USDT' : '≈ ' + roundedUsdt.format(value) + ' USDT';
-  }
   const unitFactors = {'PH/s': 1e6, 'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
   const withdrawal = {BTC: .00085, LTC: 5, BNB: .06, POL: 300, XRP: 40, DOGE: 220, ETH: .014, TRX: 300, SOL: .6};
   const internal = new Set(['RLT', 'RST', 'HMT']);
@@ -8269,31 +8296,16 @@ const MiningEstimate = (() => {
   function showAmount(cell, value, coin) {
     if (!Number.isFinite(value)) return;
     if (currency.value === 'usdt' && !internal.has(coin)) {
-      MarketQuotes.show(cell, value, coin, formatUsdt);
+      MarketQuotes.show(cell, value, coin, EarningsDisplay.formatUsdt);
       return;
     }
 
-    const displayValue = coin === 'BTC' ? value * 1e8 : value;
-    const unit = coin === 'BTC' ? 'SAT' : coin;
-    const formatter = displayValue >= 1 ? (coin === 'BTC' ? wholeDays : roundedCoins) : smallCoins;
-    const display = formatter.format(displayValue);
-    const tiny = display.match(/^0\.(0{3,})([1-9]\d*)$/);
+    EarningsDisplay.showCoin(cell, value, coin);
     cell.title = amounts.format(value) + ' ' + coin;
-    if (tiny) {
-      const compact = document.createElement('span');
-      compact.setAttribute('role', 'img');
-      compact.setAttribute('aria-label', display + ' ' + unit);
-      const zeroCount = document.createElement('sub');
-      zeroCount.textContent = tiny[1].length;
-      compact.append('0.0', zeroCount, tiny[2], ' ' + unit);
-      cell.replaceChildren(compact);
-    } else {
-      cell.textContent = display + ' ' + unit;
-    }
     if (coin !== 'USDT' && !internal.has(coin)) {
       const quote = document.createElement('small');
       quote.className = 'rc-usdt';
-      MarketQuotes.show(quote, value, coin, formatUsdt);
+      MarketQuotes.show(quote, value, coin, EarningsDisplay.formatUsdt);
       cell.append(quote);
     }
   }
@@ -8334,8 +8346,8 @@ const MiningEstimate = (() => {
       if (!internal.has(coin)) {
         const [price, , converted] = addRow(limits, [coin, '—',
           minimum === null ? '—' : amounts.format(minimum) + ' ' + coin, '—']);
-        MarketQuotes.show(price, 1, coin, formatUsdt);
-        if (minimum !== null) MarketQuotes.show(converted, minimum, coin, formatUsdt);
+        MarketQuotes.show(price, 1, coin, EarningsDisplay.formatUsdt);
+        if (minimum !== null) MarketQuotes.show(converted, minimum, coin, EarningsDisplay.formatUsdt);
       }
     }
     if (!page.hidden) coins.forEach(([coin]) => MarketQuotes.refresh(coin));
@@ -8450,7 +8462,6 @@ const MiningEstimate = (() => {
   let nextSlotId = 0;
   const miningNumber = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 5});
   const rewardNumber = new Intl.NumberFormat('en-US', {maximumFractionDigits: 20});
-  const usdtNumber = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 6});
   const rankFilter = document.getElementById('br-rank');
   const coinFilter = document.getElementById('br-coin');
   const results = document.getElementById('br-results');
@@ -8632,11 +8643,12 @@ const MiningEstimate = (() => {
     const leadingNames = new Set(leaders.map(row => row.rank));
     estimates.forEach((estimate, index) => {
       const {input, output, usdt} = controls[index];
-      MarketQuotes.show(usdt, estimate.perDay, coin, value => '≈ ' + usdtNumber.format(value) + ' USDT');
+      MarketQuotes.show(usdt, estimate.perDay, coin, EarningsDisplay.formatUsdt);
       input.setAttribute('aria-invalid', String(estimate.invalid));
-      output.textContent = estimate.perDay === null ? '—' : miningNumber.format(estimate.perDay);
+      EarningsDisplay.showCoin(output, estimate.perDay, coin, false);
       output.classList.toggle('br-compare-best', leadingNames.has(estimate.rank));
-      output.title = estimate.capped ? 'Ước tính giới hạn ở tổng thưởng của pool.' : '';
+      output.title = estimate.perDay === null ? '' : miningNumber.format(estimate.perDay) + ' ' + coin +
+        (estimate.capped ? ' · Ước tính giới hạn ở tổng thưởng của pool.' : '');
     });
 
     powerSummary.hidden = !controls.some(({input}) => input.value.trim());
@@ -8646,10 +8658,14 @@ const MiningEstimate = (() => {
       const highlighted = document.createElement('strong');
       highlighted.className = 'br-compare-best';
       highlighted.textContent = leaders.map(row => row.rank).join(', ');
+      const bestEstimate = document.createElement('strong');
+      bestEstimate.className = 'br-compare-best';
+      EarningsDisplay.showCoin(bestEstimate, leaders[0].perDay, coin);
+      bestEstimate.append('/ngày');
       powerSummary.replaceChildren(
         'Với thông số trên thì ' + (leaders.length === 1 ? 'Rank ' : 'các Rank '), highlighted,
         (leaders.length === 1 ? ' cho' : ' cùng cho') + ' mức đào ' + coin +
-        ' ước tính cao nhất: ' + miningNumber.format(leaders[0].perDay) + ' ' + coin + '/ngày.'
+        ' ước tính cao nhất: ', bestEstimate, '.'
       );
     } else {
       powerSummary.textContent = 'Nhập tốc đào hợp lệ cho ít nhất 2 Rank có dữ liệu để so sánh.';
@@ -8676,8 +8692,8 @@ const MiningEstimate = (() => {
       rankHighlight.className = 'br-compare-best';
       rankHighlight.textContent = leaders.map(row => row.rank).join(', ');
       const summaryText = leaders.length === 1
-        ? ' cho mức đào ' + coin + ' ước tính cao nhất trong các Rank có đủ dữ liệu.'
-        : ' cùng cho mức đào ' + coin + ' ước tính cao nhất.';
+        ? ' cho mức đào ' + coin + ' ước tính cao nhất với mỗi 1 EH/s.'
+        : ' cùng cho mức đào ' + coin + ' ước tính cao nhất với mỗi 1 EH/s.';
       compareSummary.replaceChildren(rankHighlight, summaryText);
     } else {
       compareSummary.textContent = selected.length < 2
