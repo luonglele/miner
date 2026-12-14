@@ -417,6 +417,9 @@
 .sp-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .sp-panel{min-width:0;margin:0}
 .sp-fields,.sp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:12px}
+.sp-progress-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sp-progress-fields label{font-size:.88rem}
+.sp-progress-fields input{width:100%;padding-inline:7px}
 .sp-fields label,.sp-quest label{display:flex;flex-direction:column;gap:5px;margin:0;min-width:0}
 .sp-fields input,.sp-fields select,.sp-quest input{display:block;margin-top:auto;min-width:0}
 .sp-xp-range{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;white-space:nowrap;color:#aec3dc}
@@ -732,11 +735,11 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       <div class="sp-overview">
         <section class="panel sp-panel" aria-labelledby="sp-progress-title">
           <h2 id="sp-progress-title">Tiến độ Pass</h2>
-          <div class="sp-fields">
+          <div class="sp-fields sp-progress-fields">
             <label>Cấp đã đạt<input id="sp-level" type="number" inputmode="numeric" min="0" max="1000" step="1" value="0"></label>
-            <label>XP trong thanh hiện tại<input id="sp-current-xp" type="number" inputmode="numeric" min="0" max="199" step="1" value="0"></label>
-            <label>Cấp muốn đạt<input id="sp-target" type="number" inputmode="numeric" min="1" max="1000" step="1" value="60"></label>
-            <label>Cấp cuối cùng<input id="sp-final" type="number" inputmode="numeric" min="1" max="1000" step="1" value="60"></label>
+            <label>XP hiện tại<input id="sp-current-xp" type="number" inputmode="numeric" min="0" max="199" step="1" value="0"></label>
+            <label>Cấp mục tiêu<input id="sp-target" type="number" inputmode="numeric" min="1" max="1000" step="1" value="60"></label>
+            <label>Cấp cuối<input id="sp-final" type="number" inputmode="numeric" min="1" max="1000" step="1" value="60"></label>
           </div>
         </section>
         <section class="panel sp-panel sp-results" aria-labelledby="sp-results-title">
