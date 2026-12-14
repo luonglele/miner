@@ -682,7 +682,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
               <p class="event-plan-message" role="status"></p>
               <dl class="event-plan-output" hidden>
                 <div class="event-exchange-result"><dt>RLT tối thiểu để đạt mốc</dt><dd data-output="rlt"></dd></div>
-                <div class="event-exchange-result event-plan-coin"><dt>Giá trị coin ước tính</dt><dd data-output="coin"></dd></div>
+                <div class="event-exchange-result event-plan-coin"><dt>Giá trị coin cần đổi</dt><dd data-output="coin"></dd></div>
                 <div><dt>Hệ số điểm</dt><dd data-output="multiplier"></dd></div>
                 <div><dt>Điểm mỗi hộp 1,99 RLT</dt><dd data-output="small"></dd></div>
                 <div><dt>Điểm mỗi hộp 3,99 RLT</dt><dd data-output="large"></dd></div>
@@ -7924,6 +7924,12 @@ const FreonRotation = (() => {
   source:'https://t.me/RollerCoin_official/4109',
  }];
  let discountAnnouncements = [];
+ const eventExchangeKey = 'rc-event-exchange-v1';
+ let recordedExchanges = {};
+ try {
+  const saved = JSON.parse(localStorage.getItem(eventExchangeKey));
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) recordedExchanges = saved;
+ } catch {}
 
  function eventExchangeAnnouncements(event, now) {
   const announcementName = event.name.normalize('NFKC').toLowerCase().trim();
@@ -7943,6 +7949,29 @@ const FreonRotation = (() => {
   const discount = Math.max(...active.map(offer => offer.discount));
   const coins = [...new Set(active.filter(offer => offer.discount === discount).map(offer => offer.coin))];
   return {discount, coins:coins.join(' / ')};
+ }
+
+ function recordedEventOffers(event, now) {
+  const key = event.start + ':' + event.name;
+  const endsAt = eventEnd(event);
+  if (now >= endsAt) return [];
+
+  const previous = recordedExchanges[key]?.offers;
+  const records = new Map(Array.isArray(previous) ? previous.filter(entry => /^[A-Z0-9]{2,6}$/.test(entry?.coin) &&
+   Number.isInteger(entry.discount) && entry.discount > 0 && entry.discount < 100).map(entry => [entry.coin, entry]) : []);
+  const active = discountOffers.filter(entry => Date.parse(entry.endsAt) > now);
+  for (const entry of [...active, ...eventExchangeAnnouncements(event, now)]) {
+   if (!records.has(entry.coin)) records.set(entry.coin, {coin:entry.coin, discount:entry.discount});
+  }
+  const offers = [...records.values()];
+  if (offers.length && (offers.length !== previous?.length || recordedExchanges[key]?.endsAt !== endsAt)) {
+   recordedExchanges[key] = {endsAt, offers};
+   for (const [id, saved] of Object.entries(recordedExchanges)) {
+    if (saved?.endsAt <= now) delete recordedExchanges[id];
+   }
+   try { localStorage.setItem(eventExchangeKey, JSON.stringify(recordedExchanges)); } catch {}
+  }
+  return offers;
  }
 
  async function refreshExchangeOffers(now) {
@@ -8015,15 +8044,14 @@ const FreonRotation = (() => {
   const fields = ['goal','small','large','wins'].map(name => section.querySelector('[data-input="' + name + '"]'));
   const [goal, small, large, wins] = fields;
   const now = Date.now();
-  const activeOffers = discountOffers.filter(entry => Date.parse(entry.endsAt) > now);
-  const offer = bestExchangeOffer(activeOffers);
-  const displayed = offer ? activeOffers : eventExchangeAnnouncements(event, now);
+  const displayed = recordedEventOffers(event, now);
+  const estimate = bestExchangeOffer(displayed);
   const offerOutput = section.querySelector('[data-exchange-offer]');
   const lines = new Map(displayed.map(entry => [entry.coin, entry.coin + ': -' + entry.discount + '%']));
   offerOutput.textContent = lines.size ? [...lines.values()].join('\n')
    : !discountReady ? 'Đang kiểm tra…'
    : trackerAvailable ? 'Chưa thấy ưu đãi còn hiệu lực' : 'Chưa kết nối được nguồn ưu đãi';
-  if (!offer && lines.size) offerOutput.title = 'Mức ưu đãi đã công bố, chưa xác nhận còn hiệu lực';
+  if (lines.size) offerOutput.title = 'Mức đổi đã ghi nhận trong sự kiện';
   for (const reward of rows) {
    const option = document.createElement('option');
    option.value = String(reward.tier);
@@ -8076,8 +8104,10 @@ const FreonRotation = (() => {
    if (plan.reachable) {
     const exchange = multiplier - 1n;
     put('rlt',pointsFormat.format(exchange) + ' RLT');
-    output.querySelector('.event-plan-coin').hidden = !offer;
-    if (offer) put('coin',coinValueFormat.format(Number(exchange * BigInt(100 - offer.discount)) / 100) + ' · ' + offer.coins);
+    const coinLabel = output.querySelector('.event-plan-coin dt');
+    coinLabel.textContent = estimate ? 'Giá trị coin cần đổi' : 'Giá trị coin cần đổi (giá gốc)';
+    const cents = exchange * BigInt(100 - (estimate?.discount ?? 0));
+    put('coin',coinValueFormat.format(Number(cents) / 100) + (estimate ? ' · ' + estimate.coins : ''));
    }
 
    message.textContent = plan.reachable ? '' :
