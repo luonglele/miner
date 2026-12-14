@@ -64,6 +64,39 @@
 #fr-income-extra{color:#55e4cf}
 </style>
 <style id="block-reward-style">
+#guild-thu-nhap{max-width:1540px}
+.earn-settings{display:grid;grid-template-columns:minmax(175px,1fr) minmax(220px,2fr) minmax(120px,.8fr) minmax(100px,.65fr);gap:12px;align-items:end}
+.earn-settings [hidden]{display:none}
+.earn-settings label{margin:0 0 5px}
+.earn-input{display:flex;gap:8px}
+.earn-input input{min-width:0}
+.earn-input button{white-space:nowrap}
+.earn-input select{width:auto}
+.earn-status,.earn-note{color:#aac0db;font-size:13px;margin:6px 0 12px}
+.earn-settings .earn-status{grid-column:1/-1;margin:0}
+.earn-status:empty{display:none}
+.earn-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.36fr);gap:14px;align-items:start}
+.earn-grid .panel{min-width:0;margin:0;padding:14px}
+.earn-main{grid-row:span 2}
+.earn-grid table{font-variant-numeric:tabular-nums}
+.earn-grid th,.earn-grid td{padding:8px 6px}
+.earn-grid thead th{color:#a9bedc;font-size:12px}
+.earn-grid :is(td,thead th):not(:first-child){text-align:right}
+.earn-grid tbody tr:last-child>*{border-bottom:0}
+.earn-main table{min-width:680px}
+.earn-main tbody td:nth-child(4){color:#61e5d4;font-weight:700}
+.earn-grid td small{display:block;white-space:nowrap;color:#aac0db}
+.earn-withdrawal p:last-child{margin:8px 0 0}
+@media(max-width:1220px){
+  .earn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .earn-main{grid-column:1/-1;grid-row:auto}
+}
+@media(max-width:1000px){
+  .earn-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .earn-settings,.earn-grid{grid-template-columns:minmax(0,1fr)}
+}
 #guild-block-reward{max-width:1250px}
 .br-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:24px}
 .br-header h1{margin:0}
@@ -385,6 +418,7 @@
       <a href="?page=hamsters" data-guild-route="hamsters" aria-controls="guild-hamsters"><span class="guild-icon" aria-hidden="true">🐾</span>Hamsters</a>
       <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
       <a href="?page=event" data-guild-route="event" aria-controls="guild-event"><span class="guild-icon" aria-hidden="true">▦</span>Event</a>
+      <a href="?page=thu-nhap" data-guild-route="thu-nhap" aria-controls="guild-thu-nhap"><span class="guild-icon" aria-hidden="true">▤</span>Thu nhập</a>
       <a href="?page=block-reward" data-guild-route="block-reward" aria-controls="guild-block-reward"><span class="guild-icon" aria-hidden="true">◈</span>Block Reward</a>
       <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
     </nav>
@@ -416,6 +450,11 @@
           <li><a class="guild-card" href="?page=event" data-guild-route="event">
             <span class="guild-icon" aria-hidden="true">▦</span>
             <div><strong>Event</strong><p>Lịch sự kiện hiện tại của RollerCoin.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=thu-nhap" data-guild-route="thu-nhap">
+            <span class="guild-icon" aria-hidden="true">▤</span>
+            <div><strong>Thu nhập</strong><p>Ước tính coin đào được và thời gian đạt ngưỡng rút.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
           <li><a class="guild-card" href="?page=block-reward" data-guild-route="block-reward">
@@ -772,6 +811,53 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <p id="fr-income-status" class="fr-note" role="status">Tải phòng để tính thu nhập.</p>
   </section>
 </section>
+
+    <section id="guild-thu-nhap" class="guild-content" data-guild-page aria-labelledby="earn-title" hidden>
+      <div class="br-header">
+        <h1 id="earn-title" tabindex="-1">Thu nhập</h1>
+        <button type="button" id="earn-refresh" class="secondary">Tải lại dữ liệu</button>
+      </div>
+      <section class="panel earn-settings" aria-label="Thông số tính thu nhập">
+        <div>
+          <label for="earn-mode">Cách nhập tốc đào</label>
+          <select id="earn-mode"><option value="profile">Username / link profile</option><option value="manual">Tự nhập tốc đào</option></select>
+        </div>
+        <form id="earn-profile-form">
+          <label for="earn-profile">Username / link profile</label>
+          <div class="earn-input">
+            <input id="earn-profile" placeholder="Username hoặc rollercoin.com/p/username" autocomplete="off" required>
+            <button type="submit" class="secondary">Tải hồ sơ</button>
+          </div>
+        </form>
+        <div id="earn-manual" hidden>
+          <label for="earn-power">Tốc đào tối đa</label>
+          <div class="earn-input">
+            <input id="earn-power" inputmode="decimal" maxlength="24" autocomplete="off" aria-describedby="earn-profile-status">
+            <select id="earn-unit" aria-label="Đơn vị tốc đào"><option>PH/s</option><option selected>EH/s</option><option>ZH/s</option><option>YH/s</option></select>
+          </div>
+        </div>
+        <div><label for="earn-rank">Rank</label><select id="earn-rank"><option value="">Chọn Rank</option></select></div>
+        <div><label for="earn-currency">Hiển thị theo</label><select id="earn-currency"><option value="coin">Coin</option><option value="usdt">USDT</option></select></div>
+        <p id="earn-profile-status" class="earn-status" role="status"></p>
+      </section>
+      <div class="earn-grid">
+        <section class="panel earn-main" aria-labelledby="earn-table-title">
+          <h2 id="earn-table-title">Thu nhập dự kiến</h2>
+          <p class="earn-note">Mỗi dòng tính khi dồn 100% tốc đào vào coin đó. Số ngày đạt ngưỡng rút tính từ số dư 0.</p>
+          <p id="earn-feed-status" class="earn-status" role="status"></p>
+          <div class="scroll" id="earn-table"></div>
+        </section>
+        <section class="panel earn-duration" aria-labelledby="earn-duration-title">
+          <h2 id="earn-duration-title">Thời gian mỗi block</h2>
+          <div class="scroll" id="earn-duration"></div>
+        </section>
+        <section class="panel earn-withdrawal" aria-labelledby="earn-withdrawal-title">
+          <h2 id="earn-withdrawal-title">Ngưỡng rút tham khảo</h2>
+          <div class="scroll" id="earn-withdrawal"></div>
+          <p class="earn-note"><a href="https://rollthecal.com/en/guides/withdrawal-minimum/" target="_blank" rel="noopener noreferrer">Nguồn ngưỡng rút · 13/10/2026</a></p>
+        </section>
+      </div>
+    </section>
 
     <section id="guild-block-reward" class="guild-content" data-guild-page aria-labelledby="br-title" hidden>
       <div class="br-header">
@@ -8088,9 +8174,224 @@ const FreonRotation = (() => {
   "Bronze I": [["RLT", "1.505931", "1.5"], ["RST", "80.316046", "8"], ["LTC", "0.002412", "0.0024"]]
 }
 </script>
+<script id="mining-estimate">
+const MiningEstimate = (() => {
+  function byRank(snapshot, rank, coin, powerGh) {
+    const reward = snapshot.ranks[rank]?.find(row => row[0] === coin)?.[2];
+    const {poolGh, blockSeconds} = snapshot.mining?.[rank]?.[coin] || {};
+    const valid = reward != null && Number.isFinite(Number(reward)) &&
+      Number.isFinite(powerGh) && powerGh >= 0 && Number.isFinite(poolGh) && poolGh > 0 &&
+      Number.isFinite(blockSeconds) && blockSeconds > 0;
+    const perBlock = valid ? Number(reward) * Math.min(powerGh / poolGh, 1) : null;
+    const perDay = perBlock === null ? null : perBlock * (86400 / blockSeconds);
+    return {rank, reward, poolGh, blockSeconds, perBlock, perDay: Number.isFinite(perDay) ? perDay : null};
+  }
+
+  function parsePower(value, ghPerUnit) {
+    const text = String(value).trim();
+    if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text)) return null;
+    const powerGh = Number(text.replace(',', '.')) * ghPerUnit;
+    return Number.isFinite(powerGh) ? powerGh : null;
+  }
+
+  return {byRank, parsePower};
+})();
+</script>
+<script id="guild-income-script">
+(() => {
+  const el = name => document.getElementById('earn-' + name);
+  const page = document.getElementById('guild-thu-nhap');
+  const mode = el('mode'), form = el('profile-form'), profileInput = el('profile');
+  const loadButton = form.querySelector('button');
+  const power = el('power'), unit = el('unit'), rank = el('rank'), currency = el('currency');
+  const refreshButton = el('refresh'), feedStatus = el('feed-status'), profileStatus = el('profile-status');
+  const amounts = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 7});
+  const wholeDays = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
+  const snapshotTime = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short',
+  });
+  const unitFactors = {'PH/s': 1e6, 'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
+  const withdrawal = {BTC: .00085, LTC: 5, BNB: .06, POL: 300, XRP: 40, DOGE: 220, ETH: .014, TRX: 300, SOL: .6};
+  const internal = new Set(['RLT', 'RST', 'HMT']);
+  const disabledWithdrawal = new Set(['ALGO', 'USDT']);
+  let snapshot = null, profile = null, profileRequest = null;
+
+  function addRow(table, values) {
+    const row = table.tBodies[0].insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = values[0];
+    row.append(label);
+    return values.slice(1).map(value => {
+      const cell = row.insertCell();
+      cell.textContent = value;
+      return cell;
+    });
+  }
+
+  function buildTable(container, headers) {
+    const table = document.createElement('table');
+    table.setAttribute('aria-labelledby', container.closest('section').getAttribute('aria-labelledby'));
+    const header = table.createTHead().insertRow();
+    headers.forEach(text => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = text;
+      header.append(cell);
+    });
+    table.createTBody();
+    container.replaceChildren(table);
+    return table;
+  }
+
+  function formatPool(gh) {
+    if (!Number.isFinite(gh) || gh <= 0) return '—';
+    const scale = gh >= 1e15 ? 'YH/s' : gh >= 1e12 ? 'ZH/s' : 'EH/s';
+    return amounts.format(gh / unitFactors[scale]) + ' ' + scale;
+  }
+
+  function formatDuration(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return '—';
+    const duration = Math.round(seconds);
+    return Math.floor(duration / 60) + ' phút ' + String(duration % 60).padStart(2, '0') + ' giây';
+  }
+
+  function showAmount(cell, value, coin) {
+    if (!Number.isFinite(value)) return;
+    if (currency.value === 'usdt' && !internal.has(coin)) {
+      MarketQuotes.show(cell, value, coin);
+      return;
+    }
+    cell.textContent = amounts.format(value) + ' ' + coin;
+  }
+
+  function render() {
+    const manual = mode.value === 'manual';
+    const gh = manual ? MiningEstimate.parsePower(power.value, unitFactors[unit.value]) :
+      profile ? profile.total * unitFactors['EH/s'] : null;
+    const invalid = manual && power.value.trim() !== '' && gh === null;
+    power.setAttribute('aria-invalid', String(invalid));
+    if (manual) {
+      profileStatus.textContent = invalid ? 'Nhập tốc đào hợp lệ, ví dụ 19,963.' : '';
+    }
+
+    const coins = snapshot?.ranks?.[rank.value];
+    if (!coins?.length) {
+      for (const name of ['table', 'duration', 'withdrawal']) el(name).replaceChildren();
+      return;
+    }
+
+    const table = buildTable(el('table'), ['Coin', 'Power pool', 'Cá nhân/block', 'Mỗi ngày', 'Mỗi tuần', '30 ngày', 'Ngày đạt ngưỡng rút']);
+    const duration = buildTable(el('duration'), ['Coin', 'Thời gian']);
+    const limits = buildTable(el('withdrawal'), ['Coin', 'Giá/coin', 'Tối thiểu', 'Quy USDT']);
+    for (const [coin] of coins) {
+      const {poolGh, blockSeconds, perBlock, perDay} = MiningEstimate.byRank(snapshot, rank.value, coin, gh);
+      const minimum = Object.hasOwn(withdrawal, coin) ? withdrawal[coin] : null;
+      const days = perDay > 0 && minimum !== null ? Math.ceil(minimum / perDay) : null;
+      const withdrawalLabel = internal.has(coin) ? 'Coin nội bộ' :
+        disabledWithdrawal.has(coin) ? 'Tạm tắt theo nguồn' :
+        minimum === null ? 'Chưa có ngưỡng' : Number.isFinite(days) ? wholeDays.format(days) : '—';
+      const [, block, daily, weekly, monthly] = addRow(table, [coin, formatPool(poolGh), '—', '—', '—', '—', withdrawalLabel]);
+      showAmount(block, perBlock, coin);
+      showAmount(daily, perDay, coin);
+      showAmount(weekly, perDay === null ? null : perDay * 7, coin);
+      showAmount(monthly, perDay === null ? null : perDay * 30, coin);
+      addRow(duration, [coin, formatDuration(blockSeconds)]);
+
+      if (!internal.has(coin)) {
+        const [price, , converted] = addRow(limits, [coin, '—',
+          minimum === null ? '—' : amounts.format(minimum) + ' ' + coin, '—']);
+        MarketQuotes.show(price, 1, coin);
+        if (minimum !== null) MarketQuotes.show(converted, minimum, coin);
+      }
+    }
+    if (!page.hidden) coins.forEach(([coin]) => MarketQuotes.refresh(coin));
+  }
+
+  function updateFeed({data, status}) {
+    if (data?.mode === 'league' && data.mining && data !== snapshot) {
+      snapshot = data;
+      const previous = rank.value || profile?.rank;
+      const ranks = Object.keys(snapshot.ranks);
+      rank.replaceChildren(new Option('Chọn Rank', ''), ...ranks.map(name => new Option(name, name)));
+      if (ranks.includes(previous)) rank.value = previous;
+      else if (ranks.includes('Gold III')) rank.value = 'Gold III';
+    }
+    refreshButton.disabled = status === 'loading';
+    if (status === 'loading') {
+      feedStatus.textContent = 'Đang cập nhật dữ liệu pool…';
+    } else if (!snapshot) {
+      feedStatus.textContent = 'Chưa có dữ liệu pool. Bấm Tải lại dữ liệu để thử lại.';
+    } else {
+      const time = snapshotTime.format(new Date(snapshot.checkedAt));
+      feedStatus.textContent = (status === 'error' ? 'Đang dùng bản lưu · ' : 'Dữ liệu kiểm tra lúc ') + time + ' (giờ Việt Nam)';
+    }
+    render();
+  }
+
+  function cancelProfileRequest() {
+    profileRequest?.abort();
+    profileRequest = null;
+    loadButton.disabled = false;
+  }
+
+  function showProfile() {
+    profileStatus.textContent = profile
+      ? profile.name + ' · ' + (profile.actualTotal ? '' : 'Ước tính theo phòng: ') +
+        amounts.format(profile.total) + ' EH/s · ' + (profile.actualRank ? 'Rank hồ sơ: ' : 'Rank ước tính: ') + profile.rank
+      : '';
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    cancelProfileRequest();
+    const request = new AbortController();
+    profileRequest = request;
+    loadButton.disabled = true;
+    profile = null;
+    render();
+    profileStatus.textContent = 'Đang tải hồ sơ…';
+    try {
+      const result = await window.rcLoadFreonRoom(profileInput.value, request.signal);
+      if (request.signal.aborted) return;
+      profile = result;
+      if (snapshot?.ranks[result.rank]) rank.value = result.rank;
+      showProfile();
+      render();
+    } catch (error) {
+      if (!request.signal.aborted) profileStatus.textContent = error.message || 'Chưa tải được hồ sơ.';
+    } finally {
+      if (profileRequest === request) cancelProfileRequest();
+    }
+  });
+  profileInput.addEventListener('input', () => {
+    cancelProfileRequest();
+    profile = null;
+    showProfile();
+    render();
+  });
+  mode.addEventListener('change', () => {
+    const manual = mode.value === 'manual';
+    form.hidden = manual;
+    el('manual').hidden = !manual;
+    if (manual) cancelProfileRequest();
+    else {
+      showProfile();
+      if (snapshot?.ranks[profile?.rank]) rank.value = profile.rank;
+    }
+    render();
+  });
+  power.addEventListener('input', render);
+  [unit, rank, currency].forEach(select => select.addEventListener('change', render));
+  document.addEventListener('rc-market-quotes', () => { if (!page.hidden) render(); });
+  document.addEventListener('rc-block-rewards', event => updateFeed(event.detail));
+  refreshButton.addEventListener('click', () => document.dispatchEvent(new Event('rc-refresh-block-rewards')));
+})();
+</script>
 <script id="block-reward">
 (() => {
   const page = document.getElementById('guild-block-reward');
+  const incomePage = document.getElementById('guild-thu-nhap');
   const endpoint = 'https://rollercoin-block-reward.buluududu.workers.dev/block-rewards.json';
   const pollInterval = 5 * 60 * 1000;
   const cacheKey = 'rc-block-rewards-feed-v1';
@@ -8113,7 +8414,7 @@ const FreonRotation = (() => {
   const compareSlots = [];
   const rankPowers = new Map();
   let updatePowerQuotes = null;
-  const unitsInPh = {'PH/s': 1, 'EH/s': 1e3, 'ZH/s': 1e6, 'YH/s': 1e9};
+  const ghPerUnit = {'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
   let nextSlotId = 0;
   const miningNumber = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 5});
   const rankFilter = document.getElementById('br-rank');
@@ -8259,20 +8560,13 @@ const FreonRotation = (() => {
   }
 
   function estimateRank(snapshot, rank, coin) {
-    const reward = snapshot.ranks[rank]?.find(row => row[0] === coin)?.[2];
-    const {poolGh, blockSeconds} = snapshot.mining?.[rank]?.[coin] || {};
-    const perDay = isAmount(reward) && Number.isFinite(poolGh) && poolGh > 0 &&
-      Number.isFinite(blockSeconds) && blockSeconds > 0
-      ? Number(reward) * (1e6 / poolGh) * (86400 / blockSeconds)
-      : null;
-    return {rank, reward, poolGh, blockSeconds, perDay: Number.isFinite(perDay) ? perDay : null};
+    return MiningEstimate.byRank(snapshot, rank, coin, ghPerUnit['EH/s']);
   }
 
   function formatPool(gh) {
     if (!Number.isFinite(gh) || gh <= 0) return '—';
-    const units = ['GH/s', 'TH/s', 'PH/s', 'EH/s', 'ZH/s', 'YH/s'];
-    const index = Math.min(units.length - 1, Math.max(0, Math.floor(Math.log10(gh) / 3)));
-    return miningNumber.format(gh / 1000 ** index) + ' ' + units[index];
+    const unit = gh >= 1e15 ? 'YH/s' : gh >= 1e12 ? 'ZH/s' : 'EH/s';
+    return miningNumber.format(gh / ghPerUnit[unit]) + ' ' + unit;
   }
 
   function topRankResults(rows) {
@@ -8285,15 +8579,12 @@ const FreonRotation = (() => {
   function calculateEnteredPower(row, input, unit) {
     const value = String(input).trim();
     if (!value) return {perDay: null, invalid: false, capped: false};
-    const powerPh = Number(value.replace(',', '.')) * unitsInPh[unit];
-    if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(value) || !Number.isFinite(powerPh)) {
-      return {perDay: null, invalid: true, capped: false};
-    }
+    const powerGh = MiningEstimate.parsePower(value, ghPerUnit[unit]);
+    if (powerGh === null) return {perDay: null, invalid: true, capped: false};
     if (row.perDay === null) return {perDay: null, invalid: false, capped: false};
 
-    const poolPh = row.poolGh / 1e6;
-    const capped = powerPh > poolPh;
-    const perDay = capped ? row.perDay * poolPh : row.perDay * powerPh;
+    const capped = powerGh > row.poolGh;
+    const perDay = row.perDay * (Math.min(row.poolGh, powerGh) / ghPerUnit['EH/s']);
     return {perDay: Number.isFinite(perDay) ? perDay : null, invalid: false, capped};
   }
 
@@ -8362,11 +8653,11 @@ const FreonRotation = (() => {
 
     const active = document.activeElement;
     const restoreFocus = active?.id && compareResults.contains(active);
-    const unitOptions = Object.keys(unitsInPh).map(unit => '<option>' + unit + '</option>').join('');
+    const unitOptions = Object.keys(ghPerUnit).map(unit => '<option>' + unit + '</option>').join('');
     compareResults.innerHTML = '<table class="br-compare-table" aria-label="So sánh lượng coin đào theo Rank">' +
       '<thead><tr><th scope="col">Rank</th><th scope="col" class="br-power-cell">Tốc đào tối đa</th>' +
       '<th scope="col">Thưởng/block</th><th scope="col">Power pool</th><th scope="col">Giây/block</th>' +
-      '<th scope="col">' + coin + '/ngày với 1 PH/s</th>' +
+      '<th scope="col">' + coin + '/ngày với 1 EH/s</th>' +
       '<th scope="col">' + coin + '/ngày theo tốc đào</th></tr></thead><tbody>' +
       rows.map(row => {
         const id = 'br-power-' + row.rank.replaceAll(' ', '-');
@@ -8389,7 +8680,7 @@ const FreonRotation = (() => {
       const usdt = tr.querySelector('[data-br-power-usdt]');
       const saved = rankPowers.get(rank);
       input.value = saved?.value ?? '';
-      unit.value = saved?.unit ?? 'PH/s';
+      unit.value = saved?.unit ?? 'EH/s';
       const onChange = () => {
         rankPowers.set(rank, {value: input.value, unit: unit.value});
         renderEnteredPower(rows, coin, controls);
@@ -8410,9 +8701,15 @@ const FreonRotation = (() => {
     }
   }
 
+  function publishFeed(status) {
+    document.dispatchEvent(new CustomEvent('rc-block-rewards', {detail: {data, status}}));
+  }
+
   async function refresh(force = false) {
-    if (page.hidden || pending || (!force && Date.now() < nextCheck)) return;
+    if ((page.hidden && incomePage.hidden) || pending || (!force && Date.now() < nextCheck)) return;
     pending = true;
+    let feedStatus = 'error';
+    publishFeed('loading');
     refreshButton.disabled = true;
     refreshButton.textContent = 'Đang tải…';
     status.textContent = 'Đang kiểm tra dữ liệu Block Reward…';
@@ -8431,6 +8728,7 @@ const FreonRotation = (() => {
       apply(compareBrowserSnapshot(snapshot, data));
       try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch {}
       status.textContent = 'Đã tải dữ liệu Block Reward.';
+      feedStatus = 'ready';
     } catch {
       status.textContent = 'Chưa lấy được dữ liệu mới. Đang hiển thị bản lưu ngày ' + displayDate(data.date) + '.';
     } finally {
@@ -8438,6 +8736,7 @@ const FreonRotation = (() => {
       refreshButton.disabled = false;
       refreshButton.textContent = 'Tải lại dữ liệu';
       pending = false;
+      publishFeed(feedStatus);
     }
   }
 
@@ -8486,6 +8785,7 @@ const FreonRotation = (() => {
   rankFilter.addEventListener('change', render);
   coinFilter.addEventListener('change', render);
   refreshButton.addEventListener('click', () => refresh(true));
+  document.addEventListener('rc-refresh-block-rewards', () => refresh(true));
   document.addEventListener('guildpagechange', () => refresh());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.setInterval(() => { if (!document.hidden) refresh(); }, pollInterval);
@@ -8494,6 +8794,7 @@ const FreonRotation = (() => {
     if (isValid(saved) && saved.date >= fallback.date) data = saved;
   } catch {}
   apply(data);
+  publishFeed('error');
   status.textContent = 'Đang hiển thị bản lưu ngày ' + displayDate(data.date) + '.';
   refresh();
 })();
