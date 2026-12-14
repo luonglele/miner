@@ -831,7 +831,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <div id="earn-manual" hidden>
           <label for="earn-power">Tốc đào tối đa</label>
           <div class="earn-input">
-            <input id="earn-power" inputmode="decimal" maxlength="24" autocomplete="off" aria-describedby="earn-profile-status">
+            <input id="earn-power" inputmode="decimal" placeholder="1.000,5" maxlength="24" autocomplete="off" aria-describedby="earn-profile-status">
             <select id="earn-unit" aria-label="Đơn vị tốc đào"><option>PH/s</option><option selected>EH/s</option><option>ZH/s</option><option>YH/s</option></select>
           </div>
         </div>
@@ -8186,8 +8186,8 @@ const MiningEstimate = (() => {
 
   function parsePower(value, ghPerUnit) {
     const text = String(value).trim();
-    if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text)) return null;
-    const powerGh = Number(text.replace(',', '.')) * ghPerUnit;
+    if (!/^(?:(?:\d+|[1-9]\d{0,2}(?:\.\d{3})+)(?:,\d*)?|,\d+)$/.test(text)) return null;
+    const powerGh = Number(text.replaceAll('.', '').replace(',', '.')) * ghPerUnit;
     return Number.isFinite(powerGh) ? powerGh : null;
   }
 
@@ -8266,7 +8266,7 @@ const MiningEstimate = (() => {
     const invalid = manual && power.value.trim() !== '' && gh === null;
     power.setAttribute('aria-invalid', String(invalid));
     if (manual) {
-      profileStatus.textContent = invalid ? 'Nhập tốc đào hợp lệ, ví dụ 19,963.' : '';
+      profileStatus.textContent = invalid ? 'Dùng dấu phẩy cho phần thập phân, ví dụ 1.000,5.' : '';
     }
 
     const coins = snapshot?.ranks?.[rank.value];
@@ -8410,6 +8410,7 @@ const MiningEstimate = (() => {
   const ghPerUnit = {'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
   let nextSlotId = 0;
   const miningNumber = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 5});
+  const rewardNumber = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 20});
   const rankFilter = document.getElementById('br-rank');
   const coinFilter = document.getElementById('br-coin');
   const results = document.getElementById('br-results');
@@ -8656,9 +8657,9 @@ const MiningEstimate = (() => {
         const id = 'br-power-' + row.rank.replaceAll(' ', '-');
         return '<tr><th scope="row">' + row.rank + '</th><td class="br-power-cell"><div class="br-power-inputs">' +
           '<input id="' + id + '" data-br-power type="text" inputmode="decimal" maxlength="24" autocomplete="off" ' +
-          'aria-label="Tốc đào tối đa của ' + row.rank + '">' +
+          'placeholder="1.000,5" aria-label="Tốc đào tối đa của ' + row.rank + '">' +
           '<select id="' + id + '-unit" aria-label="Đơn vị tốc đào của ' + row.rank + '">' + unitOptions + '</select></div></td><td>' +
-          (row.reward ?? '—') + '</td><td>' + formatPool(row.poolGh) + '</td><td>' +
+          (row.reward == null ? '—' : rewardNumber.format(Number(row.reward))) + '</td><td>' + formatPool(row.poolGh) + '</td><td>' +
           (Number.isFinite(row.blockSeconds) && row.blockSeconds > 0 ? miningNumber.format(row.blockSeconds) : '—') +
           '</td><td class="' + (leadingNames.has(row.rank) ? 'br-compare-best' : '') + '"><strong>' +
           (row.perDay === null ? '—' : miningNumber.format(row.perDay)) + '</strong></td>' +
@@ -8737,8 +8738,8 @@ const MiningEstimate = (() => {
     const change = before === null ? 0 : Number(after) - Number(before);
     const tone = change > 0 ? 'br-up' : change < 0 ? 'br-down' : '';
     const ratio = Number(before) > 0 ? percent.format(change / Number(before)) : '—';
-    return '<tr><th scope="row">' + coin + '</th><td class="br-before">' + (before ?? '—') +
-      '</td><td class="' + tone + '"><strong>' + after + '</strong></td><td class="br-delta ' +
+    return '<tr><th scope="row">' + coin + '</th><td class="br-before">' + (before === null ? '—' : rewardNumber.format(Number(before))) +
+      '</td><td class="' + tone + '"><strong>' + rewardNumber.format(Number(after)) + '</strong></td><td class="br-delta ' +
       tone + '">' + ratio + '</td></tr>';
   }
 
