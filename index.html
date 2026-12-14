@@ -838,7 +838,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <div id="earn-manual" hidden>
           <label for="earn-power">Tốc đào tối đa</label>
           <div class="earn-input">
-            <input id="earn-power" inputmode="decimal" placeholder="1.000,5" maxlength="24" autocomplete="off" aria-describedby="earn-profile-status">
+            <input id="earn-power" inputmode="decimal" placeholder="1000.5" maxlength="24" autocomplete="off" aria-describedby="earn-profile-status">
             <select id="earn-unit" aria-label="Đơn vị tốc đào"><option>PH/s</option><option selected>EH/s</option><option>ZH/s</option><option>YH/s</option></select>
           </div>
         </div>
@@ -6746,6 +6746,8 @@ $('rc-import-text').onclick=()=>{
     }, ['data', 'result', 'user', 'profile', 'rollercoinUser']);
   }
 
+  const rateLimitMessage = 'Quá nhiều lần tải. Thử lại sau khoảng 60 giây';
+
   async function getJson(path, query, signal, label) {
     const url = new URL(path, workerUrl);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
@@ -6753,9 +6755,7 @@ $('rc-import-text').onclick=()=>{
     if (request.status === 429) {
       const delay = cooldownFrom(request.headers.get('Retry-After'));
       retryNotBefore = Date.now() + delay;
-      throw Error(delay
-        ? 'API đang giới hạn lượt tải ' + label + '. Thử lại sau khoảng ' + Math.ceil(delay / 1000) + ' giây.'
-        : 'API đang giới hạn lượt tải ' + label + '. Bạn có thể thử lại.');
+      throw Error(rateLimitMessage);
     }
     if (request.status === 404) throw Error('Không tìm thấy ' + label + '.');
     if (!request.ok) {
@@ -6783,8 +6783,7 @@ $('rc-import-text').onclick=()=>{
 
   async function loadProfileRoom(input, signal) {
     const name = profileUsername(input);
-    if (retryNotBefore > Date.now()) throw Error('API đang giới hạn lượt tải. Thử lại sau khoảng ' +
-      Math.ceil((retryNotBefore - Date.now()) / 1000) + ' giây.');
+    if (retryNotBefore > Date.now()) throw Error(rateLimitMessage);
     const cached = lastProfile?.name === name && lastProfile.expiresAt > Date.now() ? lastProfile : null;
     const profileData = cached?.profileData ?? await getJson('/profile', {userName: name}, signal, 'hồ sơ');
     const userId = cached?.userId ?? readUserId(profileData);
@@ -8196,8 +8195,8 @@ const MiningEstimate = (() => {
 
   function parsePower(value, ghPerUnit) {
     const text = String(value).trim();
-    if (!/^(?:(?:\d+|[1-9]\d{0,2}(?:\.\d{3})+)(?:,\d*)?|,\d+)$/.test(text)) return null;
-    const powerGh = Number(text.replaceAll('.', '').replace(',', '.')) * ghPerUnit;
+    if (!/^(?:(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    const powerGh = Number(text.replaceAll(',', '')) * ghPerUnit;
     return Number.isFinite(powerGh) ? powerGh : null;
   }
 
@@ -8212,14 +8211,14 @@ const MiningEstimate = (() => {
   const loadButton = form.querySelector('button');
   const power = el('power'), unit = el('unit'), rank = el('rank'), currency = el('currency');
   const refreshButton = el('refresh'), feedStatus = el('feed-status'), profileStatus = el('profile-status');
-  const amounts = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 7});
-  const wholeDays = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
-  const roundedCoins = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2});
-  const smallCoins = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 4});
-  const roundedUsdt = new Intl.NumberFormat('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const amounts = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 7});
+  const wholeDays = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0});
+  const roundedCoins = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
+  const smallCoins = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 4});
+  const roundedUsdt = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
   function formatUsdt(value) {
-    return value > 0 && value < .01 ? '<0,01 USDT' : '≈ ' + roundedUsdt.format(value) + ' USDT';
+    return value > 0 && value < .01 ? '<0.01 USDT' : '≈ ' + roundedUsdt.format(value) + ' USDT';
   }
   const unitFactors = {'PH/s': 1e6, 'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
   const withdrawal = {BTC: .00085, LTC: 5, BNB: .06, POL: 300, XRP: 40, DOGE: 220, ETH: .014, TRX: 300, SOL: .6};
@@ -8278,7 +8277,7 @@ const MiningEstimate = (() => {
     const unit = coin === 'BTC' ? 'SAT' : coin;
     const formatter = displayValue >= 1 ? (coin === 'BTC' ? wholeDays : roundedCoins) : smallCoins;
     const display = formatter.format(displayValue);
-    const tiny = display.match(/^0,(0{3,})([1-9]\d*)$/);
+    const tiny = display.match(/^0\.(0{3,})([1-9]\d*)$/);
     cell.title = amounts.format(value) + ' ' + coin;
     if (tiny) {
       const compact = document.createElement('span');
@@ -8286,7 +8285,7 @@ const MiningEstimate = (() => {
       compact.setAttribute('aria-label', display + ' ' + unit);
       const zeroCount = document.createElement('sub');
       zeroCount.textContent = tiny[1].length;
-      compact.append('0,0', zeroCount, tiny[2], ' ' + unit);
+      compact.append('0.0', zeroCount, tiny[2], ' ' + unit);
       cell.replaceChildren(compact);
     } else {
       cell.textContent = display + ' ' + unit;
@@ -8306,7 +8305,7 @@ const MiningEstimate = (() => {
     const invalid = manual && power.value.trim() !== '' && gh === null;
     power.setAttribute('aria-invalid', String(invalid));
     if (manual) {
-      profileStatus.textContent = invalid ? 'Dùng dấu phẩy cho phần thập phân, ví dụ 1.000,5.' : '';
+      profileStatus.textContent = invalid ? 'Dùng dấu chấm cho phần thập phân, ví dụ 1000.5.' : '';
     }
 
     const coins = snapshot?.ranks?.[rank.value];
@@ -8324,7 +8323,7 @@ const MiningEstimate = (() => {
       const days = perDay > 0 && minimum !== null ? Math.ceil(minimum / perDay) : null;
       const withdrawalLabel = internal.has(coin) ? 'Coin nội bộ' :
         disabledWithdrawal.has(coin) ? 'Tạm tắt theo nguồn' :
-        minimum === null ? 'Chưa có ngưỡng' : Number.isFinite(days) ? wholeDays.format(days) : '—';
+        minimum === null ? 'Chưa có ngưỡng' : Number.isFinite(days) ? String(days) : '—';
       const [, block, daily, weekly, monthly] = addRow(table, [coin, formatPool(poolGh), '—', '—', '—', '—', withdrawalLabel]);
       showAmount(block, perBlock, coin);
       showAmount(daily, perDay, coin);
@@ -8335,8 +8334,8 @@ const MiningEstimate = (() => {
       if (!internal.has(coin)) {
         const [price, , converted] = addRow(limits, [coin, '—',
           minimum === null ? '—' : amounts.format(minimum) + ' ' + coin, '—']);
-        MarketQuotes.show(price, 1, coin);
-        if (minimum !== null) MarketQuotes.show(converted, minimum, coin);
+        MarketQuotes.show(price, 1, coin, formatUsdt);
+        if (minimum !== null) MarketQuotes.show(converted, minimum, coin, formatUsdt);
       }
     }
     if (!page.hidden) coins.forEach(([coin]) => MarketQuotes.refresh(coin));
@@ -8449,8 +8448,9 @@ const MiningEstimate = (() => {
   let updatePowerQuotes = null;
   const ghPerUnit = {'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
   let nextSlotId = 0;
-  const miningNumber = new Intl.NumberFormat('vi-VN', {maximumSignificantDigits: 5});
-  const rewardNumber = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 20});
+  const miningNumber = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 5});
+  const rewardNumber = new Intl.NumberFormat('en-US', {maximumFractionDigits: 20});
+  const usdtNumber = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 6});
   const rankFilter = document.getElementById('br-rank');
   const coinFilter = document.getElementById('br-coin');
   const results = document.getElementById('br-results');
@@ -8459,7 +8459,7 @@ const MiningEstimate = (() => {
     Legend: '#f8d798', Emerald: '#6fe2ab', Titan: '#e2abf2', Diamond: '#8ce2f3',
     Platinum: '#a4c9ff', Gold: '#ffd16d', Silver: '#cbd8e7', Bronze: '#eab483'
   };
-  const percent = new Intl.NumberFormat('vi-VN', {
+  const percent = new Intl.NumberFormat('en-US', {
     style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero'
   });
 
@@ -8632,7 +8632,7 @@ const MiningEstimate = (() => {
     const leadingNames = new Set(leaders.map(row => row.rank));
     estimates.forEach((estimate, index) => {
       const {input, output, usdt} = controls[index];
-      MarketQuotes.show(usdt, estimate.perDay, coin);
+      MarketQuotes.show(usdt, estimate.perDay, coin, value => '≈ ' + usdtNumber.format(value) + ' USDT');
       input.setAttribute('aria-invalid', String(estimate.invalid));
       output.textContent = estimate.perDay === null ? '—' : miningNumber.format(estimate.perDay);
       output.classList.toggle('br-compare-best', leadingNames.has(estimate.rank));
@@ -8697,7 +8697,7 @@ const MiningEstimate = (() => {
         const id = 'br-power-' + row.rank.replaceAll(' ', '-');
         return '<tr><th scope="row">' + row.rank + '</th><td class="br-power-cell"><div class="br-power-inputs">' +
           '<input id="' + id + '" data-br-power type="text" inputmode="decimal" maxlength="24" autocomplete="off" ' +
-          'placeholder="1.000,5" aria-label="Tốc đào tối đa của ' + row.rank + '">' +
+          'placeholder="1000.5" aria-label="Tốc đào tối đa của ' + row.rank + '">' +
           '<select id="' + id + '-unit" aria-label="Đơn vị tốc đào của ' + row.rank + '">' + unitOptions + '</select></div></td><td>' +
           (row.reward == null ? '—' : rewardNumber.format(Number(row.reward))) + '</td><td>' + formatPool(row.poolGh) + '</td><td>' +
           (Number.isFinite(row.blockSeconds) && row.blockSeconds > 0 ? miningNumber.format(row.blockSeconds) : '—') +
