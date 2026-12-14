@@ -201,8 +201,8 @@
 .hc-controls label{margin:0}
 .hc-controls input,.hc-controls select{margin-top:6px}
 .hc-filter-options{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
-.hc-filter-options label{display:flex;align-items:center;gap:7px;margin:0}
-.hc-filter-options input{width:auto}
+.hc-filter-options button{border:1px solid #405978;padding:8px 12px}
+.hc-filter-options button[aria-pressed="true"]{background:#1b5253;color:#d2fff4;border-color:#61e5b9}
 .hc-filters details{margin-bottom:0}
 .hc-count{font-size:14px;margin:0 0 12px}
 .hc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
@@ -577,8 +577,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             <label>Kỹ năng<select id="hc-ability"><option value="">Tất cả</option></select></label>
           </div>
           <div class="hc-filter-options">
-            <label><input id="hc-ultimate" type="checkbox"> Có Ultimate</label>
-            <label><input id="hc-owned" type="checkbox"> Đang sở hữu</label>
+            <button id="hc-ultimate" class="secondary" type="button" aria-pressed="false">Có Ultimate</button>
+            <button id="hc-owned" class="secondary" type="button" aria-pressed="false">Đang sở hữu</button>
           </div>
           <details>
             <summary>Lọc nâng cao</summary>
@@ -5637,7 +5637,8 @@ function populateHamsterLookup() {
  renderHamsterCatalogSets(owned);
 
  const key = lookupKey($('hl-query').value), generation = $('hc-generation').value, ability = $('hc-ability').value;
- const onlyUltimate = $('hc-ultimate').checked, onlyOwned = $('hc-owned').checked;
+ const onlyUltimate = $('hc-ultimate').getAttribute('aria-pressed') === 'true';
+ const onlyOwned = $('hc-owned').getAttribute('aria-pressed') === 'true';
  let filter;
  try {
   filter = compileHamsterFilter($('hl-filter').value);
@@ -5670,8 +5671,15 @@ function renderHamsterCatalogDetail() {
 
 function initHamsterLookup() {
  updateHamsterCatalogFilters();
- for (const id of ['hl-query','hl-filter','hc-generation','hc-ability','hc-ultimate','hc-owned']) {
+ for (const id of ['hl-query','hl-filter','hc-generation','hc-ability']) {
   $(id).addEventListener('input', populateHamsterLookup);
+ }
+ for (const id of ['hc-ultimate','hc-owned']) {
+  const button = $(id);
+  button.addEventListener('click', () => {
+   button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+   populateHamsterLookup();
+  });
  }
  const page = $('guild-hamsters'), dialog = $('hc-detail');
  $('hc-level').onchange = renderHamsterCatalogDetail;
