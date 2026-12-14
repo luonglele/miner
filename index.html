@@ -412,6 +412,24 @@
 .rc-room-import [role=status]:empty{display:none}
 @media(max-width:480px){.rc-room-lookup{grid-template-columns:1fr}}
 </style>
+<style id="season-pass-style">
+#guild-season-pass{max-width:1280px}
+.sp-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.sp-panel{min-width:0;margin:0}
+.sp-fields,.sp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:12px}
+.sp-fields label{margin:0}
+.sp-fields input,.sp-fields select{display:block;margin-top:5px;min-width:0}
+.sp-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.sp-stats div,.sp-bonuses span{display:grid;gap:5px;padding:10px;background:#0e1a30;border:1px solid #304564;border-radius:8px}
+.sp-stats dt,.sp-note,.sp-bonuses span{color:#aec3dc;font-size:.88rem}
+.sp-stats dd{margin:0;color:#73e5c2;font-size:1.25rem;font-weight:750;font-variant-numeric:tabular-nums}
+.sp-bonuses{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.sp-bonuses span{flex:1 0 auto;padding:6px 8px}
+.sp-bonuses strong{color:#e9f0ff}
+.sp-note{margin:10px 0 0}
+#sp-error:empty{display:none}
+@media(max-width:950px){.sp-overview{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head><body>
 
 <div class="guild-shell">
@@ -426,6 +444,7 @@
       <a href="?page=hamsters" data-guild-route="hamsters" aria-controls="guild-hamsters"><span class="guild-icon" aria-hidden="true">🐾</span>Hamsters</a>
       <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
       <a href="?page=event" data-guild-route="event" aria-controls="guild-event"><span class="guild-icon" aria-hidden="true">▦</span>Event</a>
+      <a href="?page=season-pass" data-guild-route="season-pass" aria-controls="guild-season-pass"><span class="guild-icon" aria-hidden="true">◇</span>Season Pass</a>
       <a href="?page=thu-nhap" data-guild-route="thu-nhap" aria-controls="guild-thu-nhap"><span class="guild-icon" aria-hidden="true">▤</span>Thu nhập</a>
       <a href="?page=block-reward" data-guild-route="block-reward" aria-controls="guild-block-reward"><span class="guild-icon" aria-hidden="true">◈</span>Block Reward</a>
       <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
@@ -458,6 +477,11 @@
           <li><a class="guild-card" href="?page=event" data-guild-route="event">
             <span class="guild-icon" aria-hidden="true">▦</span>
             <div><strong>Event</strong><p>Lịch sự kiện hiện tại của RollerCoin.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=season-pass" data-guild-route="season-pass">
+            <span class="guild-icon" aria-hidden="true">◇</span>
+            <div><strong>Season Pass</strong><p>Tính giá Auto Complete và số ngày đạt cấp mục tiêu.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
           <li><a class="guild-card" href="?page=thu-nhap" data-guild-route="thu-nhap">
@@ -694,6 +718,71 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           </div>
         </article>
       </template>
+    </section>
+    <section id="guild-season-pass" class="guild-content" data-guild-page aria-labelledby="season-pass-title" hidden>
+      <div class="br-header"><h1 id="season-pass-title" tabindex="-1">Season Pass</h1></div>
+      <div class="sp-overview">
+        <section class="panel sp-panel" aria-labelledby="sp-progress-title">
+          <h2 id="sp-progress-title">Tiến độ Pass</h2>
+          <div class="sp-fields">
+            <label>Cấp đã đạt<input id="sp-level" type="number" inputmode="numeric" min="0" max="60" step="1" value="0"></label>
+            <label>XP trong thanh hiện tại<input id="sp-current-xp" type="number" inputmode="numeric" min="0" max="199" step="1" value="0"></label>
+            <label>Cấp muốn đạt<input id="sp-target" type="number" inputmode="numeric" min="1" max="60" step="1" value="60"></label>
+          </div>
+          <p class="sp-note">Mỗi cấp cần 200 XP và giảm 8,75 RLT. Giá tham chiếu Auto Complete ở cấp 3 là 571,45 RLT.</p>
+        </section>
+        <section class="panel sp-panel sp-results" aria-labelledby="sp-results-title">
+          <h2 id="sp-results-title">Dự báo</h2>
+          <dl class="sp-stats" aria-live="polite">
+            <div><dt>Auto Complete hiện tại</dt><dd id="sp-cost">—</dd></div>
+            <div><dt>Auto Complete ở cấp mục tiêu</dt><dd id="sp-target-cost">—</dd></div>
+            <div><dt>XP còn thiếu</dt><dd id="sp-needed">—</dd></div>
+            <div><dt>Thời gian đến cấp mục tiêu</dt><dd id="sp-days">—</dd></div>
+          </dl>
+          <p id="sp-error" class="sp-note" role="status"></p>
+        </section>
+      </div>
+      <div class="sp-overview">
+        <section class="panel sp-panel" aria-labelledby="sp-daily-title">
+          <h2 id="sp-daily-title">XP hằng ngày</h2>
+          <div class="sp-fields">
+            <label>XP nhiệm vụ mỗi ngày, thấp<input id="sp-daily-low" type="number" inputmode="numeric" min="0" max="9999" step="1" value="70"></label>
+            <label>XP nhiệm vụ mỗi ngày, cao<input id="sp-daily-high" type="number" inputmode="numeric" min="0" max="9999" step="1" value="80"></label>
+            <label>Ngày điểm danh tiếp theo
+              <select id="sp-check-in">
+                <option value="1">Ngày 1</option><option value="2">Ngày 2</option><option value="3">Ngày 3</option>
+                <option value="4">Ngày 4</option><option value="5">Ngày 5</option><option value="6">Ngày 6</option><option value="7">Ngày 7</option>
+              </select>
+            </label>
+          </div>
+          <div class="sp-bonuses" aria-label="XP điểm danh trong chu kỳ 7 ngày">
+            <span>Ngày 1<strong>+8 XP</strong></span><span>Ngày 2<strong>+12 XP</strong></span>
+            <span>Ngày 3<strong>+16 XP</strong></span><span>Ngày 4<strong>+20 XP</strong></span>
+            <span>Ngày 5<strong>+24 XP</strong></span><span>Ngày 6<strong>+28 XP</strong></span><span>Ngày 7<strong>+32 XP</strong></span>
+          </div>
+          <p class="sp-note">Dự báo tính đủ 7 ngày điểm danh liên tiếp rồi lặp lại từ ngày 1.</p>
+        </section>
+        <section class="panel sp-panel" aria-labelledby="sp-weekly-title">
+          <h2 id="sp-weekly-title">Nhiệm vụ tuần</h2>
+          <div class="sp-fields">
+            <label>Nhiệm vụ làm mỗi ngày<input id="sp-quests-daily" type="number" inputmode="numeric" min="0" max="99" step="1" value="5"></label>
+            <label>Đã làm trong tuần này<input id="sp-quests-done" type="number" inputmode="numeric" min="0" max="999" step="1" value="0"></label>
+            <label>Số ngày còn lại trước khi reset<input id="sp-week-left" type="number" inputmode="numeric" min="1" max="7" step="1" value="7"></label>
+          </div>
+          <div class="sp-bonuses" aria-label="XP khi đạt mốc nhiệm vụ tuần">
+            <span>8 nhiệm vụ<strong>+100 XP</strong></span><span>15 nhiệm vụ<strong>+150 XP</strong></span>
+            <span>22 nhiệm vụ<strong>+200 XP</strong></span><span>30 nhiệm vụ<strong>+250 XP</strong></span>
+          </div>
+          <label>Task Wall · 10 RLT (+250 XP vào ngày cuối tuần)
+            <select id="sp-task-wall">
+              <option value="none">Bỏ qua Task Wall</option>
+              <option value="all">Hoàn thành mỗi tuần</option>
+              <option value="after-reset">Đã nhận tuần này, tính từ tuần sau</option>
+            </select>
+          </label>
+          <p class="sp-note">XP hiện tại cần bao gồm thưởng của các mốc tuần bạn đã đạt. Bộ đếm nhiệm vụ về 0 sau mỗi tuần.</p>
+        </section>
+      </div>
     </section>
     <section id="guild-freon" class="guild-content" data-guild-page aria-labelledby="fr-title" hidden>
   <h1 id="fr-title" tabindex="-1">Freon</h1>
@@ -7879,6 +7968,77 @@ const FreonRotation = (() => {
   if(!page.hidden)update();
 })();
 
+</script>
+<script id="season-pass-script">
+(() => {
+  const field = id => document.getElementById('sp-' + id);
+  const maxLevel = 60;
+  const xpPerLevel = 200;
+  const referenceLevel = 3;
+  const referencePrice = 57145;
+  const priceDrop = 875;
+  const checkInBonuses = [8, 12, 16, 20, 24, 28, 32];
+  const questMilestones = [[8, 100], [15, 150], [22, 200], [30, 250]];
+  const ids = ['level','current-xp','target','daily-low','daily-high','check-in','quests-daily','quests-done','week-left','task-wall'];
+  const fields = ids.map(field);
+  const number = new Intl.NumberFormat('vi-VN');
+  const money = new Intl.NumberFormat('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  function priceAt(level) {
+    if (level === maxLevel) return 'Đã hoàn thành';
+    return money.format((referencePrice + (referenceLevel - level) * priceDrop) / 100) + ' RLT';
+  }
+
+  function daysToTarget(needed, dailyXp, checkIn, questsPerDay, weekQuests, daysLeft, taskWall) {
+    let gained = 0, days = 0, weeks = 0;
+    while (gained < needed) {
+      gained += dailyXp + checkInBonuses[checkIn - 1];
+      const nextQuests = weekQuests + questsPerDay;
+      for (const [threshold, bonus] of questMilestones) {
+        if (weekQuests < threshold && nextQuests >= threshold) gained += bonus;
+      }
+      weekQuests = nextQuests;
+      days++;
+      checkIn = checkIn % 7 + 1;
+      daysLeft--;
+      if (daysLeft === 0) {
+        if (taskWall === 'all' || (taskWall === 'after-reset' && weeks > 0)) gained += 250;
+        weeks++;
+        weekQuests = 0;
+        daysLeft = 7;
+      }
+    }
+    return days;
+  }
+
+  function render() {
+    const invalid = fields.find(input => input.type === 'number' && (!input.value || !input.validity.valid));
+    const low = Number(field('daily-low').value), high = Number(field('daily-high').value);
+    const error = field('error');
+    if (invalid || low > high) {
+      error.textContent = invalid ? 'Nhập số nguyên trong giới hạn của từng ô.' : 'XP ngày mức cao phải lớn hơn hoặc bằng mức thấp.';
+      for (const id of ['cost','target-cost','needed','days']) field(id).textContent = '—';
+      return;
+    }
+
+    error.textContent = '';
+    const level = Number(field('level').value);
+    const target = Number(field('target').value);
+    const currentXp = Number(field('current-xp').value);
+    const needed = Math.max(0, (target - level) * xpPerLevel - currentXp);
+    const settings = ['check-in','quests-daily','quests-done','week-left'].map(id => Number(field(id).value));
+    const taskWall = field('task-wall').value;
+    const fastest = daysToTarget(needed, high, ...settings, taskWall);
+    const slowest = daysToTarget(needed, low, ...settings, taskWall);
+    field('cost').textContent = priceAt(level);
+    field('target-cost').textContent = priceAt(Math.max(level, target));
+    field('needed').textContent = number.format(needed) + ' XP';
+    field('days').textContent = !needed ? 'Đã đạt' : (fastest === slowest ? fastest : fastest + '–' + slowest) + ' ngày';
+  }
+
+  fields.forEach(input => input.addEventListener('input', render));
+  render();
+})();
 </script>
 <script id="guild-event-loader">
 (() => {
