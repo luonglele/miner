@@ -71,7 +71,7 @@
 .earn-input{display:flex;gap:8px}
 .earn-input input{min-width:0}
 .earn-input button{white-space:nowrap}
-.earn-input select{width:auto}
+.earn-input select{width:auto;min-width:6em}
 .earn-status{color:#aac0db;font-size:13px;margin:6px 0 12px}
 .earn-settings .earn-status{grid-column:1/-1;margin:0}
 .earn-status:empty{display:none}
@@ -853,6 +853,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             <label><input type="checkbox" id="earn-details" aria-controls="earn-table"> Chi tiết</label>
           </div>
           <p id="earn-feed-status" class="earn-status" role="status"></p>
+          <p id="earn-pool-status" class="earn-status" role="status"></p>
           <div class="scroll" id="earn-table"></div>
         </section>
         <section class="panel earn-duration" aria-labelledby="earn-duration-title">
@@ -8217,13 +8218,15 @@ const EarningsDisplay = (() => {
   return {showCoin, formatUsdt};
 })();
 const MiningEstimate = (() => {
-  function byRank(snapshot, rank, coin, powerGh) {
+  function byRank(snapshot, rank, coin, powerGh, includeEmptyPool = false) {
     const reward = snapshot.ranks[rank]?.find(row => row[0] === coin)?.[2];
     const {poolGh, blockSeconds} = snapshot.mining?.[rank]?.[coin] || {};
+    const emptyPool = includeEmptyPool && poolGh === 0;
     const valid = reward != null && Number.isFinite(Number(reward)) &&
-      Number.isFinite(powerGh) && powerGh >= 0 && Number.isFinite(poolGh) && poolGh > 0 &&
+      Number.isFinite(powerGh) && powerGh >= 0 && Number.isFinite(poolGh) && (poolGh > 0 || emptyPool) &&
       Number.isFinite(blockSeconds) && blockSeconds > 0;
-    const perBlock = valid ? Number(reward) * Math.min(powerGh / poolGh, 1) : null;
+    const share = powerGh === 0 ? 0 : Math.min(powerGh / poolGh, 1);
+    const perBlock = valid ? Number(reward) * share : null;
     const perDay = perBlock === null ? null : perBlock * (86400 / blockSeconds);
     return {rank, reward, poolGh, blockSeconds, perBlock, perDay: Number.isFinite(perDay) ? perDay : null};
   }
@@ -8252,6 +8255,7 @@ const MiningEstimate = (() => {
   const internal = new Set(['RLT', 'RST', 'HMT']);
   const disabledWithdrawal = new Set(['ALGO', 'USDT']);
   let snapshot = null, profile = null, profileRequest = null;
+  let manualRank = '';
 
   function addRow(table, values) {
     const row = table.tBodies[0].insertRow();
@@ -8282,7 +8286,8 @@ const MiningEstimate = (() => {
   }
 
   function formatPool(gh) {
-    if (!Number.isFinite(gh) || gh <= 0) return '—';
+    if (gh === 0) return '0 GH/s';
+    if (!Number.isFinite(gh) || gh < 0) return '—';
     const scale = gh >= 1e15 ? 'YH/s' : gh >= 1e12 ? 'ZH/s' : 'EH/s';
     return amounts.format(gh / unitFactors[scale]) + ' ' + scale;
   }
@@ -8320,17 +8325,32 @@ const MiningEstimate = (() => {
       profileStatus.textContent = invalid ? 'Dùng dấu chấm cho phần thập phân, ví dụ 1000.5.' : '';
     }
 
-    const coins = snapshot?.ranks?.[rank.value];
+    if (snapshot && manual) {
+      const automaticRank = gh === null ? '' : RANKS[rankOf(gh / unitFactors['EH/s'])][0];
+      rank.value = manualRank || automaticRank;
+    }
+
+    const rankName = rank.value;
+    const coins = snapshot?.ranks?.[rankName];
+    const poolStatus = el('pool-status');
+    poolStatus.textContent = '';
     if (!coins?.length) {
       for (const name of ['table', 'duration', 'withdrawal']) el(name).replaceChildren();
       return;
+    }
+
+    const metrics = Object.values(snapshot.mining[rankName] || {});
+    if (!metrics.length) {
+      poolStatus.textContent = 'Chưa có dữ liệu pool và thời gian block cho Rank ' + rankName + '.';
+    } else if (metrics.some(metric => metric.poolGh === 0)) {
+      poolStatus.textContent = 'Với pool bằng 0, ước tính giả sử bạn là người duy nhất đào coin đó.';
     }
 
     const table = buildTable(el('table'), ['Coin', 'Power pool', 'Cá nhân/block', 'Mỗi ngày', 'Mỗi tuần', '30 ngày', 'Ngày đạt ngưỡng rút']);
     const duration = buildTable(el('duration'), ['Coin', 'Thời gian']);
     const limits = buildTable(el('withdrawal'), ['Coin', 'Giá/coin', 'Tối thiểu', 'Quy USDT']);
     for (const [coin] of coins) {
-      const {poolGh, blockSeconds, perBlock, perDay} = MiningEstimate.byRank(snapshot, rank.value, coin, gh);
+      const {poolGh, blockSeconds, perBlock, perDay} = MiningEstimate.byRank(snapshot, rankName, coin, gh, true);
       const minimum = Object.hasOwn(withdrawal, coin) ? withdrawal[coin] : null;
       const days = perDay > 0 && minimum !== null ? Math.ceil(minimum / perDay) : null;
       const withdrawalLabel = internal.has(coin) ? 'Coin nội bộ' :
@@ -8358,7 +8378,8 @@ const MiningEstimate = (() => {
       snapshot = data;
       const previous = rank.value || profile?.rank;
       const ranks = Object.keys(snapshot.ranks);
-      rank.replaceChildren(new Option('Chọn Rank', ''), ...ranks.map(name => new Option(name, name)));
+      rank.replaceChildren(new Option('', ''), ...ranks.map(name => new Option(name, name)));
+      updateRankMode();
       if (ranks.includes(previous)) rank.value = previous;
       else if (ranks.includes('Gold III')) rank.value = 'Gold III';
     }
@@ -8371,6 +8392,10 @@ const MiningEstimate = (() => {
       feedStatus.textContent = status === 'error' ? 'Chưa cập nhật được dữ liệu mới. Đang dùng bản lưu.' : '';
     }
     render();
+  }
+
+  function updateRankMode() {
+    if (rank.options?.length) rank.options[0].text = mode.value === 'manual' ? 'Tự động theo tốc đào' : 'Chọn Rank';
   }
 
   function cancelProfileRequest() {
@@ -8418,6 +8443,7 @@ const MiningEstimate = (() => {
     const manual = mode.value === 'manual';
     form.hidden = manual;
     el('manual').hidden = !manual;
+    updateRankMode();
     if (manual) cancelProfileRequest();
     else {
       showProfile();
@@ -8426,7 +8452,11 @@ const MiningEstimate = (() => {
     render();
   });
   power.addEventListener('input', render);
-  [unit, rank, currency].forEach(select => select.addEventListener('change', render));
+  rank.addEventListener('change', () => {
+    if (mode.value === 'manual') manualRank = rank.value;
+    render();
+  });
+  [unit, currency].forEach(select => select.addEventListener('change', render));
   document.addEventListener('rc-market-quotes', () => { if (!page.hidden) render(); });
   document.addEventListener('rc-block-rewards', event => updateFeed(event.detail));
   refreshButton.addEventListener('click', () => document.dispatchEvent(new Event('rc-refresh-block-rewards')));
