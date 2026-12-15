@@ -435,7 +435,6 @@
 .sp-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
 .sp-stats div{display:grid;gap:5px;padding:10px;background:#0e1a30;border:1px solid #304564;border-radius:8px}
 .sp-stats dt,.sp-note{color:#aec3dc;font-size:.88rem}
-.sp-stats .sp-skip{grid-column:1/-1}
 .sp-stats dd{margin:0;color:#73e5c2;font-size:1.25rem;font-weight:750;font-variant-numeric:tabular-nums}
 .sp-note{margin:10px 0 0}
 .sp-rewards{padding:clamp(12px,2vw,20px)}
@@ -757,10 +756,9 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <h2 id="sp-results-title">Dự báo</h2>
           <dl class="sp-stats" aria-live="polite">
             <div><dt>Auto Complete hiện tại</dt><dd id="sp-cost">—</dd></div>
-            <div><dt>Auto Complete ở cấp mục tiêu</dt><dd id="sp-target-cost">—</dd></div>
+            <div><dt>RLT Skip ở cấp mục tiêu</dt><dd id="sp-skip">—</dd></div>
             <div><dt>XP còn thiếu</dt><dd id="sp-needed">—</dd></div>
             <div><dt>Thời gian đến cấp mục tiêu</dt><dd id="sp-days">—</dd></div>
-            <div class="sp-skip"><dt>RLT Skip</dt><dd id="sp-skip">—</dd></div>
           </dl>
           <p id="sp-error" class="sp-note" role="status"></p>
         </section>
@@ -8064,7 +8062,7 @@ const FreonRotation = (() => {
       : Math.max(level, target) > finalLevel ? 'Cấp đã đạt và cấp muốn đạt phải nằm trong giới hạn của Pass.'
       : low > high ? 'Số XP sau “đến” phải lớn hơn hoặc bằng số XP đầu khoảng.' : '';
     if (error.textContent) {
-      for (const id of ['cost','target-cost','needed','days','skip']) field(id).textContent = '—';
+      for (const id of ['cost','skip','needed','days']) field(id).textContent = '—';
       return;
     }
     const currentXp = Number(field('current-xp').value);
@@ -8073,8 +8071,8 @@ const FreonRotation = (() => {
     const fastest = daysToTarget(needed, high, ...settings, optionalXp);
     const slowest = daysToTarget(needed, low, ...settings, optionalXp);
     field('cost').textContent = priceAt(level, finalLevel);
-    field('target-cost').textContent = priceAt(Math.max(level, target), finalLevel);
-    field('skip').textContent = money.format((finalLevel - target) * priceDrop / 100) + ' RLT';
+    const skipFrom = Math.max(level, target);
+    field('skip').textContent = skipFrom === finalLevel ? money.format(0) + ' RLT' : priceAt(skipFrom, finalLevel);
     field('needed').textContent = number.format(needed) + ' XP';
     field('days').textContent = !needed ? 'Đã đạt' : (fastest === slowest ? fastest : fastest + '–' + slowest) + ' ngày';
   }
