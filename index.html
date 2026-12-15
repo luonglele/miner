@@ -3450,8 +3450,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           "type": "overtime_duty",
           "value": 15,
           "unit": "percent",
-          "raw_text": "Overtime Duty 15%",
-          "description": "RollerCoin công bố mức 15% cho Overtime Duty."
+          "raw_text": "Overtime Duty 15%"
         }
       ],
       "ultimate": {
@@ -3500,7 +3499,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         "type": "chests_multiplier",
         "raw_text": "Chests Multiplier (Overcharged)",
         "charge_points": null,
-        "description": "Có cơ hội nhân phần thưởng rương khi dùng Ultimate. Bài công bố ghi điểm sạc theo bậc.",
+        "description": "Có cơ hội nhân phần thưởng rương khi dùng Ultimate.",
         "tiers": [
           {
             "tier": 1,
@@ -3715,10 +3714,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             "rest_skip_hamsters": 20
           }
         ]
-      },
-      "sourceAbilities": [
-        "RollerCoin công bố thưởng Freon tối đa 1250% khi đã nâng cấp đầy đủ."
-      ]
+      }
     }
   ],
   "sets": [],
@@ -3752,7 +3748,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       "matched_base_stats_count": 40
     }
   ],
-  "catalog_revision": 1
+  "catalog_revision": 3
 }
 </script>
 <script id="solver-src">
@@ -4425,10 +4421,10 @@ function hamsterAbilityDescription(e){
 function hamsterUltimateDescription(u){
  if(!u)return '';
  if(u.description)return u.description;
- const text={chests_multiplier:u.chest_count?'Nếu sống sót, nhân phần thưởng của '+u.chest_count+' rương lên '+(u.multiplier||3)+' lần.':'Nhân '+(u.multiplier||3)+' phần thưởng rương; số phần thưởng được áp dụng tùy bậc.',boost_mode:'Khi kích hoạt, cả ba chỉ số Máu, Sức mạnh và May mắn đều trở thành 100.',smart_study:'Không cần chờ hồi; được thêm 1 điểm chỉ số nếu sống sót sau chuyến thám hiểm.',crypto_reward:'Nhận thưởng tiền mã hóa nếu sống sót.',common_parts_reward:'Mang về thêm linh kiện thường nếu sống sót.',guaranteed_survival:'Đảm bảo sống sót trong chuyến thám hiểm.',speed_ups_chests:'Nhận rương vật phẩm tăng tốc.',high_risk_high_reward:'Phần thưởng và kinh nghiệm ×2; thời gian thám hiểm ×1,5; không nghỉ sau chuyến đi. Khi thất bại, vẫn giữ mức thu hồi phần thưởng đã tăng và hồi phục ×2.',pirate_luck:'Chọn các phần thưởng thám hiểm: mỗi phần thưởng có 50% cơ hội được nhân 3, nếu không sẽ biến mất. Không nghỉ sau khi sử dụng.',loot_conversion:'Chuyển một phần phần thưởng thám hiểm thành RLT.',hamsters_chest:'Thêm rương vào chuyến thám hiểm thành công kế tiếp. Rương có thể cho len phép thuật hoặc hamster; nếu chuyến đi thất bại, rương sẽ mất.',extra_loot:'Tăng phần thưởng bổ sung theo bậc đã chọn.',rest_relay:'Mỗi giờ thám hiểm trọn vẹn giúp giảm thời gian nghỉ của tất cả hamster trong kho; mức giảm tùy bậc.'};
- if(u.type==='remote_power')return u.miners_raw_power_multiplier!==undefined?'Khi hamster còn sống trong chuyến thám hiểm, tạm thời cộng thêm power gốc miner × '+u.miners_raw_power_multiplier+' vào phòng.':'Khi hamster còn sống, cộng thêm power gốc miner theo hệ số của bậc đã chọn.';
+ const text={chests_multiplier:u.chest_count?'Nếu sống sót, nhân phần thưởng của '+u.chest_count+' rương lên '+(u.multiplier||3)+' lần.':(u.multiplier?'Nhân '+u.multiplier+' phần thưởng rương.':''),boost_mode:'Khi kích hoạt, cả ba chỉ số Máu, Sức mạnh và May mắn đều trở thành 100.',smart_study:'Không cần chờ hồi; được thêm 1 điểm chỉ số nếu sống sót sau chuyến thám hiểm.',crypto_reward:'Nhận thưởng tiền mã hóa nếu sống sót.',common_parts_reward:'Mang về thêm linh kiện thường nếu sống sót.',guaranteed_survival:'Đảm bảo sống sót trong chuyến thám hiểm.',speed_ups_chests:'Nhận rương vật phẩm tăng tốc.',high_risk_high_reward:'Phần thưởng và kinh nghiệm ×2; thời gian thám hiểm ×1,5; không nghỉ sau chuyến đi. Khi thất bại, vẫn giữ mức thu hồi phần thưởng đã tăng và hồi phục ×2.',pirate_luck:'Chọn các phần thưởng thám hiểm: mỗi phần thưởng có 50% cơ hội được nhân 3, nếu không sẽ biến mất. Không nghỉ sau khi sử dụng.',loot_conversion:'Chuyển một phần phần thưởng thám hiểm thành RLT.',hamsters_chest:'Thêm rương vào chuyến thám hiểm thành công kế tiếp. Rương có thể cho len phép thuật hoặc hamster; nếu chuyến đi thất bại, rương sẽ mất.',extra_loot:'',rest_relay:'Mỗi giờ thám hiểm trọn vẹn giúp giảm thời gian nghỉ của tất cả hamster trong kho.'};
+ if(u.type==='remote_power')return u.miners_raw_power_multiplier!==undefined?'Khi hamster còn sống trong chuyến thám hiểm, tạm thời cộng thêm power gốc miner × '+u.miners_raw_power_multiplier+' vào phòng.':'Khi hamster còn sống, cộng thêm power gốc miner vào phòng.';
  if(u.type==='remote_bonus')return 'Khi kỹ năng có hiệu lực, nhận thêm thưởng tạm thời bằng tổng Máu + Sức mạnh + May mắn hiện tại × '+u.percent_per_stat_point+'%.';
- return text[u.type]||u.raw_text||u.type;
+ return text[u.type]??u.raw_text??'';
 }
 let hamsterCatalog=JSON.parse($('hamster-catalog-fallback').textContent);
 const embeddedHamsterRevision = hamsterCatalog.catalog_revision;
@@ -4496,10 +4492,6 @@ function lookupValue(value,unit){
  if(unit==='speed_up_items_per_hour')return n+' vật phẩm Speed Up/giờ';
  return n+(unit?' '+unit:'');
 }
-function lookupAbilityNote(e){
- const notes={remote_bonus:'Thưởng tạm thời phụ thuộc tổng Máu + Sức mạnh + May mắn hiện tại; không phải bonus miner cố định.',remote_power:'Cộng power tạm thời theo power gốc miner, khi kỹ năng có hiệu lực.',influencer:'Ảnh đã lưu chưa giải thích đầy đủ cơ chế sức ảnh hưởng.',return_to_work:'Danh mục giữ đúng tỷ lệ trong ảnh; ảnh chưa mô tả chi tiết điều kiện kích hoạt.',rlt_chest:'Ảnh chưa nêu số RLT nhận được.',season_xp_chest:'Ảnh chưa nêu lượng kinh nghiệm mùa nhận được.'};
- return notes[e.type]||'';
-}
 function lookupMemberLink(id){const h=hamsterRecord(id);return h?'<button type="button" class="secondary hl-member" data-lookup-hamster="'+esc(id)+'">'+esc(h.name)+'</button>':esc(id)}
 function hamsterLookupHtml(p,catalog,previewLevel){
  const b=p.base_stats||{},u=p.ultimate;
@@ -4507,7 +4499,6 @@ function hamsterLookupHtml(p,catalog,previewLevel){
  html+='<div class="hl-stats">'+[['Máu',b.health],['Sức mạnh',b.strength],['May mắn',b.luck],['Tổng chỉ số',hamsterBaseTotal(b)]].map(([label,value])=>'<div class="stat">'+label+'<strong>'+esc(value??'—')+'</strong></div>').join('')+'</div>';
  if(p.builder||(p.abilities||[]).length)html+='<h3>Kỹ năng / chức năng</h3>';
  if(p.builder){
-  html+='<p class="help">Mỗi ô kỹ năng chọn một phương án. Hiệu ứng có lợi và bất lợi của cùng phương án luôn đi kèm nhau.</p>';
   for(const slot of p.builder.slots){
    const scaled=slot.options.some(o=>o.effects.some(e=>Array.isArray(e.level_values)));
    html+='<h4>Ô kỹ năng '+esc(slot.slot)+'</h4><div class="scroll"><table><thead><tr><th>Lựa chọn</th><th>Hiệu ứng</th>'+(scaled?hamsterPreviewLevels.map(level=>'<th'+(level===previewLevel?' class="hc-preview-col"':'')+'>'+(level===1?'Cơ bản':'Cấp '+level)+'</th>').join(''):'<th>Thông số</th>')+'</tr></thead><tbody>';
@@ -4521,32 +4512,39 @@ function hamsterLookupHtml(p,catalog,previewLevel){
  }else if((p.abilities||[]).length){
   html+='<div class="hl-abilities">';
   for(const e of p.abilities){
-   html+='<div class="hl-ability"><b>'+esc(LOOKUP_LABELS[e.type]||e.type)+'</b>'+(e.value!==null&&e.value!==undefined?' · '+esc(lookupValue(e.value,e.unit)):'')+'<p>'+esc(hamsterAbilityDescription(e))+'</p>';
-   const note=lookupAbilityNote(e);if(note)html+='<p class="help">'+esc(note)+'</p>';
+   const detail = e.description || (['remote_bonus','remote_power','keep_it_going','skip_rest_chest','speed_up_walk'].includes(e.type) ? hamsterAbilityDescription(e) : '');
+   html+='<div class="hl-ability"><b>'+esc(LOOKUP_LABELS[e.type]||e.type)+'</b>'+(e.value!==null&&e.value!==undefined?' · '+esc(lookupValue(e.value,e.unit)):'');
+   if(detail)html+='<p>'+esc(detail)+'</p>';
    html+='</div>';
   }html+='</div>';
  }
  if(u){
   html+='<h3>Kỹ năng tối thượng</h3>';
-  html+='<div class="hl-ability"><b>'+esc(LOOKUP_LABELS[u.type]||u.type)+'</b><p>'+esc(hamsterUltimateDescription(u))+'</p>';
+  html+='<div class="hl-ability"><b>'+esc(LOOKUP_LABELS[u.type]||u.type)+'</b>';
+  const description=hamsterUltimateDescription(u);
+  if(description)html+='<p>'+esc(description)+'</p>';
   if(u.charge_points!==null&&u.charge_points!==undefined)html+='<p>Điểm sạc: <b>'+esc(u.charge_points)+'</b></p>';
-  if(u.tiers){html+='<div class="scroll"><table><thead><tr><th>Bậc</th><th>Hiệu ứng</th><th>Điểm sạc</th></tr></thead><tbody>';
-   for(const t of u.tiers){let effect='';
-    if(t.miners_raw_power_multiplier!==undefined)effect='Power gốc miner ×'+t.miners_raw_power_multiplier;
-    else if(t.rest_skip_hamsters!==undefined)effect='Bỏ qua thời gian nghỉ của tối đa '+t.rest_skip_hamsters+' hamster';
-    else if(t.reward_count!==undefined)effect=t.reward_count+' phần thưởng ×'+(u.multiplier||3);
-    else if(t.reward_count_to_convert!==undefined)effect='Đổi '+t.reward_count_to_convert+' phần thưởng sang RLT';
-    else if(t.extra_loot_percent!==undefined)effect='Phần thưởng bổ sung +'+t.extra_loot_percent+'%';
-    else if(t.rest_time_change_minutes_per_hour!==undefined)effect=t.rest_time_change_minutes_per_hour+' phút nghỉ/giờ thám hiểm';
-    html+='<tr><td>'+esc(t.tier)+'</td><td>'+esc(effect||'Xem mô tả kỹ năng tối thượng')+'</td><td>'+esc(t.charge_points??'—')+'</td></tr>';
-   }html+='</tbody></table></div>';
-  }html+='</div>';
+  if(u.tiers?.length){
+   const effects=u.tiers.map(t=>{
+    if(t.miners_raw_power_multiplier!==undefined)return 'Power gốc miner ×'+t.miners_raw_power_multiplier;
+    if(t.rest_skip_hamsters!==undefined)return 'Bỏ qua thời gian nghỉ của tối đa '+t.rest_skip_hamsters+' hamster';
+    if(t.reward_count!==undefined)return t.reward_count+' phần thưởng'+(u.multiplier?' ×'+u.multiplier:'');
+    if(t.reward_count_to_convert!==undefined)return 'Đổi '+t.reward_count_to_convert+' phần thưởng sang RLT';
+    if(t.extra_loot_percent!==undefined)return 'Phần thưởng bổ sung +'+t.extra_loot_percent+'%';
+    if(t.rest_time_change_minutes_per_hour!==undefined)return t.rest_time_change_minutes_per_hour+' phút nghỉ/giờ thám hiểm';
+    return '';
+   });
+   const showEffects=effects.some(Boolean);
+   html+='<div class="scroll"><table><thead><tr><th>Bậc</th>'+(showEffects?'<th>Hiệu ứng</th>':'')+'<th>Điểm sạc</th></tr></thead><tbody>';
+   for(const [i,t] of u.tiers.entries()){
+    html+='<tr><td>'+esc(t.tier)+'</td>'+(showEffects?'<td>'+esc(effects[i])+'</td>':'')+'<td>'+esc(t.charge_points??'—')+'</td></tr>';
+   }
+   html+='</tbody></table></div>';
+  }
+  html+='</div>';
  }
- if (p.sourceAbilities?.length) {
-  html+='<h3>Kỹ năng ghi nhận từ nguồn</h3><ul>'+p.sourceAbilities.map(value=>'<li>'+esc(value)+'</li>').join('')+'</ul>';
- }
- const sets=catalog.sets.filter(s=>s.members.includes(p.id));html+='<h3>Set liên quan</h3>';
- if(!sets.length)html+='<p class="help">Chưa có set được ghi nhận cho hamster này trong danh mục.</p>';
+ const sets=catalog.sets.filter(s=>s.members.includes(p.id));
+ if(sets.length)html+='<h3>Set liên quan</h3>';
  for(const s of sets){
   html+='<div class="hamster-set"><b>'+esc(s.name)+'</b><div class="hl-members">'+s.members.map(lookupMemberLink).join('')+'</div><div class="scroll"><table><thead><tr><th>Mốc</th><th>Số thành viên</th><th>Hiệu ứng cộng thêm</th><th>Thưởng</th></tr></thead><tbody>';
   for(const l of s.levels){const amount=l.increment_percent??l.increment_value;let effect=(LOOKUP_LABELS[l.effect]||l.effect)+' '+lookupValue(amount,'increment_percent' in l?'percent':l.unit==='minutes'?'phút':l.unit);if(l.effect==='rest_restore')effect='Hồi '+l.increment_value+' phút nghỉ cho các hamster trong bộ khi một thành viên đi thám hiểm.';
@@ -4635,7 +4633,7 @@ function hamsterCatalogCard(p, owned) {
  return `<article class="hc-card">
   <div class="hc-card-top"><h3>${esc(p.name)}</h3><span class="hc-generation">Gen ${esc(p.generation ?? '—')}</span></div>
   <dl class="hc-stats">${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value ?? '—')}</dd></div>`).join('')}</dl>
-  ${!abilities && p.skills_source_status === 'no_abilities' ? '' : '<p class="hc-skills">'+esc(abilities || 'Chưa có thông tin kỹ năng')+'</p>'}
+  ${abilities ? '<p class="hc-skills">'+esc(abilities)+'</p>' : ''}
   ${p.ultimate ? `<p class="hc-ultimate-label">Ultimate · ${esc(HAMSTER_LABELS[p.ultimate.type] || p.ultimate.type)}</p>` : ''}
   <div class="hc-card-actions">
    <button type="button" class="secondary" data-lookup-hamster="${esc(p.id)}" aria-label="Chi tiết ${esc(p.name)}">Chi tiết</button>
@@ -4646,7 +4644,10 @@ function hamsterCatalogCard(p, owned) {
 }
 
 function renderHamsterCatalogSets(owned) {
- $('hc-sets').innerHTML = activeHamsterSets().map(({set, count}) => {
+ const sets=activeHamsterSets();
+ $('hc-sets-section').hidden = !sets.length;
+ document.querySelector('[data-hc-jump="hc-sets-section"]').hidden = !sets.length;
+ $('hc-sets').innerHTML = sets.map(({set, count}) => {
   const members = set.members.map(id => {
    const record = hamsterRecord(id);
    const label = (owned.has(id) ? '✓ ' : '') + (record?.name || id);

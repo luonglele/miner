@@ -2258,8 +2258,7 @@
           "type": "overtime_duty",
           "value": 15,
           "unit": "percent",
-          "raw_text": "Overtime Duty 15%",
-          "description": "RollerCoin công bố mức 15% cho Overtime Duty."
+          "raw_text": "Overtime Duty 15%"
         }
       ],
       "ultimate": {
@@ -2308,7 +2307,7 @@
         "type": "chests_multiplier",
         "raw_text": "Chests Multiplier (Overcharged)",
         "charge_points": null,
-        "description": "Có cơ hội nhân phần thưởng rương khi dùng Ultimate. Bài công bố ghi điểm sạc theo bậc.",
+        "description": "Có cơ hội nhân phần thưởng rương khi dùng Ultimate.",
         "tiers": [
           {
             "tier": 1,
@@ -2523,10 +2522,7 @@
             "rest_skip_hamsters": 20
           }
         ]
-      },
-      "sourceAbilities": [
-        "RollerCoin công bố thưởng Freon tối đa 1250% khi đã nâng cấp đầy đủ."
-      ]
+      }
     }
   ],
   "sets": [],
@@ -2560,5 +2556,5 @@
       "matched_base_stats_count": 40
     }
   ],
-  "catalog_revision": 1
+  "catalog_revision": 3
 }
