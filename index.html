@@ -404,7 +404,7 @@
 </style>
 <link rel="manifest" href="./freon.webmanifest">
 <link rel="apple-touch-icon" href="./freon-icon.png">
-<script src="./freon-push.js?v=20261215-notices" defer></script>
+<script src="./freon-push.js?v=20261215-pushretry" defer></script>
 <style>
 .rc-room-import{padding:12px;border:1px solid #38506e;border-radius:10px;margin:10px 0 16px}
 .rc-room-import h3{margin:0 0 10px}
@@ -463,10 +463,12 @@
 .notice-table td small:empty,#notice-status:empty{display:none}
 .notice-table [data-error],#notice-status{color:#ffb2a7}
 .notice-table input,.notice-table select{min-width:0;width:100%;margin:0}
-.notice-actions,.notice-frequency{display:flex;align-items:center;gap:8px}
+.notice-actions,.notice-duration-part{display:flex;align-items:center;gap:8px}
+.notice-duration-part+.notice-duration-part{margin-top:6px}
+.notice-unit{color:#a9bedc}
 .notice-table input[type="number"]{width:4.5rem;padding-inline:7px}
-.notice-frequency select{flex:none;width:5.25rem;padding-inline:8px}
-.notice-frequency input[hidden]{display:none}
+.notice-duration-part select{flex:none;width:5.25rem;padding-inline:8px}
+.notice-duration-part input:disabled{opacity:.65}
 .notice-actions button{white-space:nowrap}
 .notice-mobile{display:none}
 .notice-settings details{margin:0}
@@ -881,7 +883,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       <section class="panel" aria-label="Các lịch thông báo">
         <div class="notice-scroll">
           <table class="notice-table" aria-label="Lịch báo về điện thoại">
-            <thead><tr><th scope="col">Nội dung thông báo</th><th scope="col">Tần suất thông báo</th><th scope="col">Thông báo trước … phút</th><th scope="col">Sau bao lâu</th><th scope="col">Thao tác</th></tr></thead>
+            <thead><tr><th scope="col">Nội dung thông báo</th><th scope="col">Tần suất lặp lại</th><th scope="col">Thông báo trước … phút</th><th scope="col">Sau bao lâu</th><th scope="col">Thao tác</th></tr></thead>
             <tbody id="notice-rows"></tbody>
           </table>
         </div>
@@ -892,18 +894,26 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <tr>
           <td><span class="notice-mobile">Nội dung thông báo</span><input aria-label="Nội dung thông báo" maxlength="160" data-field="text"></td>
           <td>
-            <span class="notice-mobile">Tần suất thông báo</span>
-            <div class="notice-frequency">
-              <input type="number" min="1" max="525600" step="1" inputmode="numeric" aria-label="Tần suất thông báo" data-field="value">
-              <select aria-label="Đơn vị tần suất" data-field="unit"><option value="none">Không</option><option value="minutes">phút</option><option value="hours">giờ</option><option value="days">ngày</option></select>
+            <span class="notice-mobile">Tần suất lặp lại</span>
+            <div class="notice-duration-part">
+              <input type="number" min="0" max="8760" step="1" inputmode="numeric" aria-label="Tần suất lặp lại theo giờ" data-field="frequencyHours">
+              <select aria-label="Chế độ lặp lại" data-field="unit"><option value="hours">giờ</option><option value="none">Không</option></select>
+            </div>
+            <div class="notice-duration-part">
+              <input type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Tần suất lặp lại theo phút" data-field="frequencyMinutes">
+              <span class="notice-unit">phút</span>
             </div>
           </td>
           <td><span class="notice-mobile">Thông báo trước … phút</span><input type="number" min="0" max="525599" step="1" inputmode="numeric" aria-label="Thông báo trước bao nhiêu phút" data-field="lead"></td>
           <td>
             <span class="notice-mobile">Sau bao lâu</span>
-            <div class="notice-frequency">
-              <input type="number" min="1" max="525600" step="1" inputmode="numeric" aria-label="Sau bao lâu" data-field="delayValue">
-              <select aria-label="Đơn vị thời gian chờ" data-field="delayUnit"><option value="minutes">phút</option><option value="hours">giờ</option><option value="days">ngày</option></select>
+            <div class="notice-duration-part">
+              <input type="number" min="0" max="8760" step="1" inputmode="numeric" aria-label="Sau bao nhiêu giờ" data-field="delayHours">
+              <span class="notice-unit">giờ</span>
+            </div>
+            <div class="notice-duration-part">
+              <input type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Sau bao nhiêu phút" data-field="delayMinutes">
+              <span class="notice-unit">phút</span>
             </div>
           </td>
           <td><div class="notice-actions"><button type="button" data-action="toggle">Bắt đầu</button><button type="button" class="secondary" aria-label="Xóa thông báo" data-action="remove">×</button></div><small data-next></small><small data-error role="status"></small></td>
@@ -8116,9 +8126,21 @@ const FreonRotation = (() => {
     } catch {}
   }
 
+  function splitDuration(value, unit) {
+    const total = Number(value) * units[unit];
+    if (value == null || value === '' || !Number.isSafeInteger(total)) return ['', ''];
+    return [Math.floor(total / 60), total % 60];
+  }
+
   function scheduleFields(item) {
+    if (Object.hasOwn(item, 'frequencyHours')) return item;
     const {id, text, value, unit, lead, delayValue, delayUnit} = item;
-    return {id, text, value:value ?? '', unit, lead, delayValue:delayValue ?? '', delayUnit:delayUnit ?? 'hours'};
+    const [frequencyHours, frequencyMinutes] = splitDuration(value, unit);
+    const [delayHours, delayMinutes] = splitDuration(delayValue, delayUnit ?? 'hours');
+    return {
+      id, text, unit:unit === 'none' ? 'none' : 'hours', lead,
+      frequencyHours, frequencyMinutes, delayHours, delayMinutes,
+    };
   }
 
   function paint(entry) {
@@ -8126,8 +8148,8 @@ const FreonRotation = (() => {
     for (const control of row.querySelectorAll('[data-field]')) {
       const field = control.dataset.field;
       control.value = data[field];
-      control.disabled = !!active || unresolved || waiting;
-      if (field === 'value') control.hidden = data.unit === 'none';
+      control.disabled = !!active || unresolved || waiting
+        || (data.unit === 'none' && (field === 'frequencyHours' || field === 'frequencyMinutes'));
     }
     const toggle = row.querySelector('[data-action="toggle"]');
     toggle.disabled = waiting;
@@ -8208,24 +8230,30 @@ const FreonRotation = (() => {
     return row;
   }
 
-  function scheduleError(data) {
-    const frequency = Number(data.value);
-    const lead = Number(data.lead);
-    const repeat = data.unit !== 'none';
-    const interval = repeat ? frequency * units[data.unit] : null;
-    const delayValue = Number(data.delayValue);
-    const delay = data.delayValue === '' ? interval : delayValue * units[data.delayUnit];
-    if (!data.text.trim()) return 'Nhập nội dung thông báo.';
-    if (repeat && (!Number.isSafeInteger(frequency) || !Number.isSafeInteger(interval) || interval < 1 || interval > 525600)) {
-      return 'Nhập tần suất từ 1 phút đến 365 ngày.';
+  function durationMinutes(hours, minutes) {
+    if (hours === '' && minutes === '') return null;
+    const h = Number(hours), m = Number(minutes);
+    const total = h * 60 + m;
+    if (!Number.isSafeInteger(h) || h < 0 || !Number.isSafeInteger(m) || m < 0 || m > 59 || total < 1 || total > 525600) {
+      return NaN;
     }
-    if (!Number.isSafeInteger(delay) || delay < 1 || delay > 525600 || (data.delayValue !== '' && !Number.isSafeInteger(delayValue))) {
-      return 'Nhập “Sau bao lâu” từ 1 phút đến 365 ngày.';
+    return total;
+  }
+
+  function schedulePayload(data) {
+    const {id, text, unit, lead, frequencyHours, frequencyMinutes, delayHours, delayMinutes} = data;
+    const repeat = unit !== 'none';
+    const value = repeat ? durationMinutes(frequencyHours, frequencyMinutes) : null;
+    const delayValue = durationMinutes(delayHours, delayMinutes);
+    if (!text.trim()) throw Error('Nhập nội dung thông báo.');
+    if (repeat && !Number.isSafeInteger(value)) throw Error('Nhập tần suất lặp lại hợp lệ. Ô phút nhận từ 0 đến 59.');
+    const delay = delayValue ?? value;
+    if (!Number.isSafeInteger(delay)) throw Error('Nhập “Sau bao lâu” hợp lệ. Ô phút nhận từ 0 đến 59.');
+    const leadMinutes = Number(lead);
+    if (lead === '' || !Number.isSafeInteger(leadMinutes) || leadMinutes < 0 || leadMinutes > delay || (repeat && leadMinutes >= value)) {
+      throw Error('Số phút báo trước phải trong thời gian chờ và nhỏ hơn tần suất lặp.');
     }
-    if (data.lead === '' || !Number.isSafeInteger(lead) || lead < 0 || lead > delay || (repeat && lead >= interval)) {
-      return 'Số phút báo trước phải trong thời gian chờ và nhỏ hơn tần suất lặp.';
-    }
-    return '';
+    return {id, text, value, unit:repeat ? 'minutes' : 'none', lead:leadMinutes, delayValue, delayUnit:'minutes'};
   }
 
   async function toggle(entry) {
@@ -8243,10 +8271,11 @@ const FreonRotation = (() => {
       return;
     }
     const stopping = !!entry.active || entry.unresolved;
+    let payload;
     if (!stopping) {
-      const error = scheduleError(entry.data);
-      if (error) { errorText.textContent = error; return; }
-      if (!supportsDelay && (entry.data.unit === 'none' || entry.data.delayValue !== '')) {
+      try { payload = schedulePayload(entry.data); }
+      catch (error) { errorText.textContent = error.message; return; }
+      if (!supportsDelay && (payload.unit === 'none' || payload.delayValue !== null)) {
         errorText.textContent = 'Cần cập nhật dịch vụ thông báo để dùng lịch này.';
         return;
       }
@@ -8262,11 +8291,7 @@ const FreonRotation = (() => {
         await push.stopReminder(entry.data.id);
         entry.active = null;
       } else {
-        const {id,text,value,unit,lead,delayValue,delayUnit} = entry.data;
-        entry.active = await push.startReminder({
-          id,text,value:unit === 'none' ? null : Number(value),unit,lead:Number(lead),
-          delayValue:delayValue === '' ? null : Number(delayValue),delayUnit,
-        });
+        entry.active = await push.startReminder(payload);
         entry.completed = null;
       }
       entry.unresolved = false;
