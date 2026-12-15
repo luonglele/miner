@@ -1,7 +1,7 @@
 {
   "id": "./?app=freon",
-  "name": "Lượng chơi RC",
-  "short_name": "Lượng chơi RC",
+  "name": "Bị RC chơi",
+  "short_name": "Bị RC chơi",
   "start_url": "./?page=freon",
   "scope": "./",
   "display": "standalone",
