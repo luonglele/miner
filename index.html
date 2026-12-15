@@ -7798,7 +7798,9 @@ const FreonRotation = (() => {
   const records = new Map(Array.isArray(previous) ? previous.filter(entry => /^[A-Z0-9]{2,6}$/.test(entry?.coin) &&
    Number.isInteger(entry.discount) && entry.discount > 0 && entry.discount < 100).map(entry => [entry.coin, entry]) : []);
   const active = discountOffers.filter(entry => Date.parse(entry.endsAt) > now);
-  for (const entry of [...active, ...eventExchangeAnnouncements(event, now)]) {
+  const eventOffers = Array.isArray(event.exchangeOffers) ? event.exchangeOffers.filter(entry =>
+   /^[A-Z0-9]{2,6}$/.test(entry?.coin) && Number.isInteger(entry.discount) && entry.discount > 0 && entry.discount < 100) : [];
+  for (const entry of [...eventOffers, ...eventExchangeAnnouncements(event, now), ...active]) {
    if (!records.has(entry.coin)) records.set(entry.coin, {coin:entry.coin, discount:entry.discount});
   }
   const offers = [...records.values()];
