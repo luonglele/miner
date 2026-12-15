@@ -1,10 +1,13 @@
 {
   "schema_version": 3,
-  "catalog_version": "2026-11-23-all-submitted",
-  "source_policy": "screenshots_and_cited_web_sources",
+  "catalog_version": "2026-12-15-public-web",
+  "source_policy": "public_web_catalogs_only",
   "hamsters": [
     {
       "id": "cowham",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
       "name": "Cowham",
       "generation": 1,
       "base_stats": {
@@ -13,27 +16,16 @@
         "luck": 40,
         "sum": 110
       },
-      "source_id": "122509",
-      "record_status": "transcribed_from_screenshot",
-      "level": null,
-      "ultimate": null,
-      "ultimate_status": "not_shown",
-      "direct_mining_effect_status": "not_shown_in_supplied_abilities",
-      "abilities": [
-        {
-          "id": "cowham_experience",
-          "type": "experience",
-          "value": 10,
-          "unit": "percent",
-          "raw_text": "10% Experience",
-          "level_scaling": null,
-          "source_id": "122509",
-          "mechanics_status": "label_and_value_transcribed"
-        }
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
       ]
     },
     {
       "id": "guile",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
       "name": "Guile",
       "generation": 1,
       "base_stats": {
@@ -42,27 +34,16 @@
         "luck": 20,
         "sum": 100
       },
-      "source_id": "122528",
-      "record_status": "transcribed_from_screenshot",
-      "level": null,
-      "ultimate": null,
-      "ultimate_status": "not_shown",
-      "direct_mining_effect_status": "not_shown_in_supplied_abilities",
-      "abilities": [
-        {
-          "id": "guile_survival",
-          "type": "survival",
-          "value": 5,
-          "unit": "percent",
-          "raw_text": "5% Survival",
-          "level_scaling": null,
-          "source_id": "122528",
-          "mechanics_status": "label_and_value_transcribed"
-        }
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
       ]
     },
     {
       "id": "big_daddy",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
       "name": "Big Daddy",
       "generation": 1,
       "base_stats": {
@@ -71,26 +52,937 @@
         "luck": 50,
         "sum": 190
       },
-      "source_id": "122551",
-      "record_status": "transcribed_from_screenshot",
-      "level": null,
-      "ultimate": null,
-      "ultimate_status": "not_shown",
-      "direct_mining_effect_status": "not_shown_in_supplied_abilities",
-      "abilities": [
-        {
-          "id": "big_daddy_rest_time",
-          "type": "rest_time",
-          "value": -50,
-          "unit": "percent",
-          "raw_text": "-50% Rest Time",
-          "level_scaling": null,
-          "source_id": "122551",
-          "mechanics_status": "label_and_value_transcribed"
-        }
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
       ]
     },
     {
       "id": "the_dracula",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
       "name": "The Dracula",
       "generation": 1,
+      "base_stats": {
+        "health": 10,
+        "strength": 50,
+        "luck": 90,
+        "sum": 150
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "the_hamster",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "The Hamster",
+      "generation": 1,
+      "base_stats": {
+        "health": 20,
+        "strength": 10,
+        "luck": 20,
+        "sum": 50
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "naughty_claus",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Naughty Claus",
+      "generation": 1,
+      "base_stats": {
+        "health": 85,
+        "strength": 45,
+        "luck": 55,
+        "sum": 185
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "uncle",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Uncle",
+      "generation": 1,
+      "base_stats": {
+        "health": 85,
+        "strength": 85,
+        "luck": 30,
+        "sum": 200
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "birthday_bob",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Birthday Bob",
+      "generation": 1,
+      "base_stats": {
+        "health": 30,
+        "strength": 30,
+        "luck": 10,
+        "sum": 70
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "valkirita",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Valkirita",
+      "generation": 1,
+      "base_stats": {
+        "health": 90,
+        "strength": 90,
+        "luck": 25,
+        "sum": 205
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "banjo_walker",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Banjo Walker",
+      "generation": 1,
+      "base_stats": {
+        "health": 65,
+        "strength": 30,
+        "luck": 80,
+        "sum": 175
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "dusty_mcuncle",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Dusty McUncle",
+      "generation": 1,
+      "base_stats": {
+        "health": 80,
+        "strength": 80,
+        "luck": 40,
+        "sum": 200
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "mamita",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Mamita",
+      "generation": 1,
+      "base_stats": {
+        "health": 85,
+        "strength": 30,
+        "luck": 85,
+        "sum": 200
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "mr_jack",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Mr. Jack",
+      "generation": 1,
+      "base_stats": {
+        "health": 25,
+        "strength": 25,
+        "luck": 15,
+        "sum": 65
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "lucky_red",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Lucky Red",
+      "generation": 2,
+      "base_stats": {
+        "health": 70,
+        "strength": 80,
+        "luck": 50,
+        "sum": 200
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "sir_catch_a_lot",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Sir Catch-a-Lot",
+      "generation": 2,
+      "base_stats": {
+        "health": 45,
+        "strength": 75,
+        "luck": 95,
+        "sum": 215
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "kitsumi",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Kitsumi",
+      "generation": 2,
+      "base_stats": {
+        "health": 90,
+        "strength": 40,
+        "luck": 90,
+        "sum": 220
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "plague_dancer",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Plague Dancer",
+      "generation": 2,
+      "base_stats": {
+        "health": 25,
+        "strength": 90,
+        "luck": 80,
+        "sum": 195
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "anomaly",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Anomaly",
+      "generation": 2,
+      "base_stats": {
+        "health": 60,
+        "strength": 60,
+        "luck": 40,
+        "sum": 160
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "lord_hexron",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Lord Hexron",
+      "generation": 2,
+      "base_stats": {
+        "health": 85,
+        "strength": 85,
+        "luck": 35,
+        "sum": 205
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "partello",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Partello",
+      "generation": 2,
+      "base_stats": {
+        "health": 20,
+        "strength": 35,
+        "luck": 35,
+        "sum": 90
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "hammy_hooks",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Hammy Hooks",
+      "generation": 2,
+      "base_stats": {
+        "health": 80,
+        "strength": 80,
+        "luck": 45,
+        "sum": 205
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "goodncle",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Goodncle",
+      "generation": 2,
+      "base_stats": {
+        "health": 60,
+        "strength": 40,
+        "luck": 80,
+        "sum": 180
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "badncle",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Badncle",
+      "generation": 2,
+      "base_stats": {
+        "health": 60,
+        "strength": 80,
+        "luck": 40,
+        "sum": 180
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "joga_bonito",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Joga Bonito",
+      "generation": 2,
+      "base_stats": {
+        "health": 70,
+        "strength": 90,
+        "luck": 50,
+        "sum": 210
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "eliza_bit",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Eliza Bit",
+      "generation": 2,
+      "base_stats": {
+        "health": 80,
+        "strength": 20,
+        "luck": 80,
+        "sum": 180
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "davy_coins",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Davy Coins",
+      "generation": 2,
+      "base_stats": {
+        "health": 80,
+        "strength": 90,
+        "luck": 30,
+        "sum": 200
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "uncle_azoth",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Uncle'Azoth",
+      "generation": 3,
+      "base_stats": {
+        "health": 85,
+        "strength": 85,
+        "luck": 60,
+        "sum": 230
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "captain_jack_pot",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Captain Jack Pot",
+      "generation": 3,
+      "base_stats": {
+        "health": 65,
+        "strength": 60,
+        "luck": 95,
+        "sum": 220
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "gordon_hamzy",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Gordon Hamzy",
+      "generation": 2,
+      "base_stats": {
+        "health": 70,
+        "strength": 85,
+        "luck": 55,
+        "sum": 210
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "solaire",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "SOLaire",
+      "generation": 2,
+      "base_stats": {
+        "health": 35,
+        "strength": 70,
+        "luck": 70,
+        "sum": 175
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "lady_minerra",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Lady Minerra",
+      "generation": 2,
+      "base_stats": {
+        "health": 80,
+        "strength": 70,
+        "luck": 55,
+        "sum": 205
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "jack_o_mine",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Jack O’Mine",
+      "generation": 2,
+      "base_stats": {
+        "health": 70,
+        "strength": 60,
+        "luck": 90,
+        "sum": 220
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "chillz",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Chillz",
+      "generation": 2,
+      "base_stats": {
+        "health": 75,
+        "strength": 35,
+        "luck": 65,
+        "sum": 175
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "bb_smoke",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "BB Smoke",
+      "generation": 2,
+      "base_stats": {
+        "health": 50,
+        "strength": 70,
+        "luck": 90,
+        "sum": 210
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "cuscuz",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Cuscuz",
+      "generation": 3,
+      "base_stats": {
+        "health": 90,
+        "strength": 75,
+        "luck": 90,
+        "sum": 255
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "gfeast",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "GFeast",
+      "generation": 3,
+      "base_stats": {
+        "health": 70,
+        "strength": 95,
+        "luck": 95,
+        "sum": 260
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "homie_hamtana",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "name": "Homie Hamtana",
+      "generation": 3,
+      "base_stats": {
+        "health": 65,
+        "strength": 85,
+        "luck": 85,
+        "sum": 235
+      },
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "live_frosty",
+      "abilities": [
+        {
+          "id": "frosty_experience",
+          "type": "experience",
+          "value": 50,
+          "unit": "percent"
+        },
+        {
+          "id": "frosty_overtime_duty",
+          "type": "overtime_duty",
+          "value": 15,
+          "unit": "percent",
+          "raw_text": "Overtime Duty 15%",
+          "description": "RollerCoin công bố mức 15% cho Overtime Duty."
+        }
+      ],
+      "ultimate": {
+        "type": "common_parts_reward",
+        "charge_points": 24,
+        "raw_text": "Common Parts Chest"
+      },
+      "name": "Frosty",
+      "generation": 2,
+      "base_stats": {
+        "health": 15,
+        "strength": 35,
+        "luck": 50,
+        "sum": 100
+      },
+      "source_id": "rollercoin-slope-to-the-top",
+      "record_status": "verified_from_official_announcement",
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "live_deerham",
+      "abilities": [
+        {
+          "id": "deerham_local_expert",
+          "type": "local_expert",
+          "value": null,
+          "description": "Khi tính tỷ lệ sống sót, độ khó trên 5 được tính như độ khó 5."
+        },
+        {
+          "id": "deerham_season_xp_chest",
+          "type": "season_xp_chest",
+          "value": null,
+          "description": "Nhận thêm một rương XP mùa sau chuyến thám hiểm thành công."
+        },
+        {
+          "id": "deerham_expedition_time",
+          "type": "expedition_time",
+          "value": -25,
+          "unit": "percent"
+        }
+      ],
+      "ultimate": {
+        "type": "chests_multiplier",
+        "raw_text": "Chests Multiplier (Overcharged)",
+        "charge_points": null,
+        "description": "Có cơ hội nhân phần thưởng rương khi dùng Ultimate. Bài công bố ghi điểm sạc theo bậc.",
+        "tiers": [
+          {
+            "tier": 1,
+            "charge_points": 18
+          },
+          {
+            "tier": 2,
+            "charge_points": 24
+          },
+          {
+            "tier": 3,
+            "charge_points": 30
+          }
+        ]
+      },
+      "name": "Deerham",
+      "generation": 2,
+      "base_stats": {
+        "health": 40,
+        "strength": 60,
+        "luck": 80,
+        "sum": 180
+      },
+      "source_id": "rollercoin-slope-to-the-top",
+      "record_status": "verified_from_official_announcement",
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-calculator"
+      ]
+    },
+    {
+      "id": "hamageddon",
+      "name": "Hamageddon",
+      "generation": 3,
+      "base_stats": {
+        "health": 90,
+        "strength": 100,
+        "luck": 60,
+        "sum": 250
+      },
+      "level": 50,
+      "starting_level": 50,
+      "record_status": "verified_from_official_announcement",
+      "source_id": "rollercoin-meet-hamageddon",
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters",
+        "rollercoin-meet-hamageddon"
+      ],
+      "ability_model": "builder_choices_not_simultaneous_passives",
+      "abilities": [],
+      "builder": {
+        "basic_level_min": 50,
+        "slots": [
+          {
+            "slot": 1,
+            "selection": "exactly_one_option",
+            "options": [
+              {
+                "id": "build_1",
+                "name": "10% cơ hội nhân 5 phần thưởng",
+                "effects": [
+                  {
+                    "id": "hamageddon_slot1_build_1_1",
+                    "type": "lucky_haul",
+                    "value": 10,
+                    "unit": "percent",
+                    "role": "buff",
+                    "source_id": "rollercoin-meet-hamageddon",
+                    "loot_multiplier": 5,
+                    "description": "Sau chuyến thám hiểm thành công, có 10% cơ hội nhân 5 phần thưởng."
+                  }
+                ]
+              },
+              {
+                "id": "build_2",
+                "name": "1% cơ hội nhân 45 phần thưởng",
+                "effects": [
+                  {
+                    "id": "hamageddon_slot1_build_2_1",
+                    "type": "lucky_haul",
+                    "value": 1,
+                    "unit": "percent",
+                    "role": "buff",
+                    "source_id": "rollercoin-meet-hamageddon",
+                    "loot_multiplier": 45,
+                    "description": "Sau chuyến thám hiểm thành công, có 1% cơ hội nhân 45 phần thưởng."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "slot": 2,
+            "selection": "exactly_one_option",
+            "options": [
+              {
+                "id": "build_1",
+                "name": "Build 1",
+                "effects": [
+                  {
+                    "id": "hamageddon_slot2_build_1_1",
+                    "type": "extra_loot",
+                    "value": 50,
+                    "unit": "percent",
+                    "role": "buff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  },
+                  {
+                    "id": "hamageddon_slot2_build_1_2",
+                    "type": "rest_time",
+                    "value": 25,
+                    "unit": "percent",
+                    "role": "debuff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  }
+                ]
+              },
+              {
+                "id": "build_2",
+                "name": "Build 2",
+                "effects": [
+                  {
+                    "id": "hamageddon_slot2_build_2_1",
+                    "type": "rest_time",
+                    "value": -50,
+                    "unit": "percent",
+                    "role": "buff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  },
+                  {
+                    "id": "hamageddon_slot2_build_2_2",
+                    "type": "extra_loot",
+                    "value": -30,
+                    "unit": "percent",
+                    "role": "debuff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "slot": 3,
+            "selection": "exactly_one_option",
+            "options": [
+              {
+                "id": "build_1",
+                "name": "Build 1",
+                "effects": [
+                  {
+                    "id": "hamageddon_slot3_build_1_1",
+                    "type": "expedition_time",
+                    "value": -30,
+                    "unit": "percent",
+                    "role": "buff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  },
+                  {
+                    "id": "hamageddon_slot3_build_1_2",
+                    "type": "survival",
+                    "value": -8,
+                    "unit": "percent",
+                    "role": "debuff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  }
+                ]
+              },
+              {
+                "id": "build_2",
+                "name": "Build 2",
+                "effects": [
+                  {
+                    "id": "hamageddon_slot3_build_2_1",
+                    "type": "survival",
+                    "value": 8,
+                    "unit": "percent",
+                    "role": "buff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  },
+                  {
+                    "id": "hamageddon_slot3_build_2_2",
+                    "type": "expedition_time",
+                    "value": 30,
+                    "unit": "percent",
+                    "role": "debuff",
+                    "source_id": "rollercoin-meet-hamageddon"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ultimate": {
+        "type": "rest_skipper",
+        "charge_points": null,
+        "description": "Khi nhận thưởng thám hiểm, xóa thời gian nghỉ còn lại của một số hamster trong kho, ưu tiên những con còn phải nghỉ lâu nhất.",
+        "tiers": [
+          {
+            "tier": 1,
+            "charge_points": 20,
+            "rest_skip_hamsters": 3
+          },
+          {
+            "tier": 2,
+            "charge_points": 30,
+            "rest_skip_hamsters": 8
+          },
+          {
+            "tier": 3,
+            "charge_points": 42,
+            "rest_skip_hamsters": 20
+          }
+        ]
+      },
+      "sourceAbilities": [
+        "RollerCoin công bố thưởng Freon tối đa 1250% khi đã nâng cấp đầy đủ."
+      ]
+    }
+  ],
+  "sets": [],
+  "sources": [
+    {
+      "id": "rollercoin-calculator",
+      "kind": "community_hamster_catalog",
+      "title": "RollerCoin Calculator",
+      "url": "https://rollercoincalculator.app/en/hamsters"
+    },
+    {
+      "id": "rollercoin-slope-to-the-top",
+      "kind": "official_rollercoin_blog",
+      "url": "https://rollercoin.com/blog/new-season-slope-to-the-top",
+      "title": "New Season: Slope to the Top",
+      "checked_on": "2026-12-15"
+    },
+    {
+      "id": "rollercoin-meet-hamageddon",
+      "kind": "official_rollercoin_blog",
+      "url": "https://rollercoin.com/blog/meet-hamageddon",
+      "title": "Meet Hamageddon: Dunesday Is Coming",
+      "checked_on": "2026-12-15"
+    },
+    {
+      "id": "minaryganar-hamsters",
+      "kind": "community_hamster_catalog",
+      "url": "https://minaryganar.com/rollercoin/hamsters/?lang=vi",
+      "title": "Minar y Ganar – Hamsters",
+      "checked_on": "2026-12-15",
+      "matched_base_stats_count": 40
+    }
+  ]
+}
