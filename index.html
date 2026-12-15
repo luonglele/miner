@@ -452,32 +452,35 @@
 @media(max-width:950px){.sp-overview{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style id="notice-style">
-.notice-scroll{overflow-x:auto;margin-bottom:12px}
+.notice-scroll{container-type:inline-size;overflow-x:auto;margin-bottom:12px}
 .notice-table{width:100%;table-layout:fixed}
-.notice-table th,.notice-table td{text-align:left;padding:8px;border-bottom:1px solid #304564;vertical-align:top}
-.notice-table th:first-child{width:26%}
-.notice-table th:nth-child(2),.notice-table th:nth-child(4){width:19%}
-.notice-table th:nth-child(3){width:16%}
+.notice-table th,.notice-table td{text-align:left;padding:9px 12px;border-bottom:1px solid #304564;vertical-align:top}
+.notice-table th{white-space:normal;line-height:1.35;vertical-align:middle}
+.notice-table th:first-child{width:23%}
+.notice-table th:nth-child(2),.notice-table th:nth-child(4){width:20%}
+.notice-table th:nth-child(3){width:21%}
 .notice-table td small{display:block;margin-top:5px;color:#a9bedc}
 .notice-table td small:empty,#notice-status:empty{display:none}
 .notice-table [data-error],#notice-status{color:#ffb2a7}
 .notice-table input,.notice-table select{min-width:0;width:100%;margin:0}
-.notice-actions,.notice-frequency{display:flex;align-items:center;gap:6px}
-.notice-frequency select{width:auto}
+.notice-actions,.notice-frequency{display:flex;align-items:center;gap:8px}
+.notice-table input[type="number"]{width:4.5rem;padding-inline:7px}
+.notice-frequency select{flex:none;width:5.25rem;padding-inline:8px}
 .notice-frequency input[hidden]{display:none}
 .notice-actions button{white-space:nowrap}
 .notice-mobile{display:none}
 .notice-settings details{margin:0}
 .notice-settings .fr-actions,.notice-settings .fr-recharge{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .notice-settings :is(p,summary){color:#aec3dc}
-@media(max-width:800px){
+@container(max-width:860px){
   .notice-table,.notice-table tbody{display:block}
   .notice-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .notice-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid #304564}
+  .notice-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:12px 0;border-bottom:1px solid #304564}
   .notice-table td{display:block;padding:0;border:0}
   .notice-table td:first-child,.notice-table td:last-child{grid-column:1/-1}
-  .notice-mobile{display:block;margin:0 0 4px;font-size:13px}
+  .notice-mobile{display:block;margin:0 0 6px;font-size:13px;white-space:normal}
 }
+@container(max-width:305px){.notice-table tr{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head><body>
 
@@ -494,10 +497,10 @@
       <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
       <a href="?page=event" data-guild-route="event" aria-controls="guild-event"><span class="guild-icon" aria-hidden="true">▦</span>Event</a>
       <a href="?page=season-pass" data-guild-route="season-pass" aria-controls="guild-season-pass"><span class="guild-icon" aria-hidden="true">◇</span>Season Pass</a>
-      <a href="?page=thu-nhap" data-guild-route="thu-nhap" aria-controls="guild-thu-nhap"><span class="guild-icon" aria-hidden="true">▤</span>Thu nhập</a>
       <a href="?page=block-reward" data-guild-route="block-reward" aria-controls="guild-block-reward"><span class="guild-icon" aria-hidden="true">◈</span>Block Reward</a>
-      <a href="?page=thong-bao" data-guild-route="thong-bao" aria-controls="guild-thong-bao"><span class="guild-icon" aria-hidden="true">🔔</span>Thông báo</a>
       <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
+      <a href="?page=thu-nhap" data-guild-route="thu-nhap" aria-controls="guild-thu-nhap"><span class="guild-icon" aria-hidden="true">▤</span>Thu nhập</a>
+      <a href="?page=thong-bao" data-guild-route="thong-bao" aria-controls="guild-thong-bao"><span class="guild-icon" aria-hidden="true">🔔</span>Thông báo</a>
     </nav>
   </div>
   <main class="guild-main">
@@ -534,14 +537,15 @@
             <div><strong>Season Pass</strong><p>Tính giá Auto Complete và số ngày đạt cấp mục tiêu.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
-          <li><a class="guild-card" href="?page=thu-nhap" data-guild-route="thu-nhap">
-            <span class="guild-icon" aria-hidden="true">▤</span>
-            <div><strong>Thu nhập</strong><p>Ước tính coin đào được và thời gian đạt ngưỡng rút.</p></div>
-            <span class="guild-arrow" aria-hidden="true">→</span>
-          </a></li>
           <li><a class="guild-card" href="?page=block-reward" data-guild-route="block-reward">
             <span class="guild-icon" aria-hidden="true">◈</span>
             <div><strong>Block Reward</strong><p>So sánh phần thưởng mỗi block theo Rank và coin.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=freon" data-guild-route="freon"><span class="guild-icon" aria-hidden="true">❄</span><div><strong>Freon</strong><p>Tính bonus và xếp hamster vào bình Freon.</p></div><span class="guild-arrow" aria-hidden="true">→</span></a></li>
+          <li><a class="guild-card" href="?page=thu-nhap" data-guild-route="thu-nhap">
+            <span class="guild-icon" aria-hidden="true">▤</span>
+            <div><strong>Thu nhập</strong><p>Ước tính coin đào được và thời gian đạt ngưỡng rút.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
           <li><a class="guild-card" href="?page=thong-bao" data-guild-route="thong-bao">
@@ -549,7 +553,6 @@
             <div><strong>Thông báo</strong><p>Đặt lịch gửi nhắc việc về điện thoại.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
-          <li><a class="guild-card" href="?page=freon" data-guild-route="freon"><span class="guild-icon" aria-hidden="true">❄</span><div><strong>Freon</strong><p>Tính bonus và xếp hamster vào bình Freon.</p></div><span class="guild-arrow" aria-hidden="true">→</span></a></li>
         </ul>
       </section>
     </section>
