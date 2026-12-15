@@ -404,7 +404,7 @@
 </style>
 <link rel="manifest" href="./freon.webmanifest">
 <link rel="apple-touch-icon" href="./freon-icon.png">
-<script src="./freon-push.js?v=20261215-pushretry" defer></script>
+<script src="./freon-push.js?v=20261215-desktop" defer></script>
 <style>
 .rc-room-import{padding:12px;border:1px solid #38506e;border-radius:10px;margin:10px 0 16px}
 .rc-room-import h3{margin:0 0 10px}
@@ -856,8 +856,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <section id="guild-thong-bao" class="guild-content" data-guild-page aria-labelledby="notice-title" hidden>
       <div class="br-header"><h1 id="notice-title" tabindex="-1">Thông báo</h1></div>
   <details class="fr-box notice-settings" id="notice-push-box">
-    <summary>Thông báo trên điện thoại</summary>
-    <p class="fr-note">Trên điện thoại, bấm Bật thông báo. Nếu xếp lịch trên máy tính, bấm Ghép điện thoại rồi quét mã.</p>
+    <summary>Thông báo trên thiết bị</summary>
+    <p class="fr-note">Bấm Bật thông báo trên thiết bị bạn muốn nhận. Để thêm điện thoại, bấm Ghép điện thoại rồi quét mã.</p>
     <div class="fr-actions">
       <button id="notice-push-enable" type="button">Bật thông báo</button>
       <button id="notice-push-pair" type="button" class="secondary">Ghép điện thoại</button>
@@ -993,8 +993,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <p class="fr-note" id="fr-pick-message" aria-live="polite" hidden></p>
   </div>
   <details class="fr-box" id="fr-push-box">
-    <summary>Thông báo trên điện thoại · trước 5 phút</summary>
-    <p class="fr-note">Trên điện thoại, bấm Bật thông báo. Nếu xếp lịch trên máy tính, bấm Ghép điện thoại rồi quét mã.</p>
+    <summary>Thông báo · trước 5 phút</summary>
+    <p class="fr-note">Bấm Bật thông báo trên thiết bị bạn muốn nhận. Để thêm điện thoại, bấm Ghép điện thoại rồi quét mã.</p>
     <div class="fr-actions">
       <button id="fr-push-enable" type="button">Bật thông báo</button>
       <button id="fr-push-pair" type="button" class="secondary">Ghép điện thoại</button>
@@ -7334,7 +7334,7 @@ const FreonRotation = (() => {
       const result = await pending;
       if (version !== revision) return;
       supportsDelay = result.supportsDelay === true;
-      status.textContent = result.devices ? '' : 'Bật thông báo hoặc ghép điện thoại để nhận lịch.';
+      status.textContent = result.devices ? '' : 'Bật thông báo để nhận lịch trên thiết bị này.';
       const active = new Map(result.reminders.map(item=>[item.id,item]));
       const completed = new Map((result.completed ?? []).map(item=>[item.id,item]));
       for (const [id, entry] of entries) {

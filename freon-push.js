@@ -11,8 +11,18 @@
     const el=id=>document.getElementById((notice?'notice-push-':'fr-push-')+id);
     const validTicket=x=>typeof x==='string'&&/^[0-9a-f]{32}\.[A-Za-z0-9_-]{43}$/.test(x);
     const validPair=x=>typeof x==='string'&&/^[0-9a-f]{32}\.[0-9a-f]{48}$/.test(x);
-    let ticket='', cfg, configPromise=null, pairWatcher=null;
-    try{const old=localStorage.getItem(storageKey);if(validTicket(old))ticket=old;}catch{}
+    const desktopKey=storageKey+'_desktop';
+    const seenKey=desktopKey+'_seen';
+    const agent=navigator.userAgent||'';
+    const ipad=/Macintosh/i.test(agent) && navigator.maxTouchPoints>1;
+    const desktop=!ipad && /Windows NT|Macintosh|X11|Linux x86_64|CrOS/i.test(agent);
+    let ticket='', cfg, configPromise=null, pairWatcher=null, desktopId='', desktopTimer=null, polling=false;
+    try{
+      const old=localStorage.getItem(storageKey);
+      if(validTicket(old))ticket=old;
+      const saved=localStorage.getItem(desktopKey);
+      if(ticket && /^[a-f0-9]{32}$/.test(saved||''))desktopId=saved;
+    }catch{}
     function display(s){if(el('message'))el('message').textContent=s;}
     function store(value){if(!validTicket(value))throw Error('Dịch vụ gửi mã kết nối không hợp lệ.');
       localStorage.setItem(storageKey,value);ticket=value;
@@ -34,8 +44,8 @@
       return configPromise;
     }
     function supported(){
-      if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))
-        throw Error('Trên iPhone/iPad, thêm website vào Màn hình chính rồi mở từ biểu tượng đó. Hoặc thử Chrome trên Android.');
+      if(!('serviceWorker' in navigator)||!('Notification' in window)||(!desktop&&!('PushManager' in window)))
+        throw Error(desktop?'Hãy mở trang bằng Chrome, Edge hoặc Firefox và cho phép thông báo.':'Trên iPhone/iPad, thêm website vào Màn hình chính rồi mở từ biểu tượng đó. Hoặc thử Chrome trên Android.');
     }
     function reg(){return navigator.serviceWorker.register(serviceWorker,{scope});}
     async function activeRegistration(){
@@ -131,7 +141,57 @@
       const r=await api('/claim',{room,code:pass},'');
       store(r.ticket);el('incoming').value='';
       if(findPair(location.href)){const u=new URL(location.href);u.hash='';history.replaceState(null,'',u.href);}
-      return r.publicKey;
+    }
+    function pushUnavailable(error){
+      return error?.name==='AbortError'||/push service (error|not available)/i.test(error?.message||'');
+    }
+    async function subscribeToPush(registration,publicKey){
+      if(!registration.pushManager)throw new DOMException('Push service not available','AbortError');
+      const key=bytes(publicKey);
+      if(key.length!==65||key[0]!==4)throw Error('Khóa Web Push trên Worker không hợp lệ.');
+      try{
+        return await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      }catch(error){
+        if(!pushUnavailable(error)||desktop)throw error;
+        const hint=navigator.brave
+          ? ' Trong Brave, bật Use Google Services for Push Messaging nếu có, rồi mở lại trình duyệt.'
+          : ' Thử tải lại trang hoặc đổi Wi-Fi/4G rồi bấm Bật thông báo lại.';
+        throw Error('Trình duyệt chưa đăng ký được với dịch vụ thông báo.'+hint);
+      }
+    }
+    function saveDesktop(id){
+      desktopId=id;
+      if(id)localStorage.setItem(desktopKey,id);
+      else{
+        localStorage.removeItem(desktopKey);
+        localStorage.removeItem(seenKey);
+        clearInterval(desktopTimer);
+        desktopTimer=null;
+      }
+    }
+    async function pollDesktop(){
+      if(!desktopId||polling||Notification.permission!=='granted')return;
+      const id=desktopId, key=ticket;
+      polling=true;
+      try{
+        const {messages}=await api('/desktop/poll',{id},key);
+        if(!messages.length || desktopId!==id || ticket!==key)return;
+        const registration=await activeRegistration();
+        for(const message of messages){
+          if(desktopId!==id || ticket!==key)return;
+          let seen=[];
+          try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]');}catch{}
+          if(!Array.isArray(seen))seen=[];
+          if(seen.includes(message.id)||message.until<=Date.now())continue;
+          await registration.showNotification(message.title,{body:message.body,tag:message.tag});
+          localStorage.setItem(seenKey,JSON.stringify([...seen.slice(-79),message.id]));
+        }
+      }catch(error){if(!document.hidden)display(error.message);}
+      finally{polling=false;}
+    }
+    function watchDesktop(){
+      if(!desktopId||desktopTimer!==null)return;
+      desktopTimer=setInterval(pollDesktop,20000);
     }
     async function updateStatus(){
       if(!ticket)return;
@@ -151,8 +211,10 @@
     function randomId(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');}
     function boot(){
       if(!el('enable'))return;
+      watchDesktop();
+      if(desktopId)display('Thông báo trên máy tính đang bật. Giữ tab web mở để nhận.');
       const fromLink=findPair(location.href);
-      if(fromLink){el('box').open=true;el('incoming').value=location.href;display('Bấm Bật thông báo để ghép điện thoại này.');}
+      if(fromLink){el('box').open=true;el('incoming').value=location.href;display('Bấm Bật thông báo để ghép thiết bị này.');}
       el('box').addEventListener('toggle',()=>{if(el('box').open)updateStatus();});
       el('enable').onclick=busy(async()=>{
         try{supported();}catch(e){
@@ -163,19 +225,37 @@
         if(await Notification.requestPermission()!=='granted')throw Error('Chưa có quyền thông báo. Hãy cho phép trong cài đặt thiết bị.');
         const code=pendingPair(), typed=!!el('incoming').value.trim();
         if(typed&&!code)throw Error('Liên kết ghép không hợp lệ.');
-        if(code&&ticket&&!confirm('Ghép với lịch trên máy tính thay cho kết nối hiện tại của trình duyệt này?'))return;
+        if(code&&ticket&&!confirm('Dùng lịch trong liên kết ghép thay cho kết nối hiện tại?'))return;
         const ready=await activeRegistration();
-        let sub=await ready.pushManager.getSubscription();
-        const prior=ticket;
-        const vapid=code?await claim(code):await ensure();
-        display('Đang đăng ký điện thoại nhận thông báo…');
-        if(!sub)sub=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(vapid)});
-        await api('/subscribe',{subscription:sub.toJSON()});
-        if(code&&prior&&prior!==ticket){
-          try{await api('/unsubscribe',{subscription:sub.toJSON()},prior);}
-          catch{display('Đã bật kết nối mới, nhưng chưa xác nhận gỡ kết nối cũ.');await updateStatus();document.dispatchEvent(new Event(deviceEvent));return;}
+        let sub=await ready.pushManager?.getSubscription();
+        const prior=ticket, priorDesktop=desktopId;
+        if(!sub){
+          const vapid=code?(await config()).publicKey:await ensure();
+          display('Đang đăng ký nhận thông báo…');
+          try{sub=await subscribeToPush(ready,vapid);}
+          catch(error){if(!desktop||!pushUnavailable(error))throw error;}
         }
-        display('Đã bật thông báo trên thiết bị này.');await updateStatus();document.dispatchEvent(new Event(deviceEvent));
+        // Keep the one-time pairing code usable if neither notification mode is available.
+        if(code)await claim(code);
+        else if(!ticket)await ensure();
+        if(sub){
+          await api('/subscribe',{subscription:sub.toJSON(),desktopId:prior===ticket?priorDesktop:undefined});
+          saveDesktop('');
+        }else{
+          const id=prior===ticket&&priorDesktop?priorDesktop:randomId();
+          await api('/desktop/enable',{id});
+          saveDesktop(id);
+          watchDesktop();
+        }
+        if(code&&prior&&prior!==ticket){
+          if(priorDesktop)await api('/desktop/disable',{id:priorDesktop},prior);
+          if(sub&&!priorDesktop){
+            try{await api('/unsubscribe',{subscription:sub.toJSON()},prior);}
+            catch{display('Đã bật kết nối mới, nhưng chưa xác nhận gỡ kết nối cũ.');await updateStatus();document.dispatchEvent(new Event(deviceEvent));return;}
+          }
+        }
+        display(sub?'Đã bật thông báo trên thiết bị này.':'Đã bật thông báo trên máy tính. Giữ tab web mở để nhận.');
+        await updateStatus();document.dispatchEvent(new Event(deviceEvent));
       });
       el('pair').onclick=busy(async()=>{
         if(!ticket)await ensure();
@@ -194,15 +274,26 @@
         try{await navigator.clipboard.writeText(input.value);display('Đã sao chép liên kết ghép dùng một lần.');}catch{input.select();}
       });
       el('test').onclick=busy(async()=>{
-        supported();if(!ticket)throw Error('Bật thông báo trên điện thoại này trước.');
-        const sw=await reg(),sub=await sw.pushManager.getSubscription();
-        if(!sub)throw Error('Bật thông báo trên điện thoại này trước.');
-        await api('/test',{subscription:sub.toJSON()});display('Đã gửi thử. Kiểm tra thông báo trên thiết bị này.');
+        supported();if(!ticket)throw Error('Bật thông báo trên thiết bị này trước.');
+        const sw=await activeRegistration();
+        if(desktopId){
+          await sw.showNotification(label+' · Thông báo thử');
+        }else{
+          const sub=await sw.pushManager?.getSubscription();
+          if(!sub)throw Error('Bật thông báo trên thiết bị này trước.');
+          await api('/test',{subscription:sub.toJSON()});
+        }
+        display('Đã gửi thử. Kiểm tra thông báo trên thiết bị này.');
       });
       el('disable').onclick=busy(async()=>{
         supported();if(!ticket)return;
-        const sw=await reg(),sub=await sw.pushManager.getSubscription();
-        if(sub){await api('/unsubscribe',{subscription:sub.toJSON()});await sub.unsubscribe();}
+        if(desktopId){
+          await api('/desktop/disable',{id:desktopId});
+          saveDesktop('');
+        }else{
+          const sw=await reg(),sub=await sw.pushManager?.getSubscription();
+          if(sub){await api('/unsubscribe',{subscription:sub.toJSON()});await sub.unsubscribe();}
+        }
         display('Đã tắt báo trên thiết bị này.');await updateStatus();document.dispatchEvent(new Event(deviceEvent));
       });
       if(!notice)el('reset').onclick=busy(async()=>{
