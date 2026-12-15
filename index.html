@@ -404,7 +404,7 @@
 </style>
 <link rel="manifest" href="./freon.webmanifest">
 <link rel="apple-touch-icon" href="./freon-icon.png">
-<script src="./freon-push.js?v=20261210-verify" defer></script>
+<script src="./freon-push.js?v=20261215-notices" defer></script>
 <style>
 .rc-room-import{padding:12px;border:1px solid #38506e;border-radius:10px;margin:10px 0 16px}
 .rc-room-import h3{margin:0 0 10px}
@@ -451,6 +451,34 @@
 #sp-error:empty{display:none}
 @media(max-width:950px){.sp-overview{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style id="notice-style">
+.notice-scroll{overflow-x:auto;margin-bottom:12px}
+.notice-table{width:100%;table-layout:fixed}
+.notice-table th,.notice-table td{text-align:left;padding:8px;border-bottom:1px solid #304564;vertical-align:top}
+.notice-table th:first-child{width:26%}
+.notice-table th:nth-child(2),.notice-table th:nth-child(4){width:19%}
+.notice-table th:nth-child(3){width:16%}
+.notice-table td small{display:block;margin-top:5px;color:#a9bedc}
+.notice-table td small:empty,#notice-status:empty{display:none}
+.notice-table [data-error],#notice-status{color:#ffb2a7}
+.notice-table input,.notice-table select{min-width:0;width:100%;margin:0}
+.notice-actions,.notice-frequency{display:flex;align-items:center;gap:6px}
+.notice-frequency select{width:auto}
+.notice-frequency input[hidden]{display:none}
+.notice-actions button{white-space:nowrap}
+.notice-mobile{display:none}
+.notice-settings details{margin:0}
+.notice-settings .fr-actions,.notice-settings .fr-recharge{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.notice-settings :is(p,summary){color:#aec3dc}
+@media(max-width:800px){
+  .notice-table,.notice-table tbody{display:block}
+  .notice-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .notice-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid #304564}
+  .notice-table td{display:block;padding:0;border:0}
+  .notice-table td:first-child,.notice-table td:last-child{grid-column:1/-1}
+  .notice-mobile{display:block;margin:0 0 4px;font-size:13px}
+}
+</style>
 </head><body>
 
 <div class="guild-shell">
@@ -468,6 +496,7 @@
       <a href="?page=season-pass" data-guild-route="season-pass" aria-controls="guild-season-pass"><span class="guild-icon" aria-hidden="true">◇</span>Season Pass</a>
       <a href="?page=thu-nhap" data-guild-route="thu-nhap" aria-controls="guild-thu-nhap"><span class="guild-icon" aria-hidden="true">▤</span>Thu nhập</a>
       <a href="?page=block-reward" data-guild-route="block-reward" aria-controls="guild-block-reward"><span class="guild-icon" aria-hidden="true">◈</span>Block Reward</a>
+      <a href="?page=thong-bao" data-guild-route="thong-bao" aria-controls="guild-thong-bao"><span class="guild-icon" aria-hidden="true">🔔</span>Thông báo</a>
       <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
     </nav>
   </div>
@@ -513,6 +542,11 @@
           <li><a class="guild-card" href="?page=block-reward" data-guild-route="block-reward">
             <span class="guild-icon" aria-hidden="true">◈</span>
             <div><strong>Block Reward</strong><p>So sánh phần thưởng mỗi block theo Rank và coin.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=thong-bao" data-guild-route="thong-bao">
+            <span class="guild-icon" aria-hidden="true">🔔</span>
+            <div><strong>Thông báo</strong><p>Đặt lịch gửi nhắc việc về điện thoại.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
           <li><a class="guild-card" href="?page=freon" data-guild-route="freon"><span class="guild-icon" aria-hidden="true">❄</span><div><strong>Freon</strong><p>Tính bonus và xếp hamster vào bình Freon.</p></div><span class="guild-arrow" aria-hidden="true">→</span></a></li>
@@ -813,6 +847,65 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         </div>
         <p id="sp-reward-status" class="sp-note" role="status"></p>
       </section>
+    </section>
+    <section id="guild-thong-bao" class="guild-content" data-guild-page aria-labelledby="notice-title" hidden>
+      <div class="br-header"><h1 id="notice-title" tabindex="-1">Thông báo</h1></div>
+  <details class="fr-box notice-settings" id="notice-push-box">
+    <summary>Thông báo trên điện thoại</summary>
+    <p class="fr-note">Trên điện thoại, bấm Bật thông báo. Nếu xếp lịch trên máy tính, bấm Ghép điện thoại rồi quét mã.</p>
+    <div class="fr-actions">
+      <button id="notice-push-enable" type="button">Bật thông báo</button>
+      <button id="notice-push-pair" type="button" class="secondary">Ghép điện thoại</button>
+    </div>
+    <div id="notice-push-challenge"></div>
+    <div id="notice-push-qrcode" hidden>
+      <img id="notice-push-qr" width="220" height="220" alt="Mã QR ghép điện thoại">
+      <div class="fr-inputs">
+        <label>Liên kết ghép<input id="notice-push-pair-url" readonly></label>
+        <button id="notice-push-copy" type="button" class="secondary">Sao chép</button>
+      </div>
+    </div>
+    <details><summary>Có liên kết ghép</summary>
+      <div class="fr-inputs"><label>Dán liên kết rồi bấm Bật thông báo ở trên<input id="notice-push-incoming" spellcheck="false" autocomplete="off"></label></div>
+    </details>
+    <div class="fr-actions">
+      <button id="notice-push-test" type="button" class="secondary">Gửi thử</button>
+      <button id="notice-push-disable" type="button" class="secondary">Tắt báo trên thiết bị này</button>
+    </div>
+    <p id="notice-push-devices" class="fr-note"></p>
+    <p id="notice-push-message" class="fr-note" role="status"></p>
+  </details>
+      <section class="panel" aria-label="Các lịch thông báo">
+        <div class="notice-scroll">
+          <table class="notice-table" aria-label="Lịch báo về điện thoại">
+            <thead><tr><th scope="col">Nội dung thông báo</th><th scope="col">Tần suất thông báo</th><th scope="col">Thông báo trước … phút</th><th scope="col">Sau bao lâu</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody id="notice-rows"></tbody>
+          </table>
+        </div>
+        <p id="notice-status" role="status"></p>
+        <button id="notice-add" type="button" class="secondary">+ Thêm thông báo</button>
+      </section>
+      <template id="notice-row-template">
+        <tr>
+          <td><span class="notice-mobile">Nội dung thông báo</span><input aria-label="Nội dung thông báo" maxlength="160" data-field="text"></td>
+          <td>
+            <span class="notice-mobile">Tần suất thông báo</span>
+            <div class="notice-frequency">
+              <input type="number" min="1" max="525600" step="1" inputmode="numeric" aria-label="Tần suất thông báo" data-field="value">
+              <select aria-label="Đơn vị tần suất" data-field="unit"><option value="none">Không</option><option value="minutes">phút</option><option value="hours">giờ</option><option value="days">ngày</option></select>
+            </div>
+          </td>
+          <td><span class="notice-mobile">Thông báo trước … phút</span><input type="number" min="0" max="525599" step="1" inputmode="numeric" aria-label="Thông báo trước bao nhiêu phút" data-field="lead"></td>
+          <td>
+            <span class="notice-mobile">Sau bao lâu</span>
+            <div class="notice-frequency">
+              <input type="number" min="1" max="525600" step="1" inputmode="numeric" aria-label="Sau bao lâu" data-field="delayValue">
+              <select aria-label="Đơn vị thời gian chờ" data-field="delayUnit"><option value="minutes">phút</option><option value="hours">giờ</option><option value="days">ngày</option></select>
+            </div>
+          </td>
+          <td><div class="notice-actions"><button type="button" data-action="toggle">Bắt đầu</button><button type="button" class="secondary" aria-label="Xóa thông báo" data-action="remove">×</button></div><small data-next></small><small data-error role="status"></small></td>
+        </tr>
+      </template>
     </section>
     <section id="guild-freon" class="guild-content" data-guild-page aria-labelledby="fr-title" hidden>
   <h1 id="fr-title" tabindex="-1">Freon</h1>
@@ -7998,6 +8091,249 @@ const FreonRotation = (() => {
   if(!page.hidden)update();
 })();
 
+</script>
+<script id="notice-script">
+(() => {
+  const $ = id => document.getElementById(id);
+  const page = $('guild-thong-bao');
+  const rows = $('notice-rows');
+  const status = $('notice-status');
+  const storageKey = 'rc-recurring-notices-v1';
+  const units = {minutes:1, hours:60, days:1440};
+  const displayTime = new Intl.DateTimeFormat('vi-VN', {
+    timeZone:'Asia/Ho_Chi_Minh', dateStyle:'short', timeStyle:'short',
+  });
+  const entries = new Map();
+  let busy = false, revision = 0, syncRequest = null, supportsDelay = false;
+  const settings = $('notice-push-box');
+
+  function storeDrafts() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...entries.values()].map(({data, active, unresolved})=>({data,unresolved:!!active || unresolved}))));
+    } catch {}
+  }
+
+  function scheduleFields(item) {
+    const {id, text, value, unit, lead, delayValue, delayUnit} = item;
+    return {id, text, value:value ?? '', unit, lead, delayValue:delayValue ?? '', delayUnit:delayUnit ?? 'hours'};
+  }
+
+  function paint(entry) {
+    const {row, data, active, completed, unresolved, waiting} = entry;
+    for (const control of row.querySelectorAll('[data-field]')) {
+      const field = control.dataset.field;
+      control.value = data[field];
+      control.disabled = !!active || unresolved || waiting;
+      if (field === 'value') control.hidden = data.unit === 'none';
+    }
+    const toggle = row.querySelector('[data-action="toggle"]');
+    toggle.disabled = waiting;
+    toggle.textContent = active || unresolved ? 'Dừng' : 'Bắt đầu';
+    const remove = row.querySelector('[data-action="remove"]');
+    remove.hidden = !!active || unresolved;
+    remove.disabled = waiting;
+    const next = row.querySelector('[data-next]');
+    if (active) next.textContent = 'Báo lúc ' + displayTime.format(active.nextAt);
+    else if (unresolved) next.textContent = 'Đang chờ xác nhận lịch';
+    else if (completed?.sent === true) next.textContent = 'Đã gửi';
+    else if (completed?.sent === false) next.textContent = 'Chưa gửi được';
+    else if (completed) next.textContent = 'Chưa xác nhận đã gửi';
+    else next.textContent = '';
+  }
+
+  function addRow(data, active = null, unresolved = false, completed = null) {
+    const row = $('notice-row-template').content.firstElementChild.cloneNode(true);
+    row.dataset.noticeId = data.id;
+    const entry = {row, data:scheduleFields(data), active, completed, unresolved, waiting:false};
+    entries.set(data.id, entry);
+    rows.append(row);
+    paint(entry);
+    return entry;
+  }
+
+  async function sync() {
+    const push = window.rcNoticePush;
+    if (page.hidden || busy || !push?.ready() || syncRequest) return;
+    if (!push.listReminders) {
+      status.textContent = 'Cần cập nhật mã thông báo để tải lịch.';
+      return;
+    }
+    const version = revision;
+    const pending = push.listReminders();
+    syncRequest = pending;
+    try {
+      const result = await pending;
+      if (version !== revision) return;
+      supportsDelay = result.supportsDelay === true;
+      status.textContent = result.devices ? '' : 'Bật thông báo hoặc ghép điện thoại để nhận lịch.';
+      const active = new Map(result.reminders.map(item=>[item.id,item]));
+      const completed = new Map((result.completed ?? []).map(item=>[item.id,item]));
+      for (const [id, entry] of entries) {
+        const running = active.get(id);
+        const finished = completed.get(id);
+        if (running) entry.data = scheduleFields(running);
+        if (running || finished || entry.active || entry.completed || entry.unresolved) {
+          entry.active = running ?? null;
+          entry.completed = finished ?? null;
+          entry.unresolved = false;
+          paint(entry);
+        }
+        active.delete(id);
+        completed.delete(id);
+      }
+      for (const item of active.values()) addRow(item, item);
+      for (const item of completed.values()) addRow(item, null, false, item);
+      storeDrafts();
+    } catch (error) {
+      if (version === revision) status.textContent = error.message || 'Chưa tải được lịch thông báo.';
+    } finally {
+      syncRequest = null;
+      if (revision !== version) sync();
+    }
+  }
+
+  function refreshPage() {
+    if (!page.hidden) {
+      if (!window.rcNoticePush?.ready()) settings.open = true;
+      sync();
+    }
+  }
+
+  function addDraft() {
+    const {row} = addRow({id:crypto.randomUUID().replaceAll('-',''),text:'',value:24,unit:'hours',lead:10});
+    storeDrafts();
+    return row;
+  }
+
+  function scheduleError(data) {
+    const frequency = Number(data.value);
+    const lead = Number(data.lead);
+    const repeat = data.unit !== 'none';
+    const interval = repeat ? frequency * units[data.unit] : null;
+    const delayValue = Number(data.delayValue);
+    const delay = data.delayValue === '' ? interval : delayValue * units[data.delayUnit];
+    if (!data.text.trim()) return 'Nhập nội dung thông báo.';
+    if (repeat && (!Number.isSafeInteger(frequency) || !Number.isSafeInteger(interval) || interval < 1 || interval > 525600)) {
+      return 'Nhập tần suất từ 1 phút đến 365 ngày.';
+    }
+    if (!Number.isSafeInteger(delay) || delay < 1 || delay > 525600 || (data.delayValue !== '' && !Number.isSafeInteger(delayValue))) {
+      return 'Nhập “Sau bao lâu” từ 1 phút đến 365 ngày.';
+    }
+    if (data.lead === '' || !Number.isSafeInteger(lead) || lead < 0 || lead > delay || (repeat && lead >= interval)) {
+      return 'Số phút báo trước phải trong thời gian chờ và nhỏ hơn tần suất lặp.';
+    }
+    return '';
+  }
+
+  async function toggle(entry) {
+    if (busy) return;
+    const push = window.rcNoticePush;
+    const errorText = entry.row.querySelector('[data-error]');
+    errorText.textContent = '';
+    if (!push?.ready()) {
+      settings.open = true;
+      errorText.textContent = 'Hãy bật thông báo hoặc ghép điện thoại trước.';
+      return;
+    }
+    if (!push.startReminder || !push.stopReminder) {
+      errorText.textContent = 'Cần cập nhật mã thông báo để điều khiển lịch.';
+      return;
+    }
+    const stopping = !!entry.active || entry.unresolved;
+    if (!stopping) {
+      const error = scheduleError(entry.data);
+      if (error) { errorText.textContent = error; return; }
+      if (!supportsDelay && (entry.data.unit === 'none' || entry.data.delayValue !== '')) {
+        errorText.textContent = 'Cần cập nhật dịch vụ thông báo để dùng lịch này.';
+        return;
+      }
+    }
+    busy = true;
+    revision++;
+    entry.waiting = true;
+    entry.unresolved = true;
+    storeDrafts();
+    paint(entry);
+    try {
+      if (stopping) {
+        await push.stopReminder(entry.data.id);
+        entry.active = null;
+      } else {
+        const {id,text,value,unit,lead,delayValue,delayUnit} = entry.data;
+        entry.active = await push.startReminder({
+          id,text,value:unit === 'none' ? null : Number(value),unit,lead:Number(lead),
+          delayValue:delayValue === '' ? null : Number(delayValue),delayUnit,
+        });
+        entry.completed = null;
+      }
+      entry.unresolved = false;
+    } catch (error) {
+      errorText.textContent = error.message || 'Chưa xác nhận được lịch thông báo.';
+    } finally {
+      entry.waiting = false;
+      busy = false;
+      storeDrafts();
+      paint(entry);
+      sync();
+    }
+  }
+
+  rows.addEventListener('input', event => {
+    const field = event.target.dataset.field;
+    if (!field) return;
+    const entry = entries.get(event.target.closest('tr').dataset.noticeId);
+    entry.data[field] = event.target.value;
+    if (field === 'unit') paint(entry);
+    entry.row.querySelector('[data-error]').textContent = '';
+    storeDrafts();
+  });
+  async function removeRow(entry) {
+    if (busy || entry.active || entry.unresolved || entry.waiting) return;
+    if (entry.completed) {
+      busy = true;
+      revision++;
+      entry.waiting = true;
+      paint(entry);
+      try {
+        await window.rcNoticePush.stopReminder(entry.data.id);
+      } catch (error) {
+        entry.row.querySelector('[data-error]').textContent = error.message;
+        return;
+      } finally {
+        entry.waiting = false;
+        busy = false;
+        paint(entry);
+      }
+    }
+    entry.row.remove();
+    entries.delete(entry.data.id);
+    storeDrafts();
+    $('notice-add').focus();
+  }
+
+  rows.addEventListener('click', event => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const entry = entries.get(button.closest('tr').dataset.noticeId);
+    if (button.dataset.action === 'toggle') toggle(entry);
+    else removeRow(entry);
+  });
+  $('notice-add').addEventListener('click', () => addDraft().querySelector('[data-field="text"]').focus());
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    for (const {data, unresolved} of saved) {
+      if (/^[a-f0-9]{32}$/.test(data?.id) && typeof data.text === 'string' && (data.unit === 'none' || Object.hasOwn(units,data.unit))) {
+        addRow(data, null, !!unresolved);
+      }
+    }
+  } catch {}
+  if (!entries.size) addDraft();
+  document.addEventListener('guildpagechange', refreshPage);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  document.addEventListener('rc-notice-device-changed', sync);
+  window.addEventListener('DOMContentLoaded', refreshPage);
+  window.setInterval(sync,30000);
+})();
 </script>
 <script id="season-pass-script">
 (() => {
