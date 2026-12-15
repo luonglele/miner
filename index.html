@@ -3751,7 +3751,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       "checked_on": "2026-12-15",
       "matched_base_stats_count": 40
     }
-  ]
+  ],
+  "catalog_revision": 1
 }
 </script>
 <script id="solver-src">
@@ -4430,6 +4431,7 @@ function hamsterUltimateDescription(u){
  return text[u.type]||u.raw_text||u.type;
 }
 let hamsterCatalog=JSON.parse($('hamster-catalog-fallback').textContent);
+const embeddedHamsterRevision = hamsterCatalog.catalog_revision;
 let hamsterRows=[],hamsterNextId=1;
 const HAMSTER_OWNERSHIP_KEY='rc_hamster_ownership_v1';
 function hamsterRecord(type){return hamsterCatalog.hamsters.find(p=>p.id===type)}
@@ -5244,11 +5246,14 @@ function refreshPublishedHamsters() {
  if (Date.now() < hamsterNextRefresh) return;
  hamsterNextRefresh = Date.now() + 5 * 60 * 1000;
  refreshExpeditionData().catch(error => console.warn('Expeditions:', error));
- fetch(new URL('./hamsters.json',location.href),{cache:'no-store'}).then(response => {
+ const url = new URL('./hamsters.json', location.href);
+ url.searchParams.set('revision', embeddedHamsterRevision);
+ fetch(url,{cache:'no-store'}).then(response => {
   if (!response.ok) throw new Error('HTTP ' + response.status);
   return response.json();
  }).then(validateHamsterCatalog).then(catalog => {
   if (catalog.source_policy !== 'public_web_catalogs_only') throw Error('Danh mục Hamster trên web chưa được cập nhật sang nguồn công khai.');
+  if (!Number.isSafeInteger(catalog.catalog_revision) || catalog.catalog_revision < embeddedHamsterRevision) return;
   if (JSON.stringify(catalog) === JSON.stringify(hamsterCatalog)) return;
   hamsterCatalog = catalog;
   for (const row of hamsterRows) {
