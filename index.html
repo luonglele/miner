@@ -7632,11 +7632,11 @@ const FreonRotation = (() => {
     ['Epic Dragon Visage',6500000,'3.000 EH/s · +30%'],
     ['Epic Boogeyminer',7500000,'3.800 EH/s · +28%'],
   ].map(([name,price,detail],id) => ({id:'shop-' + id,name,price,detail,kind:'miner',qty:0}));
-  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],history:[],run:null,burnEvents:[],eventPoints:{},earned:{}});
+  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],run:null,burnEvents:[],eventPoints:{},earned:{}});
   function readState() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      return saved && Array.isArray(saved.items) && Array.isArray(saved.shop) && Array.isArray(saved.history)
+      return saved && Array.isArray(saved.items) && Array.isArray(saved.shop)
         ? {...defaults(),...saved} : defaults();
     } catch { return defaults(); }
   }
@@ -7647,8 +7647,6 @@ const FreonRotation = (() => {
 
   const active = () => !!state.run && state.run.index < state.run.rounds.length && !state.run.stopped;
   function saveState() {
-    // Only today's confirmations and the last cooldown can affect a future run.
-    state.history = state.history.filter(at => dayOf(at) >= dayOf(Date.now()) - 1);
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
   }
   const dayOf = at => Math.floor((at + vietnamOffset) / day);
@@ -8210,7 +8208,6 @@ const FreonRotation = (() => {
     let points=(run.points??0)+run.rounds.slice(0,run.index).reduce((sum,round)=>sum+round.gain,0);
     const known=state.burnEvents.find(event=>event.id===run.event?.id);
     for(;run.index<run.schedule.length && run.schedule[run.index]<=now;run.index++){
-      state.history.push(run.schedule[run.index]);
       const after=points+run.rounds[run.index].gain;
       awardTiers(known?.tiers.length?known:run.event,points,after,false);
       points=after;
@@ -8232,7 +8229,7 @@ const FreonRotation = (() => {
     const event=selectedBurnEvent(now);
     if(!event) { byId('status').textContent='Chưa có giờ kết thúc của sự kiện Burning để tính.'; return; }
     const itemCount=state.items.reduce((sum,row)=>sum+(row.keep||row.rewardState==='projected'?0:row.qty),0);
-    const slots=datesFor(Math.max(now,event.start),Math.max(1,Math.ceil(itemCount/6)),state.history,state.daily,event.end);
+    const slots=datesFor(Math.max(now,event.start),Math.max(1,Math.ceil(itemCount/6)),[],state.daily,event.end);
     if(!slots.length) { byId('status').textContent='Không còn lượt đốt trước khi sự kiện kết thúc.'; return; }
     const plan = buildPlan(state.items,needed,slots.length);
     if (!plan.rounds.length) {
@@ -8334,21 +8331,32 @@ const FreonRotation = (() => {
       void sendBurnNotification(state.run);
     }
   });
-  byId('start').onclick = () => {
-    if (active()) {
-      state.run.startedAt ??= state.run.schedule[0];
-      clockRun = state.run.startedAt;
+  byId('start').onclick = async () => {
+    const previous = active() ? state.run : null;
+    if (previous && (previous.index > 0 || previous.schedule[0] <= Date.now())) {
+      previous.startedAt ??= previous.schedule[0];
+      clockRun = previous.startedAt;
       saveState(); paintTimeline();
       return;
     }
-    if (!preview) return;
-    calculate();
-    if(!preview)return;
-    state.run = {...preview,startedAt:Date.now()};
-    clockRun = state.run.startedAt;
+    if (!previous && !preview) return;
+    const event = selectedBurnEvent();
+    if (!event || Date.now()<event.start) {
+      byId('status').textContent = event ? 'Chờ sự kiện Burning bắt đầu.' : 'Chưa có sự kiện Burning đang diễn ra.';
+      return;
+    }
+    if (previous) {
+      if (!await stopBurnNotification(previous) || state.run!==previous) return;
+      state.run = null;
+    }
+    const now = Date.now();
+    calculate(now);
+    if(!preview || preview.schedule[0]!==now)return;
+    state.run = {...preview,startedAt:now};
+    clockRun = now;
     state.eventPoints[state.run.event.id] = state.run.points;
     preview = null;
-    advanceRun(Date.now());
+    advanceRun(now);
     saveState(); renderInventory(); paintBurnEvent(); paintTimeline();
     if (state.notifyBurn) void sendBurnNotification(state.run,true);
   };
