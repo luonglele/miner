@@ -868,6 +868,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <h2>Chu trình đốt</h2>
         <div class="actions">
           <button id="burn-plan" type="button">Tính phương án</button>
+          <button id="burn-download" type="button" class="secondary" hidden>Tải bố trí lượt đốt</button>
           <button id="burn-start" type="button" hidden>Bắt đầu</button>
           <button id="burn-stop" type="button" class="secondary" hidden>Dừng</button>
         </div>
@@ -8129,11 +8130,31 @@ const FreonRotation = (() => {
       paintNotification();
     }
   }
+  function downloadBurnLayout() {
+    const run = state.run || preview;
+    if (!run?.rounds.length) return;
+    const summary = [
+      run.event?.name,
+      'Event Coin ban đầu: ' + spaced(run.initial),
+      'Event Coin mục tiêu: ' + spaced(run.target),
+    ].filter(Boolean).join('\r\n');
+    let cumulative = run.initial;
+    const blocks = run.rounds.map((round,index)=>{
+      cumulative += round.gain;
+      return [
+        'Lượt ' + (index+1) + ' · ' + coin(round.gain),
+        ...round.parts.map(item=>'- ' + item.name + ' × ' + spaced(item.qty)),
+        'Tổng dự kiến: ' + coin(cumulative),
+      ].join('\r\n');
+    });
+    downloadLayoutTxt('Bố trí lượt đốt','bo-tri-luot-dot.txt',summary,blocks);
+  }
   function paintTimeline() {
     const run = state.run || preview;
     const running = active();
     if(running)run.startedAt ??= run.schedule[0];
     byId('plan').disabled = running;
+    byId('download').hidden = !run?.rounds.length;
     byId('start').hidden = running ? clockRun===run.startedAt : !preview?.rounds.length;
     byId('stop').hidden = !running;
     paintNotification();
@@ -8314,6 +8335,7 @@ const FreonRotation = (() => {
     invalidate();saveState();paintBurnEvent();
   });
   byId('plan').onclick = () => calculate();
+  byId('download').onclick = downloadBurnLayout;
   placeNoticeSettings();
   document.addEventListener('guildpagechange',placeNoticeSettings);
   byId('notify').onchange = async event => {
