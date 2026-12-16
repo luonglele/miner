@@ -7717,7 +7717,7 @@ const FreonRotation = (() => {
  const status = document.getElementById('event-status');
  const template = document.getElementById('event-card');
  const formatDay = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Ho_Chi_Minh', year:'numeric', month:'2-digit', day:'2-digit'});
- const refreshInterval = 5 * 60 * 1000;
+ const refreshInterval = 20 * 1000;
  const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
  const startsAt = day => Date.parse(day + 'T22:00:00+07:00');
  const eventEnd = event => {
@@ -7822,7 +7822,7 @@ const FreonRotation = (() => {
   }
   if (discountPending || now < discountRetryAt) return;
   discountPending = true;
-  discountRetryAt = now + refreshInterval;
+  discountRetryAt = now + 60 * 1000;
   try {
    const response = await fetch(rltDiscountUrl, {cache:'no-store', credentials:'omit', signal:AbortSignal.timeout(10000)});
    if (!response.ok) throw Error('HTTP ' + response.status);
@@ -8074,7 +8074,7 @@ const FreonRotation = (() => {
  }
 
  async function refresh() {
-  if (page.hidden) return;
+  if (page.hidden || document.hidden) return;
   const now = Date.now();
   if (data && (now >= nextEnd || dayPeriod(now, vietnamDay(now)) !== lastPeriod)) render();
   if (data?.events.some(event => event.category === 'Progression Event' &&
@@ -8098,7 +8098,7 @@ const FreonRotation = (() => {
  }
 
  document.addEventListener('guildpagechange', refresh);
- document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) { retryAt = 0; refresh(); } });
  window.setInterval(refresh, 1000);
  refresh();
 })();
