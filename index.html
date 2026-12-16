@@ -412,6 +412,30 @@
 .rc-room-import [role=status]:empty{display:none}
 @media(max-width:480px){.rc-room-lookup{grid-template-columns:1fr}}
 </style>
+<style id="burn-page-style">
+#guild-noi-lua-len-em{max-width:1250px}
+#guild-noi-lua-len-em h1{margin:0 0 16px}
+#guild-noi-lua-len-em [hidden]{display:none!important}
+.burn-settings,.burn-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end}
+.burn-fields{margin-top:12px}
+.burn-rate{display:block;max-width:220px;margin-top:12px}
+.burn-table th,.burn-table td{white-space:nowrap}
+.burn-table input[type=number]{width:90px;min-width:70px}
+.burn-inventory table,.burn-inventory{min-width:660px}
+.burn-inventory input[type=text]{min-width:170px}
+.burn-inventory input[type=checkbox]{width:auto}
+.burn-inventory .burn-value{width:106px;min-width:106px}
+.burn-inventory .burn-value-note{display:block;color:#aebfda;margin-top:3px}
+.burn-drop{display:block;width:100%;margin-top:10px}
+.burn-clock{color:#86dfca;font-weight:700}
+.burn-timeline{list-style:none;padding:0;display:grid;gap:8px}
+.burn-timeline li{padding:12px;border:1px solid #354a65;background:#0e182d;border-radius:10px}
+.burn-timeline li.is-done{border-color:#448977;background:#163735}
+.burn-timeline li.is-next{border-color:#6caec2}
+.burn-timeline .burn-check{color:#7be6a3;margin-right:7px}
+.burn-timeline .burn-round-details{margin:6px 0;color:#bcd0e6;overflow-wrap:anywhere}
+#burn-shop-status:empty,#burn-status:empty,#burn-clock:empty{display:none}
+</style>
 <style id="season-pass-style">
 #guild-season-pass{max-width:1280px}
 .sp-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
@@ -498,6 +522,7 @@
       <a href="?page=hamsters" data-guild-route="hamsters" aria-controls="guild-hamsters"><span class="guild-icon" aria-hidden="true">🐾</span>Hamsters</a>
       <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
       <a href="?page=event" data-guild-route="event" aria-controls="guild-event"><span class="guild-icon" aria-hidden="true">▦</span>Event</a>
+      <a href="?page=noi-lua-len-em" data-guild-route="noi-lua-len-em" aria-controls="guild-noi-lua-len-em"><span class="guild-icon" aria-hidden="true">🔥</span>Nổi lửa lên em</a>
       <a href="?page=season-pass" data-guild-route="season-pass" aria-controls="guild-season-pass"><span class="guild-icon" aria-hidden="true">◇</span>Season Pass</a>
       <a href="?page=block-reward" data-guild-route="block-reward" aria-controls="guild-block-reward"><span class="guild-icon" aria-hidden="true">◈</span>Block Reward</a>
       <a href="?page=freon" data-guild-route="freon" aria-controls="guild-freon"><span class="guild-icon" aria-hidden="true">❄</span>Freon</a>
@@ -532,6 +557,11 @@
           <li><a class="guild-card" href="?page=event" data-guild-route="event">
             <span class="guild-icon" aria-hidden="true">▦</span>
             <div><strong>Event</strong><p>Lịch sự kiện hiện tại của RollerCoin.</p></div>
+            <span class="guild-arrow" aria-hidden="true">→</span>
+          </a></li>
+          <li><a class="guild-card" href="?page=noi-lua-len-em" data-guild-route="noi-lua-len-em">
+            <span class="guild-icon" aria-hidden="true">🔥</span>
+            <div><strong>Nổi lửa lên em</strong><p>Lập chu trình đốt theo mục tiêu Event Coin.</p></div>
             <span class="guild-arrow" aria-hidden="true">→</span>
           </a></li>
           <li><a class="guild-card" href="?page=season-pass" data-guild-route="season-pass">
@@ -778,6 +808,81 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           </div>
         </article>
       </template>
+    </section>
+    <section id="guild-noi-lua-len-em" class="guild-content" data-guild-page aria-labelledby="burn-title" hidden>
+      <h1 id="burn-title" tabindex="-1">Nổi lửa lên em</h1>
+      <section class="panel">
+        <div class="burn-settings">
+          <label>Event Coin hiện tại<input id="burn-current" inputmode="numeric" autocomplete="off" value="0"></label>
+          <label>Event Coin mục tiêu<input id="burn-target" inputmode="numeric" autocomplete="off" value="0"></label>
+          <label>Số lần đốt trong ngày<input id="burn-daily" type="number" min="1" max="24" step="1" value="1"></label>
+        </div>
+        <label class="burn-rate">Event Coin mỗi PH/s<input id="burn-rate" type="number" min="1" step="1" value="500"></label>
+      </section>
+      <section class="panel">
+        <h2>Burning Shop</h2>
+        <div class="scroll"><table class="burn-table"><thead><tr><th>Vật phẩm</th><th>Giá mỗi món</th><th>Số lượng</th></tr></thead><tbody id="burn-shop"></tbody></table></div>
+        <div class="actions"><button type="button" id="burn-use-shop" class="secondary">Dùng tổng giá làm mục tiêu</button><strong id="burn-shop-total"></strong></div>
+        <details>
+          <summary>Thêm vật phẩm</summary>
+          <form id="burn-shop-form" class="burn-fields">
+            <label>Tên vật phẩm<input name="name" required maxlength="120"></label>
+            <label>Loại<select name="kind"><option value="miner">Miner</option><option value="rack">Rack</option><option value="hamster">Hamster</option><option value="other">Khác</option></select></label>
+            <label>Giá Event Coin<input name="price" inputmode="numeric" required></label>
+            <button type="submit" class="secondary">Thêm</button>
+          </form>
+        </details>
+        <p id="burn-shop-status" class="help" role="status"></p>
+      </section>
+      <section class="panel">
+        <h2>Nhập Miner / Rack</h2>
+        <details open>
+          <summary>Quét ảnh</summary>
+          <div class="burn-fields">
+            <label>Loại thẻ<select id="burn-scan-kind"><option value="miner">Miner</option><option value="rack">Rack</option></select></label>
+            <label>Số cột<input id="burn-scan-cols" type="number" min="1" max="6" value="3"></label>
+            <label>Số hàng<input id="burn-scan-rows" type="number" min="0" max="30" value="0" aria-describedby="burn-scan-help"></label>
+          </div>
+          <small id="burn-scan-help">Để số hàng bằng 0 để tự nhận diện lưới.</small>
+          <button id="burn-scan-drop" type="button" class="drop burn-drop">Chọn ảnh, kéo thả hoặc dán ảnh bằng Ctrl+V</button>
+          <input id="burn-scan-files" type="file" accept="image/*" multiple hidden>
+          <div class="actions"><button id="burn-scan" type="button">Nhận diện</button></div>
+        </details>
+        <details>
+          <summary>Dán thông tin từ RollerCoin</summary>
+          <textarea class="rc-textbox" id="burn-pasted" aria-label="Thông tin Miner hoặc Rack" placeholder="Dán thông tin Miner hoặc Rack từ RollerCoin"></textarea>
+          <div class="actions"><button id="burn-parse" type="button" class="secondary">Phân tích</button></div>
+        </details>
+        <p id="burn-import-status" class="help" role="status"></p>
+        <div id="burn-review" hidden>
+          <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Chọn</th><th>Tên</th><th>Loại</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th></tr></thead><tbody id="burn-review-rows"></tbody></table></div>
+          <div class="actions"><button id="burn-import" type="button">Thêm dòng đã chọn</button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Miner sở hữu</h2>
+        <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Tên miner</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Coin đốt / món</th><th>Giữ lại</th><th></th></tr></thead><tbody id="burn-miners"></tbody></table></div>
+        <div class="actions"><button type="button" class="secondary" data-burn-add="miner">+ Thêm Miner</button></div>
+        <div id="burn-miner-filter"></div>
+      </section>
+      <section class="panel">
+        <h2>Rack sở hữu</h2>
+        <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Tên rack</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Coin đốt / món</th><th>Giữ lại</th><th></th></tr></thead><tbody id="burn-racks"></tbody></table></div>
+        <div class="actions"><button type="button" class="secondary" data-burn-add="rack">+ Thêm Rack</button></div>
+        <div id="burn-rack-filter"></div>
+      </section>
+      <section class="panel">
+        <h2>Chu trình đốt</h2>
+        <small class="help">Lượt chuyển xanh theo giờ dự kiến. Thực hiện đốt trong RollerCoin.</small>
+        <div class="actions">
+          <button id="burn-plan" type="button">Tính phương án</button>
+          <button id="burn-start" type="button" hidden>Bắt đầu</button>
+          <button id="burn-stop" type="button" class="secondary" hidden>Dừng</button>
+        </div>
+        <p id="burn-status" role="status"></p>
+        <p id="burn-clock" class="burn-clock"></p>
+        <ol id="burn-timeline" class="burn-timeline"></ol>
+      </section>
     </section>
     <section id="guild-season-pass" class="guild-content" data-guild-page aria-labelledby="season-pass-title" hidden>
       <div class="br-header"><h1 id="season-pass-title" tabindex="-1">Season Pass</h1></div>
@@ -6016,6 +6121,7 @@ function parse(text){
  }
  return rows;
 }
+window.rcParseRoomItems = parse;
 function renderTextReview(){
  const tbody=$('rc-text-rows');tbody.replaceChildren();
  found.forEach(r=>{
@@ -7505,6 +7611,581 @@ const FreonRotation = (() => {
   document.addEventListener('rc-notice-device-changed', sync);
   window.addEventListener('DOMContentLoaded', refreshPage);
   window.setInterval(sync,30000);
+})();
+</script>
+<script id="burn-page-script">
+(() => {
+  const page = document.getElementById('guild-noi-lua-len-em');
+  const byId = id => document.getElementById('burn-' + id);
+  const storageKey = 'rc-burning-planner-v1';
+  const hour = 3600000, day = 24 * hour, vietnamOffset = 7 * hour;
+  const units = Object.keys(FACTOR);
+  const unitIndex = unit => units.indexOf(unit);
+  const clockFormat = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  });
+  const integer = value => /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
+  const spaced = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const coin = value => spaced(value) + ' Event Coin';
+  const shopDefaults = [
+    ["Baron's Wrath",850000,'325 PH/s · +4%'],
+    ['Rare SuperStorm',1500000,'750 PH/s · +36%'],
+    ['Epic Silver Striker',3500000,'1.450 EH/s · +50%'],
+    ['Epic Spiced Tagine',6000000,'2.500 EH/s · +34%'],
+    ['Epic Dragon Visage',6500000,'3.000 EH/s · +30%'],
+    ['Epic Boogeyminer',7500000,'3.800 EH/s · +28%'],
+  ].map(([name,price,detail],id) => ({id:'shop-' + id,name,price,detail,kind:'miner',qty:0}));
+  const defaults = () => ({current:0,target:0,daily:1,rate:500,shop:shopDefaults.map(row=>({...row})),items:[],history:[],run:null});
+  function readState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      return saved && Array.isArray(saved.items) && Array.isArray(saved.shop) && Array.isArray(saved.history)
+        ? {...defaults(),...saved} : defaults();
+    } catch { return defaults(); }
+  }
+  let state = readState();
+  let preview = null, files = [], review = [], scanning = false, limitShown = 30;
+
+  const active = () => !!state.run && state.run.index < state.run.rounds.length && !state.run.stopped;
+  function saveState() {
+    // Only today's confirmations and the last cooldown can affect a future run.
+    state.history = state.history.filter(at => dayOf(at) >= dayOf(Date.now()) - 1);
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+  }
+  const dayOf = at => Math.floor((at + vietnamOffset) / day);
+  function nextTime(now, history, daily) {
+    let at = Math.max(now, (history.at(-1) ?? -hour) + hour);
+    const date = dayOf(at);
+    if (history.filter(time => dayOf(time) === date).length >= daily) {
+      at = (date + 1) * day - vietnamOffset;
+    }
+    return at;
+  }
+  function datesFor(from, count, history, daily) {
+    const dates = [], previous = history.slice();
+    for (let i = 0; i < count; i++) {
+      const at = nextTime(from, previous, daily);
+      dates.push(at);
+      if (previous.length && dayOf(previous.at(-1)) < dayOf(at)) previous.length = 0;
+      previous.push(at);
+    }
+    return dates;
+  }
+  function estimatedCoins(row, rate) {
+    if (row.override !== null && row.override !== undefined) return integer(row.override);
+    if (row.kind === 'rack') {
+      const name = row.name.trim().toLowerCase();
+      if (name === 'regular rack 6' && row.slots === 6) return 30;
+      if (name === 'regular rack 8' && row.slots === 8) return 40;
+      return null;
+    }
+    const index = unitIndex(row.unit);
+    if (!(row.power > 0) || index < 0 || !integer(rate)) return null;
+    if (row.name.trim().toLowerCase() === 'slalom striker' && row.power * 1000 ** (index - 2) === 160) return 0;
+    const [digits, exponent = '0'] = String(row.power).split('e');
+    const [whole, fraction = ''] = digits.split('.');
+    const shift = 3 * (index - 2) + Number(exponent) - fraction.length;
+    const numerator = BigInt(whole + fraction) * BigInt(rate);
+    const divisor = shift < 0 ? 10n ** BigInt(-shift) : 1n;
+    const result = shift < 0 ? (numerator + divisor - 1n) / divisor : numerator * 10n ** BigInt(shift);
+    return result <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(result) : null;
+  }
+  function refineSelection(all, seed, goal, maxItems) {
+    let best = seed, bestTotal = seed.reduce((sum,row)=>sum+row.value,0);
+    if (!all.length || bestTotal === goal) return best;
+    const prefix = [0], picked = [];
+    all.forEach(row => prefix.push(prefix.at(-1) + row.value));
+    let examined = 0;
+    function search(index,total) {
+      if (++examined > 35000 || bestTotal === goal) return;
+      if (total >= goal) {
+        if (total < bestTotal) { best = picked.slice(); bestTotal = total; }
+        return;
+      }
+      const available = Math.min(maxItems - picked.length, all.length - index);
+      if (!available || total + prefix[index + available] - prefix[index] < goal) return;
+      picked.push(all[index]);
+      search(index + 1,total + all[index].value);
+      picked.pop();
+      search(index + 1,total);
+    }
+    search(0,0);
+    return best;
+  }
+  function buildPlan(items, needed, rate) {
+    const eligible = items.flatMap(row => {
+      if (!row.name.trim() || row.keep || !row.qty) return [];
+      const value = estimatedCoins(row,rate);
+      return value > 0 ? [{id:row.id,name:row.name,value,qty:row.qty}] : [];
+    }).sort((a,b)=>b.value-a.value);
+    let total = 0;
+    const seed = [];
+    for (const row of eligible) {
+      const count = Math.min(row.qty,Math.ceil((needed-total) / row.value));
+      for (let i = 0; i < count; i++) seed.push(row);
+      total += count * row.value;
+      if (total >= needed) break;
+    }
+    if (!seed.length || !Number.isSafeInteger(total)) return {rounds:[],missing:needed};
+    const itemCount = eligible.reduce((sum,row)=>sum+row.qty,0);
+    const all = total >= needed && itemCount <= 120
+      ? eligible.flatMap(row => Array(row.qty).fill(row)) : [];
+    const ordered = (all.length ? refineSelection(all,seed,needed,Math.ceil(seed.length/6)*6) : seed)
+      .slice().sort((a,b)=>b.value-a.value);
+    const rounds = [];
+    for (let i = 0; i < ordered.length; i += 6) {
+      const group = new Map();
+      for (const row of ordered.slice(i,i+6)) {
+        if (!group.has(row.id)) group.set(row.id,{id:row.id,name:row.name,value:row.value,qty:0});
+        group.get(row.id).qty++;
+      }
+      const parts = [...group.values()];
+      rounds.push({parts,gain:parts.reduce((sum,row)=>sum+row.qty*row.value,0)});
+    }
+    return {rounds,missing:Math.max(0,needed-total)};
+  }
+
+  function element(tag,text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function addCell(row,value) {
+    const cell = row.insertCell();
+    if (value instanceof Node) cell.append(value);
+    else cell.textContent = value;
+    return cell;
+  }
+  function field(type,label,value,change,{min=0,max,step='1',placeholder}={}) {
+    const input = element('input');
+    input.type = type;
+    input.setAttribute('aria-label',label);
+    if (type === 'checkbox') input.checked = value;
+    else input.value = value ?? '';
+    if (type === 'number') {
+      input.min = min; input.step = step;
+      if (max !== undefined) input.max = max;
+    }
+    if (placeholder) input.placeholder = placeholder;
+    input.addEventListener('change',()=>change(input));
+    return input;
+  }
+  function pick(options,label,value,change) {
+    const select = element('select');
+    select.setAttribute('aria-label',label);
+    for (const option of options) select.append(new Option(option,option));
+    select.value = value;
+    select.addEventListener('change',()=>change(select.value));
+    return select;
+  }
+  function groupInput(input, callback) {
+    input.addEventListener('input',()=>{
+      const before = input.value.slice(0,input.selectionStart ?? input.value.length).replace(/\D/g,'').length;
+      const digits = input.value.replace(/\D/g,'');
+      if (integer(digits) === null && digits) {
+        input.setCustomValidity('Số Event Coin vượt giới hạn.');
+        return;
+      }
+      input.setCustomValidity('');
+      input.value = spaced(digits);
+      let caret = 0, seen = 0;
+      while (seen < before && caret < input.value.length) {
+        if (/\d/.test(input.value[caret])) seen++;
+        caret++;
+      }
+      input.setSelectionRange(caret,caret);
+      callback?.(integer(digits) ?? 0);
+    });
+  }
+  function invalidate() {
+    if (preview) {
+      preview = null;
+      paintTimeline();
+    }
+  }
+  function shopPrice() {
+    return state.shop.reduce((sum,row)=>sum+row.price*row.qty,0);
+  }
+  function updateShopTotal() {
+    const total = shopPrice();
+    byId('shop-total').textContent = Number.isSafeInteger(total) ? coin(total) : 'Tổng giá vượt giới hạn.';
+    byId('use-shop').disabled = active() || !total || !Number.isSafeInteger(total);
+  }
+  function renderShop() {
+    const body = byId('shop');
+    body.replaceChildren();
+    for (const row of state.shop) {
+      const tr = body.insertRow();
+      addCell(tr,row.name + (row.detail ? ' · ' + row.detail : ' · ' + {miner:'Miner',rack:'Rack',hamster:'Hamster',other:'Khác'}[row.kind]));
+      addCell(tr,spaced(row.price));
+      const max = row.kind === 'hamster' ? 1 : Math.floor(Number.MAX_SAFE_INTEGER / row.price);
+      const qty = field('number','Số lượng ' + row.name,row.qty,input=>{
+        row.qty = Math.min(max,integer(input.value) ?? 0);
+        input.value = row.qty;
+        if (byId('use-shop').dataset.linked === 'true' && Number.isSafeInteger(shopPrice())) {
+          state.target = shopPrice(); byId('target').value = spaced(state.target); byId('target').setCustomValidity(''); invalidate();
+        }
+        updateShopTotal(); saveState();
+      },{max});
+      addCell(tr,qty);
+    }
+    updateShopTotal();
+  }
+  function updateItem(row,key,value) {
+    row[key] = value;
+    invalidate(); saveState();
+  }
+  const makeItem = (kind,values={}) => ({
+    id:'burn-' + (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)),kind,name:'',
+    power:0,unit:'PH/s',bonus:0,slots:kind==='rack'?8:2,qty:1,override:null,keep:false,...values,
+  });
+  function numberEdit(label,value,update,options={}) {
+    return field('number',label,value,input=>{
+      if (!input.value || !input.validity.valid || !Number.isFinite(input.valueAsNumber)) {
+        input.value = value;
+        return;
+      }
+      update(input.valueAsNumber);
+    },options);
+  }
+  function renderInventory() {
+    byId('miners').replaceChildren(); byId('racks').replaceChildren();
+    for (const row of state.items) {
+      const tr = byId(row.kind === 'miner' ? 'miners' : 'racks').insertRow();
+      const update = (key,value) => {
+        updateItem(row,key,value);
+        const amount = estimatedCoins(row,state.rate);
+        override.placeholder = amount===null?'Nhập số game':spaced(amount);
+        if (key==='override') override.value = value===null?'':spaced(value);
+      };
+      const base = row.name || (row.kind === 'miner' ? 'miner' : 'rack');
+      addCell(tr,field('text','Tên ' + base,row.name,input=>update('name',input.value.trim())));
+      if (row.kind === 'miner') {
+        addCell(tr,numberEdit('Power ' + base,row.power,v=>update('power',v),{step:'any'}));
+        addCell(tr,pick(units,'Đơn vị ' + base,row.unit,v=>update('unit',v)));
+      }
+      addCell(tr,numberEdit('Bonus ' + base,row.bonus,v=>update('bonus',v),{step:'any'}));
+      addCell(tr,numberEdit('Cells ' + base,row.slots,v=>update('slots',v),{min:1}));
+      addCell(tr,numberEdit('Số lượng ' + base,row.qty,v=>update('qty',v),{max:9999}));
+      const value = estimatedCoins(row,state.rate);
+      const override = field('text','Coin đốt mỗi món ' + base,row.override===null?'':spaced(row.override),input=>{
+        const digits = input.value.replace(/\s/g,'');
+        const amount = integer(digits);
+        if (digits && amount === null) { input.value = row.override ?? ''; return; }
+        update('override',digits ? amount : null);
+      },{placeholder:value===null?'Nhập số game':spaced(value)});
+      override.className = 'burn-value'; override.inputMode = 'numeric';
+      addCell(tr,override);
+      addCell(tr,field('checkbox','Giữ lại ' + base,row.keep,input=>update('keep',input.checked)));
+      const remove = element('button','×');
+      remove.type = 'button'; remove.className = 'danger'; remove.setAttribute('aria-label','Xóa ' + base);
+      remove.onclick = () => { state.items = state.items.filter(item=>item.id!==row.id); invalidate(); saveState(); renderInventory(); };
+      addCell(tr,remove);
+    }
+    lockInputs();
+  }
+
+  function mountFilter(kind) {
+    const form = document.getElementById(kind+'FilterForm').cloneNode(true);
+    form.id = 'burn-' + kind + '-keep-form';
+    form.querySelector('h3').textContent = 'Bộ lọc giữ lại';
+    const action = form.querySelector('button');
+    action.textContent = 'Giữ lại';
+    action.className = 'secondary';
+    const status = form.querySelector('[role=status]');
+    status.id = 'burn-' + kind + '-keep-status';
+    for (const row of form.querySelectorAll('[data-filter-field]')) {
+      const mode = row.querySelector('select');
+      const update = () => {
+        row.querySelector('[data-filter-start]').textContent = mode.value === 'range' ? 'Từ' : 'Giá trị';
+        row.querySelector('[data-filter-end]').hidden = mode.value !== 'range';
+      };
+      mode.addEventListener('change',update); update();
+    }
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      if (active()) return;
+      const miner = kind === 'miner';
+      try {
+        const primary = miner ? readInventoryCondition(form,'power','Power',FACTOR[form.elements.unit.value])
+          : readInventoryCondition(form,'cells','Cells');
+        const bonus = readInventoryCondition(form,'bonus','Bonus');
+        if (!primary && !bonus) { status.textContent = 'Nhập ít nhất một điều kiện để lọc.'; return; }
+        const matched = state.items.filter(row=>row.kind===kind && row.name.trim() && row.qty>0 &&
+          (!primary || inventoryConditionMatches(miner?row.power*FACTOR[row.unit]:row.slots,primary,miner)) &&
+          (!bonus || inventoryConditionMatches(row.bonus,bonus)));
+        for (const row of matched) row.keep = true;
+        status.textContent = matched.length
+          ? 'Đã đánh dấu giữ lại ' + spaced(matched.reduce((sum,row)=>sum+row.qty,0)) + (miner?' miner.':' rack.')
+          : 'Không có vật phẩm nào khớp điều kiện.';
+        invalidate(); saveState(); renderInventory();
+      } catch (error) { status.textContent = error.message; }
+    });
+    byId(kind+'-filter').append(form);
+  }
+  function showReview(rows) {
+    review = rows.map(row=>({...row,kind:row.type,slots:row.slots??row.cells}));
+    const body = byId('review-rows');
+    body.replaceChildren();
+    byId('review').hidden = !review.length;
+    for (const item of review) {
+      const row = body.insertRow();
+      addCell(row,field('checkbox','Chọn ' + item.name,item.checked,input=>item.checked=input.checked));
+      addCell(row,field('text','Tên vật phẩm',item.name,input=>item.name=input.value.trim()));
+      addCell(row,item.kind==='miner'?'Miner':'Rack');
+      const power = numberEdit('Power',item.power,value=>item.power=value,{step:'any'});
+      const unit = pick(units,'Đơn vị',item.unit,value=>item.unit=value);
+      power.disabled = unit.disabled = item.kind==='rack';
+      addCell(row,power); addCell(row,unit);
+      addCell(row,numberEdit('Bonus',item.bonus,value=>item.bonus=value,{step:'any'}));
+      addCell(row,numberEdit('Cells',item.slots,value=>item.slots=value,{min:1}));
+      addCell(row,numberEdit('Số lượng',item.qty,value=>item.qty=value,{min:1,max:9999}));
+    }
+    byId('import-status').textContent = rows.length ? 'Kiểm tra thông tin trước khi thêm vào kho.' : 'Chưa nhận diện được miner hoặc rack.';
+  }
+  function acceptFiles(inputs) {
+    if (active() || scanning) return;
+    files = Array.from(inputs).filter(file=>file?.type.startsWith('image/'));
+    byId('scan-drop').textContent = files.length ? 'Đã chọn ' + files.length + ' ảnh · Bấm để chọn ảnh khác'
+      : 'Chọn ảnh, kéo thả hoặc dán ảnh bằng Ctrl+V';
+  }
+  async function scanImages() {
+    if (active() || scanning || !files.length) {
+      if (!files.length) byId('import-status').textContent = 'Chọn ảnh trước khi nhận diện.';
+      return;
+    }
+    const kind = byId('scan-kind').value;
+    const cols = Number(byId('scan-cols').value), rows = Number(byId('scan-rows').value);
+    if (!byId('scan-cols').validity.valid || !Number.isInteger(cols) || cols < 1 ||
+        !byId('scan-rows').validity.valid || !Number.isInteger(rows)) return;
+    scanning = true;
+    byId('scan').disabled = true;
+    byId('import-status').textContent = 'Đang mở trình nhận diện…';
+    let worker;
+    const found = [];
+    let failed = 0;
+    try {
+      await loadScript();
+      worker = await Tesseract.createWorker('eng');
+      for (const [index,file] of files.entries()) {
+        const source = await prepare(file);
+        const boxes = cardBoxes(source,{layout:rows?'grid':'auto',cols,rows});
+        for (const [position,box] of boxes.entries()) {
+          byId('import-status').textContent = 'Đang đọc ảnh ' + (index+1) + '/' + files.length +
+            ' · Thẻ ' + (position+1) + '/' + boxes.length;
+          try {
+            const row = await recognizeCard(worker,source,box,kind);
+            if (row.name || row.power) found.push(row);
+          } catch { failed++; }
+        }
+      }
+      showReview(found);
+      if (failed) byId('import-status').textContent += ' Có ' + failed + ' thẻ chưa đọc được.';
+    } catch (error) {
+      byId('import-status').textContent = error.message;
+    } finally {
+      if (worker) await worker.terminate().catch(()=>{});
+      scanning = false;
+      lockInputs();
+    }
+  }
+  function lockInputs() {
+    const locked = active();
+    for (const panel of page.querySelectorAll(':scope > .panel:not(:last-child)')) {
+      for (const control of panel.querySelectorAll('input,select,textarea,button')) {
+        const reviewRackPower = (control.getAttribute('aria-label')==='Power' || control.getAttribute('aria-label')==='Đơn vị') &&
+          control.closest('#burn-review') && control.closest('tr')?.cells[2]?.textContent==='Rack';
+        control.disabled = locked || !!reviewRackPower || (control===byId('scan') && scanning);
+      }
+    }
+    updateShopTotal();
+  }
+  function paintTimeline() {
+    const run = state.run || preview;
+    const running = active();
+    byId('plan').disabled = running || scanning;
+    byId('start').hidden = running || !preview?.rounds.length;
+    byId('stop').hidden = !running;
+    const list = byId('timeline');
+    list.replaceChildren();
+    if (!run) {
+      byId('status').textContent = '';
+      byId('clock').textContent = '';
+      return;
+    }
+    const index = run.index ?? 0;
+    const done = run.rounds.length === index;
+    const schedule = run.schedule ?? datesFor(Date.now(),run.rounds.length,state.history,state.daily);
+    const total = run.rounds.reduce((sum,round)=>sum+round.gain,0);
+    const finish = schedule.at(-1);
+    const remaining = Math.max(0,run.target-(run.initial+total));
+    const result = remaining ? 'Dự kiến còn thiếu ' + coin(remaining) + '.' : 'Dự kiến đủ mục tiêu.';
+    const elapsed = run.rounds.slice(0,index).reduce((sum,round)=>sum+round.gain,0);
+    const progress = index ? ' · Tổng dự kiến đến giờ ' + coin(run.initial + elapsed) : '';
+    byId('status').textContent = run.stopped ? 'Đã dừng chu trình.' : done
+      ? 'Đã hết lịch ' + index + ' lượt' + progress + '. ' + result
+      : run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) +
+        ' · Lượt cuối ' + clockFormat.format(finish) + progress + '. ' + result;
+    let cumulative = run.initial;
+    for (const [i,round] of run.rounds.entries()) {
+      cumulative += round.gain;
+      if (i >= limitShown && i !== index) continue;
+      const row = element('li');
+      const completed = i < index;
+      if (completed) row.className = 'is-done';
+      if (running && i===index) row.className = 'is-next';
+      const heading = element('strong');
+      if (completed) {
+        const check = element('span','✓');
+        check.className = 'burn-check'; check.setAttribute('aria-label','Đã đến giờ');
+        heading.append(check);
+      }
+      heading.append('Lượt ' + (i+1) + ' · ' + coin(round.gain));
+      row.append(heading);
+      const details = element('p',round.parts.map(item=>item.name + ' × ' + spaced(item.qty)).join(' · '));
+      details.className = 'burn-round-details';
+      row.append(details);
+      const at = schedule[i];
+      row.append(element('small',(at && (completed || !run.stopped) ? clockFormat.format(at) + ' · ' : '') + 'Tổng dự kiến ' + coin(cumulative)));
+      list.append(row);
+    }
+    if (run.rounds.length > limitShown) {
+      const more = element('button','Xem thêm lượt');
+      more.type = 'button'; more.className = 'secondary';
+      more.onclick = () => { limitShown += 30; paintTimeline(); };
+      const row = element('li'); row.append(more); list.append(row);
+    }
+    tick();
+  }
+  function tick() {
+    const clock = byId('clock');
+    if (!active()) { clock.textContent = ''; return; }
+    const now = Date.now();
+    if (advanceRun(now)) {
+      lockInputs();
+      paintTimeline();
+      return;
+    }
+    const at = state.run.schedule[state.run.index];
+    const seconds = Math.ceil((at-now)/1000);
+    clock.textContent = 'Lượt ' + (state.run.index+1) + ' sau ' +
+      [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(value=>String(value).padStart(2,'0')).join(':');
+  }
+  function advanceRun(now) {
+    if (!active()) return false;
+    const run = state.run;
+    const initialIndex = run.index;
+    while (run.index<run.schedule.length && run.schedule[run.index]<=now) {
+      state.history.push(run.schedule[run.index]);
+      run.index++;
+    }
+    if (run.index===initialIndex) return false;
+    saveState();
+    return true;
+  }
+  function calculate() {
+    if (active()) return;
+    if ([byId('current'),byId('target'),byId('daily'),byId('rate')].some(input=>!input.reportValidity())) return;
+    if (!state.daily || !state.rate) {
+      byId('status').textContent = 'Nhập số lượt mỗi ngày và hệ số Event Coin hợp lệ.';
+      return;
+    }
+    state.run = null; preview = null; limitShown = 30; saveState(); paintTimeline();
+    const needed = state.target-state.current;
+    if (needed<=0) { byId('status').textContent = 'Đã đủ Event Coin cho mục tiêu.'; return; }
+    const plan = buildPlan(state.items,needed,state.rate);
+    if (!plan.rounds.length) {
+      byId('status').textContent = 'Chưa có vật phẩm có điểm đốt để dùng. Còn thiếu ' + coin(needed) + '.';
+      return;
+    }
+    if (!Number.isSafeInteger(state.current + plan.rounds.reduce((sum,round)=>sum+round.gain,0))) {
+      byId('status').textContent = 'Tổng Event Coin vượt giới hạn tính toán.';
+      return;
+    }
+    preview = {...plan,initial:state.current,target:state.target,index:0};
+    paintTimeline();
+  }
+  function renderState() {
+    for (const key of ['current','target','daily','rate']) byId(key).value = key==='current'||key==='target' ? spaced(state[key]) : state[key];
+    byId('use-shop').dataset.linked = state.shopLinked ? 'true' : 'false';
+    advanceRun(Date.now()); renderShop(); renderInventory(); paintTimeline();
+  }
+
+  for (const key of ['current','target']) groupInput(byId(key),value=>{
+    state[key] = value;
+    if (key === 'target') { state.shopLinked = false; byId('use-shop').dataset.linked = 'false'; }
+    invalidate(); saveState();
+  });
+  for (const key of ['daily','rate']) byId(key).addEventListener('input',event=>{
+    state[key] = integer(event.target.value) ?? 0;
+    invalidate(); saveState();
+    if (key==='rate') renderInventory();
+  });
+  byId('use-shop').onclick = () => {
+    state.target = shopPrice();
+    state.shopLinked = true;
+    byId('target').value = spaced(state.target);
+    byId('target').setCustomValidity('');
+    byId('use-shop').dataset.linked = 'true';
+    invalidate(); saveState();
+  };
+  const shop = byId('shop-form');
+  groupInput(shop.elements.price);
+  shop.addEventListener('submit',event=>{
+    event.preventDefault();
+    const name = shop.elements.name.value.trim(), price = integer(shop.elements.price.value.replace(/\s/g,''));
+    if (!name || !price) { byId('shop-status').textContent = 'Nhập tên vật phẩm và giá lớn hơn 0.'; return; }
+    state.shop.push({id:makeItem('miner').id,name,price,kind:shop.elements.kind.value,qty:0});
+    shop.reset(); byId('shop-status').textContent = ''; saveState(); renderShop(); lockInputs();
+  });
+  for (const kind of ['miner','rack']) mountFilter(kind);
+  for (const button of page.querySelectorAll('[data-burn-add]')) button.onclick = () => {
+    state.items.push(makeItem(button.dataset.burnAdd));
+    invalidate(); saveState(); renderInventory();
+    byId(button.dataset.burnAdd === 'miner'?'miners':'racks').lastElementChild.querySelector('input').focus();
+  };
+  byId('scan-kind').onchange = () => { byId('scan-cols').value = byId('scan-kind').value==='rack'?2:3; };
+  byId('scan-drop').onclick = () => byId('scan-files').click();
+  byId('scan-drop').ondragover = event => event.preventDefault();
+  byId('scan-drop').ondrop = event => { event.preventDefault(); acceptFiles(event.dataTransfer.files); };
+  byId('scan-files').onchange = event => acceptFiles(event.target.files);
+  document.addEventListener('paste',event=>{
+    if (page.hidden || active() || scanning) return;
+    const images = Array.from(event.clipboardData?.items??[]).filter(item=>item.type.startsWith('image/')).map(item=>item.getAsFile());
+    if (images.length) { event.preventDefault(); acceptFiles(images); }
+  });
+  byId('scan').onclick = scanImages;
+  byId('parse').onclick = () => showReview(window.rcParseRoomItems(byId('pasted').value));
+  byId('import').onclick = () => {
+    const selected = review.filter(row=>row.checked && row.name.trim() && row.qty>0 && (row.kind==='rack'||row.power>0));
+    if (!selected.length) { byId('import-status').textContent = 'Chưa chọn được dòng hợp lệ.'; return; }
+    for (const {kind,name,power,unit,slots,bonus,qty} of selected) {
+      state.items.push(makeItem(kind,{name,power,unit,slots,bonus,qty:Math.min(9999,qty)}));
+    }
+    showReview([]); byId('import-status').textContent = 'Đã thêm ' + selected.length + ' dòng.';
+    invalidate(); saveState(); renderInventory();
+  };
+  byId('plan').onclick = calculate;
+  byId('start').onclick = () => {
+    if (!preview || active() || scanning) return;
+    state.run = {...preview,schedule:datesFor(Date.now(),preview.rounds.length,state.history,state.daily)};
+    preview = null;
+    advanceRun(Date.now());
+    saveState(); lockInputs(); paintTimeline();
+  };
+  byId('stop').onclick = () => {
+    if (!active()) return;
+    advanceRun(Date.now());
+    state.run.stopped = active();
+    saveState(); lockInputs(); paintTimeline();
+  };
+  window.addEventListener('storage',event=>{
+    if (event.key===storageKey) { state = readState(); preview = null; renderState(); }
+  });
+  window.setInterval(()=>{if(!page.hidden && active())tick();},1000);
+  document.addEventListener('guildpagechange',()=>{if(!page.hidden && active())tick();});
+  document.addEventListener('visibilitychange',()=>{if(!page.hidden && !document.hidden && active())tick();});
+  renderState();
 })();
 </script>
 <script id="season-pass-script">
