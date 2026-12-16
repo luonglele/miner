@@ -870,7 +870,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <button id="burn-plan" type="button">Tính phương án</button>
           <button id="burn-download" type="button" class="secondary" hidden>Tải bố trí lượt đốt</button>
           <button id="burn-start" type="button" hidden>Bắt đầu</button>
-          <button id="burn-stop" type="button" class="secondary" hidden>Dừng</button>
+          <button id="burn-pause" type="button" class="secondary" hidden>Tạm dừng</button>
+          <button id="burn-stop" type="button" class="secondary" hidden>Dừng hoàn toàn</button>
         </div>
         <div id="burn-notice-settings"></div>
         <label class="burn-notify"><input id="burn-notify" type="checkbox"> Báo khi đến lượt đốt</label>
@@ -7956,7 +7957,9 @@ const FreonRotation = (() => {
       for (const control of panel.querySelectorAll('input,select,textarea,button')) {
         const reviewRackPower = (control.getAttribute('aria-label')==='Power' || control.getAttribute('aria-label')==='Đơn vị') &&
           control.closest('#burn-review') && control.closest('tr')?.cells[2]?.textContent==='Rack';
-        control.disabled = (locked && control!==byId('current')) || !!reviewRackPower;
+        const clearInventory = control.hasAttribute('data-burn-clear');
+        control.disabled = (locked && control!==byId('current') && !clearInventory) ||
+          !!reviewRackPower || (clearInventory && notificationBusy);
       }
     }
     updateShopTotal();
@@ -8079,12 +8082,15 @@ const FreonRotation = (() => {
     const run = state.run;
     byId('notify').checked = !!state.notifyBurn;
     byId('notify').disabled = notificationBusy;
-    byId('notify-retry').hidden = notificationBusy || !active() || !state.notifyBurn || !!run?.notify?.confirmed;
-    byId('stop').disabled = notificationBusy;
-    byId('start').disabled = notificationBusy;
+    const cancelPending = run?.paused && !!run.notify;
+    const startPending = !run?.paused && state.notifyBurn && !run?.notify?.confirmed;
+    byId('notify-retry').hidden = notificationBusy || !active() || !(cancelPending || startPending);
+    byId('notify-retry').textContent = cancelPending ? 'Thử lại tạm dừng thông báo' : 'Thử lại';
+    for (const id of ['pause','stop','start']) byId(id).disabled = notificationBusy;
+    for (const button of page.querySelectorAll('[data-burn-clear]')) button.disabled = notificationBusy;
   }
-  async function sendBurnNotification(run,includeFirst=false) {
-    if (notificationBusy || !run) return;
+  async function sendBurnNotification(run,fromIndex=run?.index) {
+    if (notificationBusy || !run || run.paused) return;
     const push = window.rcNoticePush;
     if (!push?.ready() || !push.newBurnConnection) {
       noticeSettings.open = true;
@@ -8093,7 +8099,7 @@ const FreonRotation = (() => {
       return;
     }
     const now = Date.now();
-    const first = run.schedule.findIndex((at,index)=>index >= (includeFirst?0:run.index) && at>=now-120000);
+    const first = run.schedule.findIndex((at,index)=>index >= fromIndex && at>=now-120000);
     if (first<0) return;
     run.notify ??= push.newBurnConnection();
     saveState();
@@ -8155,7 +8161,9 @@ const FreonRotation = (() => {
     if(running)run.startedAt ??= run.schedule[0];
     byId('plan').disabled = running;
     byId('download').hidden = !run?.rounds.length;
-    byId('start').hidden = running ? clockRun===run.startedAt : !preview?.rounds.length;
+    byId('start').hidden = running ? run.paused || clockRun===run.startedAt : !preview?.rounds.length;
+    byId('pause').hidden = !running;
+    byId('pause').textContent = run?.paused ? 'Tiếp tục' : 'Tạm dừng';
     byId('stop').hidden = !running;
     paintNotification();
     const list = byId('timeline');
@@ -8173,9 +8181,9 @@ const FreonRotation = (() => {
     const result = remaining ? 'Dự kiến còn thiếu ' + coin(remaining) + (run.event?' trước khi sự kiện kết thúc.':'.') : 'Dự kiến đủ mục tiêu.';
     const elapsed = run.rounds.slice(0,index).reduce((sum,round)=>sum+round.gain,0);
     const progress = index ? ' · Tổng dự kiến đến giờ ' + coin(run.initial + elapsed) : '';
-    byId('status').textContent = run.stopped ? 'Đã dừng chu trình.' : done
+    byId('status').textContent = run.stopped ? 'Đã dừng hoàn toàn.' : done
       ? 'Đã hết lịch ' + index + ' lượt' + progress + '. ' + result
-      : run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) + progress + '. ' + result;
+      : (run.paused?'Đang tạm dừng · ':'') + run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) + progress + '. ' + result;
     let cumulative = run.initial;
     for (const [i,round] of run.rounds.entries()) {
       cumulative += round.gain;
@@ -8215,15 +8223,18 @@ const FreonRotation = (() => {
       paintTimeline();
       return;
     }
-    if (clockRun!==state.run.startedAt) { clock.hidden=true; clock.textContent=''; return; }
+    const run = state.run;
+    if (!run.paused && clockRun!==run.startedAt) { clock.hidden=true; clock.textContent=''; return; }
     clock.hidden = false;
-    const at = state.run.schedule[state.run.index];
-    const seconds = Math.ceil((at-now)/1000);
-    clock.textContent = 'Lượt ' + (state.run.index+1) + ' sau ' +
-      [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(value=>String(value).padStart(2,'0')).join(':');
+    const seconds = Math.max(0,Math.ceil((run.schedule[run.index]-now)/1000));
+    const remaining = [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+      .map(value=>String(value).padStart(2,'0')).join(':');
+    clock.textContent = run.paused
+      ? (seconds ? 'Tạm dừng sau ' + remaining : '00:00 · Chờ tiếp tục lượt ' + (run.index+1))
+      : 'Lượt ' + (run.index+1) + ' sau ' + remaining;
   }
   function advanceRun(now) {
-    if (!active()) return false;
+    if (!active() || state.run.paused) return false;
     const run = state.run;
     const initialIndex = run.index;
     let points=(run.points??0)+run.rounds.slice(0,run.index).reduce((sum,round)=>sum+round.gain,0);
@@ -8302,12 +8313,21 @@ const FreonRotation = (() => {
     invalidate(); saveState(); renderInventory();
     byId(button.dataset.burnAdd === 'miner'?'miners':'racks').lastElementChild.querySelector('input').focus();
   };
-  for (const button of page.querySelectorAll('[data-burn-clear]')) button.onclick = () => {
+  for (const button of page.querySelectorAll('[data-burn-clear]')) button.onclick = async () => {
     const kind = button.dataset.burnClear;
-    if (active() || !state.items.some(row=>row.kind===kind)) return;
-    if (!window.confirm(kind==='miner'?'Xóa toàn bộ Miner?':'Xóa toàn bộ Rack?')) return;
+    if (notificationBusy || !state.items.some(row=>row.kind===kind)) return;
+    const plan = state.run || preview;
+    const label = kind==='miner'?'Miner':'Rack';
+    if (!window.confirm('Xóa toàn bộ ' + label + (plan?' và bố trí lượt đốt?':'?'))) return;
+    const run = state.run;
+    if (active() && !run.paused) {
+      run.paused = true;
+      saveState(); paintTimeline();
+    }
+    if (run?.notify && (!await stopBurnNotification(run) || state.run!==run)) return;
     state.items = state.items.filter(row=>row.kind!==kind);
-    invalidate(); saveState(); renderInventory();
+    state.run = null; preview = null; clockRun = null;
+    saveState(); renderInventory(); paintTimeline();
   };
   byId('parse').onclick = () => showReview(window.rcParseRoomItems(byId('pasted').value));
   byId('import').onclick = () => {
@@ -8347,7 +8367,8 @@ const FreonRotation = (() => {
     if (enabled && active()) await sendBurnNotification(state.run);
     if (enabled && !window.rcNoticePush?.ready()) noticeSettings.open = true;
   };
-  byId('notify-retry').onclick = () => sendBurnNotification(state.run);
+  byId('notify-retry').onclick = () => state.run?.paused
+    ? stopBurnNotification(state.run) : sendBurnNotification(state.run);
   document.addEventListener('rc-notice-device-changed',()=>{
     if (!page.hidden && active() && state.notifyBurn && !state.run.notify?.confirmed) {
       void sendBurnNotification(state.run);
@@ -8380,12 +8401,41 @@ const FreonRotation = (() => {
     preview = null;
     advanceRun(now);
     saveState(); renderInventory(); paintBurnEvent(); paintTimeline();
-    if (state.notifyBurn) void sendBurnNotification(state.run,true);
+    if (state.notifyBurn) void sendBurnNotification(state.run,0);
+  };
+  byId('pause').onclick = async () => {
+    if (!active() || notificationBusy) return;
+    const run = state.run;
+    if (!run.paused) {
+      advanceRun(Date.now());
+      if (!active()) { renderInventory(); paintTimeline(); return; }
+      run.paused = true;
+      saveState(); renderInventory(); paintTimeline();
+      await stopBurnNotification(run);
+      return;
+    }
+    if (run.notify && (!await stopBurnNotification(run) || state.run!==run)) return;
+    const now = Date.now();
+    const first = run.index;
+    const completed = run.schedule.slice(0,first);
+    const deadline = state.burnEvents.find(event=>event.id===run.event?.id)?.end ?? run.event?.end;
+    const remaining = datesFor(Math.max(now,run.schedule[first]),run.rounds.length-first,completed,state.daily,deadline);
+    run.schedule = completed.concat(remaining);
+    run.rounds = run.rounds.slice(0,run.schedule.length);
+    run.paused = false;
+    clockRun = run.startedAt;
+    advanceRun(now);
+    saveState(); renderInventory(); paintTimeline();
+    if (state.notifyBurn && remaining.length) void sendBurnNotification(run,first);
   };
   byId('stop').onclick = async () => {
-    if (!active() || !await stopBurnNotification(state.run)) return;
-    advanceRun(Date.now());
-    state.run.stopped = active();
+    if (!active() || notificationBusy) return;
+    const run = state.run;
+    run.paused = true;
+    saveState(); paintTimeline();
+    if (run.notify && (!await stopBurnNotification(run) || state.run!==run)) return;
+    run.stopped = true;
+    run.paused = false;
     clockRun = null;
     saveState(); lockInputs(); paintTimeline();
   };
