@@ -418,7 +418,6 @@
 #guild-noi-lua-len-em [hidden]{display:none!important}
 .burn-settings,.burn-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end}
 .burn-fields{margin-top:12px}
-.burn-rate{display:block;max-width:220px;margin-top:12px}
 .burn-table th,.burn-table td{white-space:nowrap}
 .burn-table input[type=number]{width:90px;min-width:70px}
 .burn-inventory table,.burn-inventory{min-width:660px}
@@ -426,7 +425,6 @@
 .burn-inventory input[type=checkbox]{width:auto}
 .burn-inventory .burn-value{width:106px;min-width:106px}
 .burn-inventory .burn-value-note{display:block;color:#aebfda;margin-top:3px}
-.burn-drop{display:block;width:100%;margin-top:10px}
 .burn-clock{color:#86dfca;font-weight:700}
 .burn-timeline{list-style:none;padding:0;display:grid;gap:8px}
 .burn-timeline li{padding:12px;border:1px solid #354a65;background:#0e182d;border-radius:10px}
@@ -817,7 +815,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <label>Event Coin mục tiêu<input id="burn-target" inputmode="numeric" autocomplete="off" value="0"></label>
           <label>Số lần đốt trong ngày<input id="burn-daily" type="number" min="1" max="24" step="1" value="1"></label>
         </div>
-        <label class="burn-rate">Event Coin mỗi PH/s<input id="burn-rate" type="number" min="1" step="1" value="500"></label>
       </section>
       <section class="panel">
         <h2>Burning Shop</h2>
@@ -836,18 +833,6 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       </section>
       <section class="panel">
         <h2>Nhập Miner / Rack</h2>
-        <details open>
-          <summary>Quét ảnh</summary>
-          <div class="burn-fields">
-            <label>Loại thẻ<select id="burn-scan-kind"><option value="miner">Miner</option><option value="rack">Rack</option></select></label>
-            <label>Số cột<input id="burn-scan-cols" type="number" min="1" max="6" value="3"></label>
-            <label>Số hàng<input id="burn-scan-rows" type="number" min="0" max="30" value="0" aria-describedby="burn-scan-help"></label>
-          </div>
-          <small id="burn-scan-help">Để số hàng bằng 0 để tự nhận diện lưới.</small>
-          <button id="burn-scan-drop" type="button" class="drop burn-drop">Chọn ảnh, kéo thả hoặc dán ảnh bằng Ctrl+V</button>
-          <input id="burn-scan-files" type="file" accept="image/*" multiple hidden>
-          <div class="actions"><button id="burn-scan" type="button">Nhận diện</button></div>
-        </details>
         <details>
           <summary>Dán thông tin từ RollerCoin</summary>
           <textarea class="rc-textbox" id="burn-pasted" aria-label="Thông tin Miner hoặc Rack" placeholder="Dán thông tin Miner hoặc Rack từ RollerCoin"></textarea>
@@ -861,19 +846,18 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       </section>
       <section class="panel">
         <h2>Miner sở hữu</h2>
+        <div id="burn-miner-filter"></div>
         <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Tên miner</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Coin đốt / món</th><th>Giữ lại</th><th></th></tr></thead><tbody id="burn-miners"></tbody></table></div>
         <div class="actions"><button type="button" class="secondary" data-burn-add="miner">+ Thêm Miner</button></div>
-        <div id="burn-miner-filter"></div>
       </section>
       <section class="panel">
         <h2>Rack sở hữu</h2>
+        <div id="burn-rack-filter"></div>
         <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Tên rack</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Coin đốt / món</th><th>Giữ lại</th><th></th></tr></thead><tbody id="burn-racks"></tbody></table></div>
         <div class="actions"><button type="button" class="secondary" data-burn-add="rack">+ Thêm Rack</button></div>
-        <div id="burn-rack-filter"></div>
       </section>
       <section class="panel">
         <h2>Chu trình đốt</h2>
-        <small class="help">Lượt chuyển xanh theo giờ dự kiến. Thực hiện đốt trong RollerCoin.</small>
         <div class="actions">
           <button id="burn-plan" type="button">Tính phương án</button>
           <button id="burn-start" type="button" hidden>Bắt đầu</button>
@@ -7618,6 +7602,7 @@ const FreonRotation = (() => {
   const page = document.getElementById('guild-noi-lua-len-em');
   const byId = id => document.getElementById('burn-' + id);
   const storageKey = 'rc-burning-planner-v1';
+  const coinsPerPH = 500n;
   const hour = 3600000, day = 24 * hour, vietnamOffset = 7 * hour;
   const units = Object.keys(FACTOR);
   const unitIndex = unit => units.indexOf(unit);
@@ -7635,7 +7620,7 @@ const FreonRotation = (() => {
     ['Epic Dragon Visage',6500000,'3.000 EH/s · +30%'],
     ['Epic Boogeyminer',7500000,'3.800 EH/s · +28%'],
   ].map(([name,price,detail],id) => ({id:'shop-' + id,name,price,detail,kind:'miner',qty:0}));
-  const defaults = () => ({current:0,target:0,daily:1,rate:500,shop:shopDefaults.map(row=>({...row})),items:[],history:[],run:null});
+  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],history:[],run:null});
   function readState() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -7644,7 +7629,7 @@ const FreonRotation = (() => {
     } catch { return defaults(); }
   }
   let state = readState();
-  let preview = null, files = [], review = [], scanning = false, limitShown = 30;
+  let preview = null, review = [], limitShown = 30;
 
   const active = () => !!state.run && state.run.index < state.run.rounds.length && !state.run.stopped;
   function saveState() {
@@ -7671,7 +7656,7 @@ const FreonRotation = (() => {
     }
     return dates;
   }
-  function estimatedCoins(row, rate) {
+  function estimatedCoins(row) {
     if (row.override !== null && row.override !== undefined) return integer(row.override);
     if (row.kind === 'rack') {
       const name = row.name.trim().toLowerCase();
@@ -7680,12 +7665,12 @@ const FreonRotation = (() => {
       return null;
     }
     const index = unitIndex(row.unit);
-    if (!(row.power > 0) || index < 0 || !integer(rate)) return null;
+    if (!(row.power > 0) || index < 0) return null;
     if (row.name.trim().toLowerCase() === 'slalom striker' && row.power * 1000 ** (index - 2) === 160) return 0;
     const [digits, exponent = '0'] = String(row.power).split('e');
     const [whole, fraction = ''] = digits.split('.');
     const shift = 3 * (index - 2) + Number(exponent) - fraction.length;
-    const numerator = BigInt(whole + fraction) * BigInt(rate);
+    const numerator = BigInt(whole + fraction) * coinsPerPH;
     const divisor = shift < 0 ? 10n ** BigInt(-shift) : 1n;
     const result = shift < 0 ? (numerator + divisor - 1n) / divisor : numerator * 10n ** BigInt(shift);
     return result <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(result) : null;
@@ -7712,10 +7697,10 @@ const FreonRotation = (() => {
     search(0,0);
     return best;
   }
-  function buildPlan(items, needed, rate) {
+  function buildPlan(items, needed) {
     const eligible = items.flatMap(row => {
       if (!row.name.trim() || row.keep || !row.qty) return [];
-      const value = estimatedCoins(row,rate);
+      const value = estimatedCoins(row);
       return value > 0 ? [{id:row.id,name:row.name,value,qty:row.qty}] : [];
     }).sort((a,b)=>b.value-a.value);
     let total = 0;
@@ -7854,7 +7839,7 @@ const FreonRotation = (() => {
       const tr = byId(row.kind === 'miner' ? 'miners' : 'racks').insertRow();
       const update = (key,value) => {
         updateItem(row,key,value);
-        const amount = estimatedCoins(row,state.rate);
+        const amount = estimatedCoins(row);
         override.placeholder = amount===null?'Nhập số game':spaced(amount);
         if (key==='override') override.value = value===null?'':spaced(value);
       };
@@ -7867,7 +7852,7 @@ const FreonRotation = (() => {
       addCell(tr,numberEdit('Bonus ' + base,row.bonus,v=>update('bonus',v),{step:'any'}));
       addCell(tr,numberEdit('Cells ' + base,row.slots,v=>update('slots',v),{min:1}));
       addCell(tr,numberEdit('Số lượng ' + base,row.qty,v=>update('qty',v),{max:9999}));
-      const value = estimatedCoins(row,state.rate);
+      const value = estimatedCoins(row);
       const override = field('text','Coin đốt mỗi món ' + base,row.override===null?'':spaced(row.override),input=>{
         const digits = input.value.replace(/\s/g,'');
         const amount = integer(digits);
@@ -7943,59 +7928,13 @@ const FreonRotation = (() => {
     }
     byId('import-status').textContent = rows.length ? 'Kiểm tra thông tin trước khi thêm vào kho.' : 'Chưa nhận diện được miner hoặc rack.';
   }
-  function acceptFiles(inputs) {
-    if (active() || scanning) return;
-    files = Array.from(inputs).filter(file=>file?.type.startsWith('image/'));
-    byId('scan-drop').textContent = files.length ? 'Đã chọn ' + files.length + ' ảnh · Bấm để chọn ảnh khác'
-      : 'Chọn ảnh, kéo thả hoặc dán ảnh bằng Ctrl+V';
-  }
-  async function scanImages() {
-    if (active() || scanning || !files.length) {
-      if (!files.length) byId('import-status').textContent = 'Chọn ảnh trước khi nhận diện.';
-      return;
-    }
-    const kind = byId('scan-kind').value;
-    const cols = Number(byId('scan-cols').value), rows = Number(byId('scan-rows').value);
-    if (!byId('scan-cols').validity.valid || !Number.isInteger(cols) || cols < 1 ||
-        !byId('scan-rows').validity.valid || !Number.isInteger(rows)) return;
-    scanning = true;
-    byId('scan').disabled = true;
-    byId('import-status').textContent = 'Đang mở trình nhận diện…';
-    let worker;
-    const found = [];
-    let failed = 0;
-    try {
-      await loadScript();
-      worker = await Tesseract.createWorker('eng');
-      for (const [index,file] of files.entries()) {
-        const source = await prepare(file);
-        const boxes = cardBoxes(source,{layout:rows?'grid':'auto',cols,rows});
-        for (const [position,box] of boxes.entries()) {
-          byId('import-status').textContent = 'Đang đọc ảnh ' + (index+1) + '/' + files.length +
-            ' · Thẻ ' + (position+1) + '/' + boxes.length;
-          try {
-            const row = await recognizeCard(worker,source,box,kind);
-            if (row.name || row.power) found.push(row);
-          } catch { failed++; }
-        }
-      }
-      showReview(found);
-      if (failed) byId('import-status').textContent += ' Có ' + failed + ' thẻ chưa đọc được.';
-    } catch (error) {
-      byId('import-status').textContent = error.message;
-    } finally {
-      if (worker) await worker.terminate().catch(()=>{});
-      scanning = false;
-      lockInputs();
-    }
-  }
   function lockInputs() {
     const locked = active();
     for (const panel of page.querySelectorAll(':scope > .panel:not(:last-child)')) {
       for (const control of panel.querySelectorAll('input,select,textarea,button')) {
         const reviewRackPower = (control.getAttribute('aria-label')==='Power' || control.getAttribute('aria-label')==='Đơn vị') &&
           control.closest('#burn-review') && control.closest('tr')?.cells[2]?.textContent==='Rack';
-        control.disabled = locked || !!reviewRackPower || (control===byId('scan') && scanning);
+        control.disabled = locked || !!reviewRackPower;
       }
     }
     updateShopTotal();
@@ -8003,7 +7942,7 @@ const FreonRotation = (() => {
   function paintTimeline() {
     const run = state.run || preview;
     const running = active();
-    byId('plan').disabled = running || scanning;
+    byId('plan').disabled = running;
     byId('start').hidden = running || !preview?.rounds.length;
     byId('stop').hidden = !running;
     const list = byId('timeline');
@@ -8085,15 +8024,15 @@ const FreonRotation = (() => {
   }
   function calculate() {
     if (active()) return;
-    if ([byId('current'),byId('target'),byId('daily'),byId('rate')].some(input=>!input.reportValidity())) return;
-    if (!state.daily || !state.rate) {
-      byId('status').textContent = 'Nhập số lượt mỗi ngày và hệ số Event Coin hợp lệ.';
+    if ([byId('current'),byId('target'),byId('daily')].some(input=>!input.reportValidity())) return;
+    if (!state.daily) {
+      byId('status').textContent = 'Nhập số lượt đốt mỗi ngày.';
       return;
     }
     state.run = null; preview = null; limitShown = 30; saveState(); paintTimeline();
     const needed = state.target-state.current;
     if (needed<=0) { byId('status').textContent = 'Đã đủ Event Coin cho mục tiêu.'; return; }
-    const plan = buildPlan(state.items,needed,state.rate);
+    const plan = buildPlan(state.items,needed);
     if (!plan.rounds.length) {
       byId('status').textContent = 'Chưa có vật phẩm có điểm đốt để dùng. Còn thiếu ' + coin(needed) + '.';
       return;
@@ -8106,7 +8045,7 @@ const FreonRotation = (() => {
     paintTimeline();
   }
   function renderState() {
-    for (const key of ['current','target','daily','rate']) byId(key).value = key==='current'||key==='target' ? spaced(state[key]) : state[key];
+    for (const key of ['current','target','daily']) byId(key).value = key==='current'||key==='target' ? spaced(state[key]) : state[key];
     byId('use-shop').dataset.linked = state.shopLinked ? 'true' : 'false';
     advanceRun(Date.now()); renderShop(); renderInventory(); paintTimeline();
   }
@@ -8116,10 +8055,9 @@ const FreonRotation = (() => {
     if (key === 'target') { state.shopLinked = false; byId('use-shop').dataset.linked = 'false'; }
     invalidate(); saveState();
   });
-  for (const key of ['daily','rate']) byId(key).addEventListener('input',event=>{
-    state[key] = integer(event.target.value) ?? 0;
+  byId('daily').addEventListener('input',event=>{
+    state.daily = integer(event.target.value) ?? 0;
     invalidate(); saveState();
-    if (key==='rate') renderInventory();
   });
   byId('use-shop').onclick = () => {
     state.target = shopPrice();
@@ -8144,17 +8082,6 @@ const FreonRotation = (() => {
     invalidate(); saveState(); renderInventory();
     byId(button.dataset.burnAdd === 'miner'?'miners':'racks').lastElementChild.querySelector('input').focus();
   };
-  byId('scan-kind').onchange = () => { byId('scan-cols').value = byId('scan-kind').value==='rack'?2:3; };
-  byId('scan-drop').onclick = () => byId('scan-files').click();
-  byId('scan-drop').ondragover = event => event.preventDefault();
-  byId('scan-drop').ondrop = event => { event.preventDefault(); acceptFiles(event.dataTransfer.files); };
-  byId('scan-files').onchange = event => acceptFiles(event.target.files);
-  document.addEventListener('paste',event=>{
-    if (page.hidden || active() || scanning) return;
-    const images = Array.from(event.clipboardData?.items??[]).filter(item=>item.type.startsWith('image/')).map(item=>item.getAsFile());
-    if (images.length) { event.preventDefault(); acceptFiles(images); }
-  });
-  byId('scan').onclick = scanImages;
   byId('parse').onclick = () => showReview(window.rcParseRoomItems(byId('pasted').value));
   byId('import').onclick = () => {
     const selected = review.filter(row=>row.checked && row.name.trim() && row.qty>0 && (row.kind==='rack'||row.power>0));
@@ -8167,7 +8094,7 @@ const FreonRotation = (() => {
   };
   byId('plan').onclick = calculate;
   byId('start').onclick = () => {
-    if (!preview || active() || scanning) return;
+    if (!preview || active()) return;
     state.run = {...preview,schedule:datesFor(Date.now(),preview.rounds.length,state.history,state.daily)};
     preview = null;
     advanceRun(Date.now());
