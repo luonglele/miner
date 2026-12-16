@@ -838,6 +838,17 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       </section>
       <section class="panel">
         <h2>Nhập Miner / Rack</h2>
+        <form id="burn-room-form" class="rc-room-import">
+          <label for="burn-room-profile">Username hoặc link Profile RollerCoin</label>
+          <div class="rc-room-lookup">
+            <input id="burn-room-profile" type="text" placeholder="Username hoặc rollercoin.com/p/username" maxlength="300" spellcheck="false" autocomplete="off" required>
+            <button id="burn-room-load" type="submit">Tải phòng</button>
+          </div>
+          <div class="actions" id="burn-room-actions" hidden>
+            <button id="burn-room-replace" type="button">Dùng danh sách của phòng</button>
+            <button id="burn-room-add" type="button" class="secondary">Thêm dòng đã chọn</button>
+          </div>
+        </form>
         <details>
           <summary>Dán thông tin từ RollerCoin</summary>
           <textarea class="rc-textbox" id="burn-pasted" aria-label="Thông tin Miner hoặc Rack" placeholder="Dán thông tin Miner hoặc Rack từ RollerCoin"></textarea>
@@ -6424,6 +6435,13 @@ $('rc-import-text').onclick=()=>{
       actualRank: !!actualRank, skipped: inventory.skipped, unmatched};
   }
 
+  window.rcLoadBurnRoom = async (input, signal) => {
+    const {name, roomData} = await loadProfileRoom(input, signal);
+    const {rows, skipped} = roomInventory(roomData);
+    return {name, skipped, rows: rows.map(row => ({
+      ...row, type: row.type.toLowerCase(), name: row.name + row.variant, checked: true,
+    }))};
+  };
   window.rcLoadFreonRoom = loadFreonRoom;
 
   function resetPreview() {
@@ -7648,7 +7666,7 @@ const FreonRotation = (() => {
     } catch { return defaults(); }
   }
   let state = readState();
-  let preview = null, review = [], limitShown = 30;
+  let preview = null, review = [], reviewSource = 'text', roomLoading = false, roomSkipped = 0, limitShown = 30;
   let clockRun = null;
   let notificationBusy = false, eventLoading = false, nextEventRefresh = 0;
 
@@ -7930,12 +7948,14 @@ const FreonRotation = (() => {
     });
     byId(kind+'-filter').append(form);
   }
-  function showReview(rows) {
+  function showReview(rows,source='text') {
+    reviewSource = source;
     review = rows.map(row=>({...row,kind:row.type,slots:row.slots??row.cells}));
     const body = byId('review-rows');
     body.replaceChildren();
     byId('review').hidden = !review.length;
-    byId('import').hidden = !review.length;
+    byId('import').hidden = !review.length || source!=='text';
+    byId('room-actions').hidden = !review.length || source!=='room';
     for (const item of review) {
       const row = body.insertRow();
       addCell(row,field('checkbox','Chọn ' + item.name,item.checked,input=>item.checked=input.checked));
@@ -7959,7 +7979,9 @@ const FreonRotation = (() => {
           control.closest('#burn-review') && control.closest('tr')?.cells[2]?.textContent==='Rack';
         const clearInventory = control.hasAttribute('data-burn-clear');
         control.disabled = (locked && control!==byId('current') && !clearInventory) ||
-          !!reviewRackPower || (clearInventory && notificationBusy);
+          !!reviewRackPower || (clearInventory && notificationBusy) ||
+          (roomLoading && (control.closest('#burn-room-form') || control===byId('parse'))) ||
+          (control===byId('room-replace') && roomSkipped>0);
       }
     }
     updateShopTotal();
@@ -8263,17 +8285,57 @@ const FreonRotation = (() => {
     state.run = null; preview = null; clockRun = null;
     saveState(); renderInventory(); paintTimeline();
   };
-  byId('parse').onclick = () => showReview(window.rcParseRoomItems(byId('pasted').value));
-  byId('import').onclick = () => {
+  byId('room-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (active()||roomLoading) return;
+    const status=byId('import-status');
+    const signal=AbortSignal.timeout(20000);
+    roomLoading=true;
+    roomSkipped=0;
+    showReview([]);
+    status.textContent='Đang tải hồ sơ và dữ liệu phòng…';
+    lockInputs();
+    try {
+      const {name,rows,skipped}=await window.rcLoadBurnRoom(byId('room-profile').value,signal);
+      roomSkipped=skipped;
+      showReview(rows,'room');
+      const count=kind=>rows.reduce((sum,row)=>sum+(row.type===kind?row.qty:0),0);
+      status.textContent=rows.length
+        ? 'Phòng '+name+' · '+spaced(count('miner'))+' miner và '+spaced(count('rack'))+' rack đang đặt.'
+        : 'Phòng này chưa có miner hoặc rack hợp lệ để nhập.';
+      if (skipped) status.textContent+=' Bỏ qua '+spaced(skipped)+' thiết bị thiếu thông số. Có thể thêm các dòng hợp lệ.';
+    } catch (error) {
+      status.textContent=signal.aborted?'Yêu cầu tải phòng quá thời gian. Hãy thử lại.'
+        : error instanceof TypeError?'Chưa kết nối được máy chủ tải phòng. Hãy thử lại.':error.message;
+    } finally {
+      roomLoading=false;
+      lockInputs();
+    }
+  });
+  byId('parse').onclick = () => {
+    if (!active()&&!roomLoading) showReview(window.rcParseRoomItems(byId('pasted').value));
+  };
+  function importInventory(replace=false) {
+    if (active() || roomLoading || (replace && (reviewSource!=='room'||roomSkipped))) return;
     const selected = review.filter(row=>row.checked && row.name.trim() && row.qty>0 && (row.kind==='rack'||row.power>0));
     if (!selected.length) { byId('import-status').textContent = 'Chưa chọn được dòng hợp lệ.'; return; }
-    for (const {kind,name,power,unit,slots,bonus,qty} of selected) {
-      state.items.push(makeItem(kind,{name,power,unit,slots,bonus,qty:Math.min(9999,qty)}));
+    if (replace && state.items.length && !window.confirm('Thay kho Miner/Rack hiện tại bằng các dòng đã chọn của phòng?')) return;
+    const entries=selected.map(({kind,name,power,unit,slots,bonus,qty})=>
+      makeItem(kind,{name,power,unit,slots,bonus,qty:Math.min(9999,qty)}));
+    if (replace) {
+      state.items=entries;
+      state.run=null;
+      clockRun=null;
+    } else {
+      state.items.push(...entries);
     }
-    byId('pasted').value = '';
-    showReview([]); byId('import-status').textContent = 'Đã thêm ' + selected.length + ' dòng.';
-    invalidate(); saveState(); renderInventory();
-  };
+    if (reviewSource==='text') byId('pasted').value = '';
+    showReview([]); byId('import-status').textContent = 'Đã ' + (replace?'dùng ':'thêm ') + selected.length + ' dòng.';
+    invalidate(); saveState(); renderInventory(); paintTimeline();
+  }
+  byId('import').onclick = () => importInventory();
+  byId('room-add').onclick = () => importInventory();
+  byId('room-replace').onclick = () => importInventory(true);
   byId('event').addEventListener('change',()=>{
     state.eventId=byId('event').value;
     invalidate();saveState();paintBurnEvent();
