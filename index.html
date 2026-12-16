@@ -8146,7 +8146,6 @@ const FreonRotation = (() => {
     }
     const index = run.index ?? 0;
     const done = run.rounds.length === index;
-    const schedule = run.schedule ?? datesFor(Date.now(),run.rounds.length,state.history,state.daily);
     const total = run.rounds.reduce((sum,round)=>sum+round.gain,0);
     const remaining = Math.max(0,run.target-(run.initial+total));
     const result = remaining ? 'Dự kiến còn thiếu ' + coin(remaining) + (run.event?' trước khi sự kiện kết thúc.':'.') : 'Dự kiến đủ mục tiêu.';
@@ -8155,11 +8154,9 @@ const FreonRotation = (() => {
     byId('status').textContent = run.stopped ? 'Đã dừng chu trình.' : done
       ? 'Đã hết lịch ' + index + ' lượt' + progress + '. ' + result
       : run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) + progress + '. ' + result;
-    let cumulative = run.initial, cumulativePoints=run.points??0;
+    let cumulative = run.initial;
     for (const [i,round] of run.rounds.entries()) {
       cumulative += round.gain;
-      const crossed=(run.event?.tiers??[]).filter(reward=>reward.total>cumulativePoints && reward.total<=cumulativePoints+round.gain);
-      cumulativePoints+=round.gain;
       if (i >= limitShown && i !== index) continue;
       const row = element('li');
       const completed = i < index;
@@ -8176,9 +8173,7 @@ const FreonRotation = (() => {
       const details = element('p',round.parts.map(item=>item.name + ' × ' + spaced(item.qty)).join(' · '));
       details.className = 'burn-round-details';
       row.append(details);
-      if(crossed.length)row.append(element('p',crossed.map(reward=>'Mốc '+reward.tier+' · '+reward.name).join(' | ')));
-      const at = schedule[i];
-      row.append(element('small',(at && (completed || !run.stopped) ? clockFormat.format(at) + ' · ' : '') + 'Tổng dự kiến ' + coin(cumulative)));
+      row.append(element('small','Tổng dự kiến ' + coin(cumulative)));
       list.append(row);
     }
     if (run.rounds.length > limitShown) {
