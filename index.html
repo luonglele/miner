@@ -418,6 +418,8 @@
 #guild-noi-lua-len-em [hidden]{display:none!important}
 .burn-settings,.burn-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end}
 .burn-fields{margin-top:12px}
+#burn-event-label{display:block;max-width:420px}
+.burn-reward-label{display:block;font-size:.78rem;color:#86dfca;margin-top:4px}
 .burn-table th,.burn-table td{white-space:nowrap}
 .burn-table input[type=number]{width:90px;min-width:70px}
 .burn-inventory table,.burn-inventory{min-width:660px}
@@ -812,6 +814,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <section id="guild-noi-lua-len-em" class="guild-content" data-guild-page aria-labelledby="burn-title" hidden>
       <h1 id="burn-title" tabindex="-1">Nổi lửa lên em</h1>
       <section class="panel">
+        <label id="burn-event-label">Sự kiện Burning<select id="burn-event" aria-describedby="burn-event-status"></select></label>
+        <p id="burn-event-status" class="help" role="status"></p>
         <div class="burn-settings">
           <label>Event Coin hiện tại<input id="burn-current" inputmode="numeric" autocomplete="off" value="0"></label>
           <label>Event Coin mục tiêu<input id="burn-target" inputmode="numeric" autocomplete="off" value="0"></label>
@@ -7626,7 +7630,7 @@ const FreonRotation = (() => {
     ['Epic Dragon Visage',6500000,'3.000 EH/s · +30%'],
     ['Epic Boogeyminer',7500000,'3.800 EH/s · +28%'],
   ].map(([name,price,detail],id) => ({id:'shop-' + id,name,price,detail,kind:'miner',qty:0}));
-  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],history:[],run:null});
+  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],history:[],run:null,burnEvents:[],eventPoints:{},earned:{}});
   function readState() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -7636,7 +7640,7 @@ const FreonRotation = (() => {
   }
   let state = readState();
   let preview = null, review = [], limitShown = 30;
-  let notificationBusy = false;
+  let notificationBusy = false, eventLoading = false, nextEventRefresh = 0;
 
   const active = () => !!state.run && state.run.index < state.run.rounds.length && !state.run.stopped;
   function saveState() {
@@ -7653,10 +7657,11 @@ const FreonRotation = (() => {
     }
     return at;
   }
-  function datesFor(from, count, history, daily) {
+  function datesFor(from, count, history, daily, deadline=Infinity) {
     const dates = [], previous = history.slice();
     for (let i = 0; i < count; i++) {
       const at = nextTime(from, previous, daily);
+      if (at>=deadline) break;
       dates.push(at);
       if (previous.length && dayOf(previous.at(-1)) < dayOf(at)) previous.length = 0;
       previous.push(at);
@@ -7704,16 +7709,18 @@ const FreonRotation = (() => {
     search(0,0);
     return best;
   }
-  function buildPlan(items, needed) {
+  function buildPlan(items, needed, maxRounds=Infinity) {
     const eligible = items.flatMap(row => {
-      if (!row.name.trim() || row.keep || !row.qty) return [];
+      if (!row.name.trim() || row.keep || row.rewardState==='projected' || !row.qty) return [];
       const value = estimatedCoins(row);
       return value > 0 ? [{id:row.id,name:row.name,value,qty:row.qty}] : [];
     }).sort((a,b)=>b.value-a.value);
     let total = 0;
     const seed = [];
+    const capacity = maxRounds*6;
     for (const row of eligible) {
-      const count = Math.min(row.qty,Math.ceil((needed-total) / row.value));
+      const count = Math.min(capacity-seed.length,row.qty,Math.ceil((needed-total) / row.value));
+      if (!count) break;
       for (let i = 0; i < count; i++) seed.push(row);
       total += count * row.value;
       if (total >= needed) break;
@@ -7851,7 +7858,12 @@ const FreonRotation = (() => {
         if (key==='override') override.value = value===null?'':spaced(value);
       };
       const base = row.name || (row.kind === 'miner' ? 'miner' : 'rack');
-      addCell(tr,field('text','Tên ' + base,row.name,input=>update('name',input.value.trim())));
+      const nameCell = addCell(tr,field('text','Tên ' + base,row.name,input=>update('name',input.value.trim())));
+      if (row.rewardKey) {
+        const badge = element('small','Mốc ' + row.rewardTier + (row.rewardState==='projected'?' · Dự kiến':' · Đã đạt'));
+        badge.className = 'burn-reward-label';
+        nameCell.append(badge);
+      }
       if (row.kind === 'miner') {
         addCell(tr,numberEdit('Power ' + base,row.power,v=>update('power',v),{step:'any'}));
         addCell(tr,pick(units,'Đơn vị ' + base,row.unit,v=>update('unit',v)));
@@ -7941,10 +7953,117 @@ const FreonRotation = (() => {
       for (const control of panel.querySelectorAll('input,select,textarea,button')) {
         const reviewRackPower = (control.getAttribute('aria-label')==='Power' || control.getAttribute('aria-label')==='Đơn vị') &&
           control.closest('#burn-review') && control.closest('tr')?.cells[2]?.textContent==='Rack';
-        control.disabled = locked || !!reviewRackPower;
+        control.disabled = (locked && control!==byId('current')) || !!reviewRackPower;
       }
     }
     updateShopTotal();
+  }
+  function normalizeBurnEvents(events,now) {
+    return events.flatMap(event=>{
+      if(event.category!=='Burning Event')return [];
+      const start = Date.parse(event.startsAt??(event.start+'T22:00:00+07:00'));
+      const end = Date.parse(event.endsAt);
+      if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end<=now)return [];
+      const id = [event.url||event.name,start].join('|');
+      const tiers = (event.rewards??[]).filter(reward=>
+        Number.isSafeInteger(reward.tier)&&reward.tier>0&&Number.isSafeInteger(reward.total)&&reward.total>0&&
+        typeof reward.name==='string'&&reward.name.trim(),
+      ).sort((a,b)=>a.total-b.total);
+      return [{id,name:event.name,start,end,tiers}];
+    }).sort((a,b)=>a.start-b.start);
+  }
+  function selectedBurnEvent(now=Date.now()) {
+    const available = state.burnEvents.filter(event=>event.end>now);
+    return available.find(event=>event.id===state.eventId) ?? available[0] ?? null;
+  }
+  function paintBurnEvent() {
+    const select = byId('event');
+    const current = active() && state.run.event ? state.run.event : selectedBurnEvent();
+    const available = state.burnEvents.filter(event=>event.end>Date.now() || event.id===current?.id);
+    if(current&&!available.some(event=>event.id===current.id))available.push(current);
+    select.replaceChildren(...available.map(event=>new Option(event.name,event.id)));
+    select.value = current?.id??'';
+    select.disabled = active()||!available.length;
+    byId('event-status').textContent = current
+      ? clockFormat.format(current.start) + ' – ' + clockFormat.format(current.end) + ' (giờ Việt Nam)' +
+        (current.tiers.length?'':' · Đang chờ dữ liệu mốc thưởng.')
+      : eventLoading?'Đang tải lịch Burning…':'Chưa có lịch Burning với giờ kết thúc xác định.';
+  }
+  async function refreshBurnEvents() {
+    const now=Date.now();
+    if(page.hidden||eventLoading||now<nextEventRefresh||!window.rcReadEventFeed)return;
+    nextEventRefresh=now+60000;
+    eventLoading=true;
+    paintBurnEvent();
+    try {
+      const file=await window.rcReadEventFeed();
+      const events=normalizeBurnEvents(file.events,Date.now());
+      if(!file.staleCategories?.includes('burning-event') || events.length) {
+        if(JSON.stringify(events)!==JSON.stringify(state.burnEvents)) {
+          state.burnEvents=events;
+          const run=state.run;
+          const live=events.find(event=>event.id===run?.event?.id);
+          if(live?.tiers.length) {
+            run.event={...run.event,tiers:live.tiers};
+            const earned=run.rounds.slice(0,run.index).reduce((sum,round)=>sum+round.gain,0);
+            if(awardTiers(run.event,run.points,run.points+earned,false).length)renderInventory();
+            if(active())paintTimeline();
+          }
+          if(!active())invalidate();
+          saveState();
+        }
+      }
+    } catch {
+      // Use the last verified event until its original closing time.
+    } finally {
+      eventLoading=false;
+      paintBurnEvent();
+    }
+  }
+  function rewardInventoryFields(reward) {
+    const image=String(reward.image??'');
+    const detail=String(reward.detail??'');
+    const power=detail.match(/([\d.]+(?:[   ]\d{3})*)\s*(GH|TH|PH|EH|ZH|YH)\/s/i);
+    const kind=reward.kind==='miner'||reward.kind==='rack'?reward.kind:
+      /\/assets\/rollercoin\/racks\//.test(image)?'rack':
+        /\/assets\/rollercoin\/miners\//.test(image)||power?'miner':null;
+    if(!kind)return null;
+    const bonus=detail.match(/([\d.,]+)\s*%/);
+    const slots=detail.match(/\b(\d+)\s*cells?\b/i);
+    const qty=integer(reward.qty) || 1;
+    return {
+      kind,name:reward.name,
+      power:power?Number(power[1].replace(/\s/g,'')):null,
+      unit:power?power[2].toUpperCase()+'/s':'PH/s',
+      bonus:bonus?Number(bonus[1].replace(',','.')):null,
+      slots:slots?Number(slots[1]):null,qty,keep:true,
+    };
+  }
+  function awardTiers(event,before,after,actual) {
+    if(!event||after<before)return [];
+    const awarded=[];
+    for(const reward of event.tiers) {
+      if(reward.total>after)break;
+      const key=JSON.stringify([event.id,reward.tier]);
+      const earned=state.earned[key];
+      if(earned) {
+        if(actual&&earned==='projected') {
+          state.earned[key]='actual';
+          const row=state.items.find(item=>item.rewardKey===key);
+          if(row)row.rewardState='actual';
+          awarded.push(reward);
+        }
+        continue;
+      }
+      if(reward.total<=before)continue;
+      const fields=rewardInventoryFields(reward);
+      if(!fields)continue;
+      const rewardState=actual?'actual':'projected';
+      state.earned[key]=rewardState;
+      state.items.push(makeItem(fields.kind,{...fields,rewardKey:key,rewardTier:reward.tier,rewardState}));
+      awarded.push(reward);
+    }
+    return awarded;
   }
   const noticeSettings = document.getElementById('notice-push-box');
   const noticeAnchor = document.createComment('Device settings');
@@ -8027,15 +8146,17 @@ const FreonRotation = (() => {
     const schedule = run.schedule ?? datesFor(Date.now(),run.rounds.length,state.history,state.daily);
     const total = run.rounds.reduce((sum,round)=>sum+round.gain,0);
     const remaining = Math.max(0,run.target-(run.initial+total));
-    const result = remaining ? 'Dự kiến còn thiếu ' + coin(remaining) + '.' : 'Dự kiến đủ mục tiêu.';
+    const result = remaining ? 'Dự kiến còn thiếu ' + coin(remaining) + (run.event?' trước khi sự kiện kết thúc.':'.') : 'Dự kiến đủ mục tiêu.';
     const elapsed = run.rounds.slice(0,index).reduce((sum,round)=>sum+round.gain,0);
     const progress = index ? ' · Tổng dự kiến đến giờ ' + coin(run.initial + elapsed) : '';
     byId('status').textContent = run.stopped ? 'Đã dừng chu trình.' : done
       ? 'Đã hết lịch ' + index + ' lượt' + progress + '. ' + result
       : run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) + progress + '. ' + result;
-    let cumulative = run.initial;
+    let cumulative = run.initial, cumulativePoints=run.points??0;
     for (const [i,round] of run.rounds.entries()) {
       cumulative += round.gain;
+      const crossed=(run.event?.tiers??[]).filter(reward=>reward.total>cumulativePoints && reward.total<=cumulativePoints+round.gain);
+      cumulativePoints+=round.gain;
       if (i >= limitShown && i !== index) continue;
       const row = element('li');
       const completed = i < index;
@@ -8052,6 +8173,7 @@ const FreonRotation = (() => {
       const details = element('p',round.parts.map(item=>item.name + ' × ' + spaced(item.qty)).join(' · '));
       details.className = 'burn-round-details';
       row.append(details);
+      if(crossed.length)row.append(element('p',crossed.map(reward=>'Mốc '+reward.tier+' · '+reward.name).join(' | ')));
       const at = schedule[i];
       row.append(element('small',(at && (completed || !run.stopped) ? clockFormat.format(at) + ' · ' : '') + 'Tổng dự kiến ' + coin(cumulative)));
       list.append(row);
@@ -8069,7 +8191,7 @@ const FreonRotation = (() => {
     if (!active()) { clock.textContent = ''; return; }
     const now = Date.now();
     if (advanceRun(now)) {
-      lockInputs();
+      renderInventory();
       paintTimeline();
       return;
     }
@@ -8082,17 +8204,21 @@ const FreonRotation = (() => {
     if (!active()) return false;
     const run = state.run;
     const initialIndex = run.index;
-    while (run.index<run.schedule.length && run.schedule[run.index]<=now) {
+    let points=(run.points??0)+run.rounds.slice(0,run.index).reduce((sum,round)=>sum+round.gain,0);
+    const known=state.burnEvents.find(event=>event.id===run.event?.id);
+    for(;run.index<run.schedule.length && run.schedule[run.index]<=now;run.index++){
       state.history.push(run.schedule[run.index]);
-      run.index++;
+      const after=points+run.rounds[run.index].gain;
+      awardTiers(known?.tiers.length?known:run.event,points,after,false);
+      points=after;
     }
     if (run.index===initialIndex) return false;
     saveState();
     return true;
   }
-  function calculate() {
+  function calculate(now=Date.now()) {
     if (active()) return;
-    if ([byId('current'),byId('target'),byId('daily')].some(input=>!input.reportValidity())) return;
+    if (['current','target','daily'].some(id=>!byId(id).reportValidity())) return;
     if (!state.daily) {
       byId('status').textContent = 'Nhập số lượt đốt mỗi ngày.';
       return;
@@ -8100,7 +8226,12 @@ const FreonRotation = (() => {
     state.run = null; preview = null; limitShown = 30; saveState(); paintTimeline();
     const needed = state.target-state.current;
     if (needed<=0) { byId('status').textContent = 'Đã đủ Event Coin cho mục tiêu.'; return; }
-    const plan = buildPlan(state.items,needed);
+    const event=selectedBurnEvent(now);
+    if(!event) { byId('status').textContent='Chưa có giờ kết thúc của sự kiện Burning để tính.'; return; }
+    const itemCount=state.items.reduce((sum,row)=>sum+(row.keep||row.rewardState==='projected'?0:row.qty),0);
+    const slots=datesFor(Math.max(now,event.start),Math.max(1,Math.ceil(itemCount/6)),state.history,state.daily,event.end);
+    if(!slots.length) { byId('status').textContent='Không còn lượt đốt trước khi sự kiện kết thúc.'; return; }
+    const plan = buildPlan(state.items,needed,slots.length);
     if (!plan.rounds.length) {
       byId('status').textContent = 'Chưa có vật phẩm có điểm đốt để dùng. Còn thiếu ' + coin(needed) + '.';
       return;
@@ -8109,13 +8240,13 @@ const FreonRotation = (() => {
       byId('status').textContent = 'Tổng Event Coin vượt giới hạn tính toán.';
       return;
     }
-    preview = {...plan,initial:state.current,target:state.target,index:0};
+    preview = {...plan,initial:state.current,target:state.target,index:0,event,points:state.current,schedule:slots.slice(0,plan.rounds.length)};
     paintTimeline();
   }
   function renderState() {
     for (const key of ['current','target','daily']) byId(key).value = key==='current'||key==='target' ? spaced(state[key]) : state[key];
     byId('use-shop').dataset.linked = state.shopLinked ? 'true' : 'false';
-    advanceRun(Date.now()); renderShop(); renderInventory(); paintTimeline();
+    advanceRun(Date.now()); renderShop(); renderInventory(); paintBurnEvent(); paintTimeline();
   }
 
   for (const key of ['current','target']) groupInput(byId(key),value=>{
@@ -8167,7 +8298,21 @@ const FreonRotation = (() => {
     showReview([]); byId('import-status').textContent = 'Đã thêm ' + selected.length + ' dòng.';
     invalidate(); saveState(); renderInventory();
   };
-  byId('plan').onclick = calculate;
+  byId('current').addEventListener('change',()=>{
+    const event=active()&&state.run.event?state.run.event:selectedBurnEvent();
+    const input=byId('current');
+    const value=integer(input.value.replace(/\s/g,''));
+    if(!event||value===null)return;
+    const previous=state.eventPoints[event.id];
+    state.eventPoints[event.id]=value;
+    awardTiers(event,previous??value,value,true);
+    invalidate(); saveState(); renderInventory(); paintBurnEvent();
+  });
+  byId('event').addEventListener('change',()=>{
+    state.eventId=byId('event').value;
+    invalidate();saveState();paintBurnEvent();
+  });
+  byId('plan').onclick = () => calculate();
   placeNoticeSettings();
   document.addEventListener('guildpagechange',placeNoticeSettings);
   byId('notify').onchange = async event => {
@@ -8187,10 +8332,13 @@ const FreonRotation = (() => {
   });
   byId('start').onclick = () => {
     if (!preview || active()) return;
-    state.run = {...preview,schedule:datesFor(Date.now(),preview.rounds.length,state.history,state.daily)};
+    calculate();
+    if(!preview)return;
+    state.run = preview;
+    state.eventPoints[state.run.event.id] = state.run.points;
     preview = null;
     advanceRun(Date.now());
-    saveState(); lockInputs(); paintTimeline();
+    saveState(); renderInventory(); paintBurnEvent(); paintTimeline();
     if (state.notifyBurn) void sendBurnNotification(state.run,true);
   };
   byId('stop').onclick = async () => {
@@ -8203,7 +8351,9 @@ const FreonRotation = (() => {
     if (event.key===storageKey) { state = readState(); preview = null; renderState(); }
   });
   window.setInterval(()=>{if(!page.hidden && active())tick();},1000);
-  document.addEventListener('guildpagechange',()=>{if(!page.hidden && active())tick();});
+  document.addEventListener('guildpagechange',()=>{if(!page.hidden && active())tick(); refreshBurnEvents();});
+  document.addEventListener('DOMContentLoaded',refreshBurnEvents);
+  window.setInterval(refreshBurnEvents,60000);
   document.addEventListener('visibilitychange',()=>{if(!page.hidden && !document.hidden && active())tick();});
   renderState();
 })();
@@ -8774,6 +8924,7 @@ const FreonRotation = (() => {
   throw new Error('Chưa tải được dữ liệu sự kiện.');
  }
 
+ window.rcReadEventFeed = readEventFeed;
  async function refresh() {
   if (page.hidden || document.hidden) return;
   const now = Date.now();
