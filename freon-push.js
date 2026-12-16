@@ -183,7 +183,7 @@
           try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]');}catch{}
           if(!Array.isArray(seen))seen=[];
           if(seen.includes(message.id)||message.until<=Date.now())continue;
-          await registration.showNotification(message.title,{body:message.body,tag:message.tag});
+          await registration.showNotification(message.title,{body:message.body,tag:message.tag,data:{page:message.page}});
           localStorage.setItem(seenKey,JSON.stringify([...seen.slice(-79),message.id]));
         }
       }catch(error){if(!document.hidden)display(error.message);}
@@ -308,6 +308,9 @@
       listReminders:()=>api('/reminders'),
       async startReminder(data){return (await api('/reminders/start',data)).reminder;},
       stopReminder:id=>api('/reminders/stop',{id}),
+      newBurnConnection:()=>({id:randomId(),ticket}),
+      startBurn:({id,ticket},times,first)=>api('/burn/start',{id,times,first},ticket),
+      stopBurn:({id,ticket})=>api('/burn/stop',{id},ticket),
     };
     else window.rcFreonPush={
       ready:()=>!!ticket,

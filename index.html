@@ -404,7 +404,7 @@
 </style>
 <link rel="manifest" href="./freon.webmanifest">
 <link rel="apple-touch-icon" href="./freon-icon.png">
-<script src="./freon-push.js?v=20261215-desktop" defer></script>
+<script src="./freon-push.js?v=20261216-burn" defer></script>
 <style>
 .rc-room-import{padding:12px;border:1px solid #38506e;border-radius:10px;margin:10px 0 16px}
 .rc-room-import h3{margin:0 0 10px}
@@ -425,6 +425,8 @@
 .burn-inventory input[type=checkbox]{width:auto}
 .burn-inventory .burn-value{width:106px;min-width:106px}
 .burn-inventory .burn-value-note{display:block;color:#aebfda;margin-top:3px}
+.burn-notify{display:flex;align-items:center;gap:8px;margin:10px 0}
+.burn-notify input{width:auto}
 .burn-clock{color:#86dfca;font-weight:700}
 .burn-timeline{list-style:none;padding:0;display:grid;gap:8px}
 .burn-timeline li{padding:12px;border:1px solid #354a65;background:#0e182d;border-radius:10px}
@@ -432,7 +434,7 @@
 .burn-timeline li.is-next{border-color:#6caec2}
 .burn-timeline .burn-check{color:#7be6a3;margin-right:7px}
 .burn-timeline .burn-round-details{margin:6px 0;color:#bcd0e6;overflow-wrap:anywhere}
-#burn-shop-status:empty,#burn-status:empty,#burn-clock:empty{display:none}
+#burn-shop-status:empty,#burn-status:empty,#burn-clock:empty,#burn-notify-status:empty{display:none}
 </style>
 <style id="season-pass-style">
 #guild-season-pass{max-width:1280px}
@@ -848,13 +850,13 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <h2>Miner sở hữu</h2>
         <div id="burn-miner-filter"></div>
         <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Tên miner</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Coin đốt / món</th><th>Giữ lại</th><th></th></tr></thead><tbody id="burn-miners"></tbody></table></div>
-        <div class="actions"><button type="button" class="secondary" data-burn-add="miner">+ Thêm Miner</button></div>
+        <div class="actions"><button type="button" class="secondary" data-burn-add="miner">+ Thêm Miner</button><button type="button" class="danger" data-burn-clear="miner">Xóa Miner</button></div>
       </section>
       <section class="panel">
         <h2>Rack sở hữu</h2>
         <div id="burn-rack-filter"></div>
         <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Tên rack</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th><th>Coin đốt / món</th><th>Giữ lại</th><th></th></tr></thead><tbody id="burn-racks"></tbody></table></div>
-        <div class="actions"><button type="button" class="secondary" data-burn-add="rack">+ Thêm Rack</button></div>
+        <div class="actions"><button type="button" class="secondary" data-burn-add="rack">+ Thêm Rack</button><button type="button" class="danger" data-burn-clear="rack">Xóa Rack</button></div>
       </section>
       <section class="panel">
         <h2>Chu trình đốt</h2>
@@ -863,6 +865,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           <button id="burn-start" type="button" hidden>Bắt đầu</button>
           <button id="burn-stop" type="button" class="secondary" hidden>Dừng</button>
         </div>
+        <div id="burn-notice-settings"></div>
+        <label class="burn-notify"><input id="burn-notify" type="checkbox"> Báo khi đến lượt đốt</label>
+        <button id="burn-notify-retry" type="button" class="secondary" hidden>Thử lại</button>
+        <p id="burn-notify-status" class="help" role="status"></p>
         <p id="burn-status" role="status"></p>
         <p id="burn-clock" class="burn-clock"></p>
         <ol id="burn-timeline" class="burn-timeline"></ol>
@@ -7630,6 +7636,7 @@ const FreonRotation = (() => {
   }
   let state = readState();
   let preview = null, review = [], limitShown = 30;
+  let notificationBusy = false;
 
   const active = () => !!state.run && state.run.index < state.run.rounds.length && !state.run.stopped;
   function saveState() {
@@ -7939,12 +7946,75 @@ const FreonRotation = (() => {
     }
     updateShopTotal();
   }
+  const noticeSettings = document.getElementById('notice-push-box');
+  const noticeAnchor = document.createComment('Device settings');
+  noticeSettings.before(noticeAnchor);
+  function placeNoticeSettings() {
+    if (page.hidden) noticeAnchor.after(noticeSettings);
+    else byId('notice-settings').append(noticeSettings);
+  }
+  function paintNotification() {
+    const run = state.run;
+    byId('notify').checked = !!state.notifyBurn;
+    byId('notify').disabled = notificationBusy;
+    byId('notify-retry').hidden = notificationBusy || !active() || !state.notifyBurn || !!run?.notify?.confirmed;
+    byId('stop').disabled = notificationBusy;
+    byId('start').disabled = notificationBusy;
+  }
+  async function sendBurnNotification(run,includeFirst=false) {
+    if (notificationBusy || !run) return;
+    const push = window.rcNoticePush;
+    if (!push?.ready() || !push.newBurnConnection) {
+      noticeSettings.open = true;
+      byId('notify-status').textContent = 'Bật thông báo trên thiết bị rồi bấm Thử lại.';
+      paintNotification();
+      return;
+    }
+    const now = Date.now();
+    const first = run.schedule.findIndex((at,index)=>index >= (includeFirst?0:run.index) && at>=now-120000);
+    if (first<0) return;
+    run.notify ??= push.newBurnConnection();
+    saveState();
+    notificationBusy = true;
+    paintNotification();
+    try {
+      await push.startBurn(run.notify,run.schedule.slice(first),first+1);
+      run.notify.confirmed = true;
+      byId('notify-status').textContent = 'Đã bật nhắc lượt đốt trên thiết bị đã kết nối.';
+    } catch (error) {
+      byId('notify-status').textContent = error.message;
+    } finally {
+      notificationBusy = false;
+      saveState();
+      paintNotification();
+    }
+  }
+  async function stopBurnNotification(run) {
+    if (!run?.notify) return true;
+    if (notificationBusy) return false;
+    notificationBusy = true;
+    paintNotification();
+    try {
+      await window.rcNoticePush.stopBurn(run.notify);
+      delete run.notify;
+      byId('notify-status').textContent = '';
+      saveState();
+      return true;
+    } catch (error) {
+      byId('notify-status').textContent = error.message;
+      return false;
+    } finally {
+      notificationBusy = false;
+      paintNotification();
+    }
+  }
   function paintTimeline() {
     const run = state.run || preview;
     const running = active();
     byId('plan').disabled = running;
     byId('start').hidden = running || !preview?.rounds.length;
     byId('stop').hidden = !running;
+    paintNotification();
     const list = byId('timeline');
     list.replaceChildren();
     if (!run) {
@@ -7956,15 +8026,13 @@ const FreonRotation = (() => {
     const done = run.rounds.length === index;
     const schedule = run.schedule ?? datesFor(Date.now(),run.rounds.length,state.history,state.daily);
     const total = run.rounds.reduce((sum,round)=>sum+round.gain,0);
-    const finish = schedule.at(-1);
     const remaining = Math.max(0,run.target-(run.initial+total));
     const result = remaining ? 'Dự kiến còn thiếu ' + coin(remaining) + '.' : 'Dự kiến đủ mục tiêu.';
     const elapsed = run.rounds.slice(0,index).reduce((sum,round)=>sum+round.gain,0);
     const progress = index ? ' · Tổng dự kiến đến giờ ' + coin(run.initial + elapsed) : '';
     byId('status').textContent = run.stopped ? 'Đã dừng chu trình.' : done
       ? 'Đã hết lịch ' + index + ' lượt' + progress + '. ' + result
-      : run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) +
-        ' · Lượt cuối ' + clockFormat.format(finish) + progress + '. ' + result;
+      : run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) + progress + '. ' + result;
     let cumulative = run.initial;
     for (const [i,round] of run.rounds.entries()) {
       cumulative += round.gain;
@@ -8082,6 +8150,13 @@ const FreonRotation = (() => {
     invalidate(); saveState(); renderInventory();
     byId(button.dataset.burnAdd === 'miner'?'miners':'racks').lastElementChild.querySelector('input').focus();
   };
+  for (const button of page.querySelectorAll('[data-burn-clear]')) button.onclick = () => {
+    const kind = button.dataset.burnClear;
+    if (active() || !state.items.some(row=>row.kind===kind)) return;
+    if (!window.confirm(kind==='miner'?'Xóa toàn bộ Miner?':'Xóa toàn bộ Rack?')) return;
+    state.items = state.items.filter(row=>row.kind!==kind);
+    invalidate(); saveState(); renderInventory();
+  };
   byId('parse').onclick = () => showReview(window.rcParseRoomItems(byId('pasted').value));
   byId('import').onclick = () => {
     const selected = review.filter(row=>row.checked && row.name.trim() && row.qty>0 && (row.kind==='rack'||row.power>0));
@@ -8093,15 +8168,33 @@ const FreonRotation = (() => {
     invalidate(); saveState(); renderInventory();
   };
   byId('plan').onclick = calculate;
+  placeNoticeSettings();
+  document.addEventListener('guildpagechange',placeNoticeSettings);
+  byId('notify').onchange = async event => {
+    const enabled = event.target.checked;
+    if (!enabled && !await stopBurnNotification(state.run)) { paintNotification(); return; }
+    state.notifyBurn = enabled;
+    saveState(); paintNotification();
+    if (!enabled) byId('notify-status').textContent = '';
+    if (enabled && active()) await sendBurnNotification(state.run);
+    if (enabled && !window.rcNoticePush?.ready()) noticeSettings.open = true;
+  };
+  byId('notify-retry').onclick = () => sendBurnNotification(state.run);
+  document.addEventListener('rc-notice-device-changed',()=>{
+    if (!page.hidden && active() && state.notifyBurn && !state.run.notify?.confirmed) {
+      void sendBurnNotification(state.run);
+    }
+  });
   byId('start').onclick = () => {
     if (!preview || active()) return;
     state.run = {...preview,schedule:datesFor(Date.now(),preview.rounds.length,state.history,state.daily)};
     preview = null;
     advanceRun(Date.now());
     saveState(); lockInputs(); paintTimeline();
+    if (state.notifyBurn) void sendBurnNotification(state.run,true);
   };
-  byId('stop').onclick = () => {
-    if (!active()) return;
+  byId('stop').onclick = async () => {
+    if (!active() || !await stopBurnNotification(state.run)) return;
     advanceRun(Date.now());
     state.run.stopped = active();
     saveState(); lockInputs(); paintTimeline();
