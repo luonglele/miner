@@ -842,12 +842,14 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <details>
           <summary>Dán thông tin từ RollerCoin</summary>
           <textarea class="rc-textbox" id="burn-pasted" aria-label="Thông tin Miner hoặc Rack" placeholder="Dán thông tin Miner hoặc Rack từ RollerCoin"></textarea>
-          <div class="actions"><button id="burn-parse" type="button" class="secondary">Phân tích</button></div>
+          <div class="actions">
+            <button id="burn-parse" type="button" class="secondary">Phân tích</button>
+            <button id="burn-import" type="button" hidden>Thêm dòng đã chọn</button>
+          </div>
         </details>
         <p id="burn-import-status" class="help" role="status"></p>
         <div id="burn-review" hidden>
           <div class="scroll"><table class="burn-table burn-inventory"><thead><tr><th>Chọn</th><th>Tên</th><th>Loại</th><th>Power</th><th>Đơn vị</th><th>Bonus %</th><th>Cells</th><th>Số lượng</th></tr></thead><tbody id="burn-review-rows"></tbody></table></div>
-          <div class="actions"><button id="burn-import" type="button">Thêm dòng đã chọn</button></div>
         </div>
       </section>
       <section class="panel">
@@ -7932,6 +7934,7 @@ const FreonRotation = (() => {
     const body = byId('review-rows');
     body.replaceChildren();
     byId('review').hidden = !review.length;
+    byId('import').hidden = !review.length;
     for (const item of review) {
       const row = body.insertRow();
       addCell(row,field('checkbox','Chọn ' + item.name,item.checked,input=>item.checked=input.checked));
