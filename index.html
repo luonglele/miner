@@ -876,7 +876,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <button id="burn-notify-retry" type="button" class="secondary" hidden>Thử lại</button>
         <p id="burn-notify-status" class="help" role="status"></p>
         <p id="burn-status" role="status"></p>
-        <p id="burn-clock" class="burn-clock"></p>
+        <p id="burn-clock" class="burn-clock" hidden></p>
         <ol id="burn-timeline" class="burn-timeline"></ol>
       </section>
     </section>
@@ -7642,6 +7642,7 @@ const FreonRotation = (() => {
   }
   let state = readState();
   let preview = null, review = [], limitShown = 30;
+  let clockRun = null;
   let notificationBusy = false, eventLoading = false, nextEventRefresh = 0;
 
   const active = () => !!state.run && state.run.index < state.run.rounds.length && !state.run.stopped;
@@ -8133,14 +8134,16 @@ const FreonRotation = (() => {
   function paintTimeline() {
     const run = state.run || preview;
     const running = active();
+    if(running)run.startedAt ??= run.schedule[0];
     byId('plan').disabled = running;
-    byId('start').hidden = running || !preview?.rounds.length;
+    byId('start').hidden = running ? clockRun===run.startedAt : !preview?.rounds.length;
     byId('stop').hidden = !running;
     paintNotification();
     const list = byId('timeline');
     list.replaceChildren();
     if (!run) {
       byId('status').textContent = '';
+      byId('clock').hidden = true;
       byId('clock').textContent = '';
       return;
     }
@@ -8186,13 +8189,15 @@ const FreonRotation = (() => {
   }
   function tick() {
     const clock = byId('clock');
-    if (!active()) { clock.textContent = ''; return; }
+    if (!active()) { clock.hidden = true; clock.textContent = ''; return; }
     const now = Date.now();
     if (advanceRun(now)) {
       renderInventory();
       paintTimeline();
       return;
     }
+    if (clockRun!==state.run.startedAt) { clock.hidden=true; clock.textContent=''; return; }
+    clock.hidden = false;
     const at = state.run.schedule[state.run.index];
     const seconds = Math.ceil((at-now)/1000);
     clock.textContent = 'Lượt ' + (state.run.index+1) + ' sau ' +
@@ -8330,10 +8335,17 @@ const FreonRotation = (() => {
     }
   });
   byId('start').onclick = () => {
-    if (!preview || active()) return;
+    if (active()) {
+      state.run.startedAt ??= state.run.schedule[0];
+      clockRun = state.run.startedAt;
+      saveState(); paintTimeline();
+      return;
+    }
+    if (!preview) return;
     calculate();
     if(!preview)return;
-    state.run = preview;
+    state.run = {...preview,startedAt:Date.now()};
+    clockRun = state.run.startedAt;
     state.eventPoints[state.run.event.id] = state.run.points;
     preview = null;
     advanceRun(Date.now());
@@ -8344,6 +8356,7 @@ const FreonRotation = (() => {
     if (!active() || !await stopBurnNotification(state.run)) return;
     advanceRun(Date.now());
     state.run.stopped = active();
+    clockRun = null;
     saveState(); lockInputs(); paintTimeline();
   };
   window.addEventListener('storage',event=>{
