@@ -8298,6 +8298,7 @@ const FreonRotation = (() => {
     for (const {kind,name,power,unit,slots,bonus,qty} of selected) {
       state.items.push(makeItem(kind,{name,power,unit,slots,bonus,qty:Math.min(9999,qty)}));
     }
+    byId('pasted').value = '';
     showReview([]); byId('import-status').textContent = 'Đã thêm ' + selected.length + ' dòng.';
     invalidate(); saveState(); renderInventory();
   };
