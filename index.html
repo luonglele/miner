@@ -8179,11 +8179,9 @@ const FreonRotation = (() => {
     const total = run.rounds.reduce((sum,round)=>sum+round.gain,0);
     const remaining = Math.max(0,run.target-(run.initial+total));
     const result = remaining ? 'Dự kiến còn thiếu ' + coin(remaining) + (run.event?' trước khi sự kiện kết thúc.':'.') : 'Dự kiến đủ mục tiêu.';
-    const elapsed = run.rounds.slice(0,index).reduce((sum,round)=>sum+round.gain,0);
-    const progress = index ? ' · Tổng dự kiến đến giờ ' + coin(run.initial + elapsed) : '';
     byId('status').textContent = run.stopped ? 'Đã dừng hoàn toàn.' : done
-      ? 'Đã hết lịch ' + index + ' lượt' + progress + '. ' + result
-      : (run.paused?'Đang tạm dừng · ':'') + run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) + progress + '. ' + result;
+      ? 'Đã hết lịch ' + index + ' lượt' + '. ' + result
+      : (run.paused?'Đang tạm dừng · ':'') + run.rounds.length + ' lượt · Dự kiến nhận ' + coin(total) + '. ' + result;
     let cumulative = run.initial;
     for (const [i,round] of run.rounds.entries()) {
       cumulative += round.gain;
