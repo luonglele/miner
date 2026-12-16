@@ -419,7 +419,6 @@
 .burn-settings,.burn-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end}
 .burn-fields{margin-top:12px}
 #burn-event-label{display:block;max-width:420px}
-.burn-reward-label{display:block;font-size:.78rem;color:#86dfca;margin-top:4px}
 .burn-table th,.burn-table td{white-space:nowrap}
 .burn-table input[type=number]{width:90px;min-width:70px}
 .burn-inventory table,.burn-inventory{min-width:660px}
@@ -7634,12 +7633,18 @@ const FreonRotation = (() => {
     ['Epic Dragon Visage',6500000,'3.000 EH/s · +30%'],
     ['Epic Boogeyminer',7500000,'3.800 EH/s · +28%'],
   ].map(([name,price,detail],id) => ({id:'shop-' + id,name,price,detail,kind:'miner',qty:0}));
-  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],run:null,burnEvents:[],eventPoints:{},earned:{}});
+  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],run:null,burnEvents:[]});
   function readState() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      return saved && Array.isArray(saved.items) && Array.isArray(saved.shop)
-        ? {...defaults(),...saved} : defaults();
+      if (!saved || !Array.isArray(saved.items) || !Array.isArray(saved.shop)) return defaults();
+      const restored = {...defaults(),...saved,items:saved.items.filter(row=>!row.rewardKey)};
+      if (restored.items.length!==saved.items.length || 'eventPoints' in saved || 'earned' in saved) {
+        delete restored.eventPoints;
+        delete restored.earned;
+        try { localStorage.setItem(storageKey,JSON.stringify(restored)); } catch {}
+      }
+      return restored;
     } catch { return defaults(); }
   }
   let state = readState();
@@ -7714,7 +7719,7 @@ const FreonRotation = (() => {
   }
   function buildPlan(items, needed, maxRounds=Infinity) {
     const eligible = items.flatMap(row => {
-      if (!row.name.trim() || row.keep || row.rewardState==='projected' || !row.qty) return [];
+      if (!row.name.trim() || row.keep || !row.qty) return [];
       const value = estimatedCoins(row);
       return value > 0 ? [{id:row.id,name:row.name,value,qty:row.qty}] : [];
     }).sort((a,b)=>b.value-a.value);
@@ -7861,12 +7866,7 @@ const FreonRotation = (() => {
         if (key==='override') override.value = value===null?'':spaced(value);
       };
       const base = row.name || (row.kind === 'miner' ? 'miner' : 'rack');
-      const nameCell = addCell(tr,field('text','Tên ' + base,row.name,input=>update('name',input.value.trim())));
-      if (row.rewardKey) {
-        const badge = element('small','Mốc ' + row.rewardTier + (row.rewardState==='projected'?' · Dự kiến':' · Đã đạt'));
-        badge.className = 'burn-reward-label';
-        nameCell.append(badge);
-      }
+      addCell(tr,field('text','Tên ' + base,row.name,input=>update('name',input.value.trim())));
       if (row.kind === 'miner') {
         addCell(tr,numberEdit('Power ' + base,row.power,v=>update('power',v),{step:'any'}));
         addCell(tr,pick(units,'Đơn vị ' + base,row.unit,v=>update('unit',v)));
@@ -7971,11 +7971,7 @@ const FreonRotation = (() => {
       const end = Date.parse(event.endsAt);
       if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end<=now)return [];
       const id = [event.url||event.name,start].join('|');
-      const tiers = (event.rewards??[]).filter(reward=>
-        Number.isSafeInteger(reward.tier)&&reward.tier>0&&Number.isSafeInteger(reward.total)&&reward.total>0&&
-        typeof reward.name==='string'&&reward.name.trim(),
-      ).sort((a,b)=>a.total-b.total);
-      return [{id,name:event.name,start,end,tiers}];
+      return [{id,name:event.name,start,end}];
     }).sort((a,b)=>a.start-b.start);
   }
   function selectedBurnEvent(now=Date.now()) {
@@ -7991,8 +7987,7 @@ const FreonRotation = (() => {
     select.value = current?.id??'';
     select.disabled = active()||!available.length;
     byId('event-status').textContent = current
-      ? clockFormat.format(current.start) + ' – ' + clockFormat.format(current.end) + ' (giờ Việt Nam)' +
-        (current.tiers.length?'':' · Đang chờ dữ liệu mốc thưởng.')
+      ? clockFormat.format(current.start) + ' – ' + clockFormat.format(current.end) + ' (giờ Việt Nam)'
       : eventLoading?'Đang tải lịch Burning…':'Chưa có lịch Burning với giờ kết thúc xác định.';
   }
   async function refreshBurnEvents() {
@@ -8007,14 +8002,6 @@ const FreonRotation = (() => {
       if(!file.staleCategories?.includes('burning-event') || events.length) {
         if(JSON.stringify(events)!==JSON.stringify(state.burnEvents)) {
           state.burnEvents=events;
-          const run=state.run;
-          const live=events.find(event=>event.id===run?.event?.id);
-          if(live?.tiers.length) {
-            run.event={...run.event,tiers:live.tiers};
-            const earned=run.rounds.slice(0,run.index).reduce((sum,round)=>sum+round.gain,0);
-            if(awardTiers(run.event,run.points,run.points+earned,false).length)renderInventory();
-            if(active())paintTimeline();
-          }
           if(!active())invalidate();
           saveState();
         }
@@ -8025,51 +8012,6 @@ const FreonRotation = (() => {
       eventLoading=false;
       paintBurnEvent();
     }
-  }
-  function rewardInventoryFields(reward) {
-    const image=String(reward.image??'');
-    const detail=String(reward.detail??'');
-    const power=detail.match(/([\d.]+(?:[   ]\d{3})*)\s*(GH|TH|PH|EH|ZH|YH)\/s/i);
-    const kind=reward.kind==='miner'||reward.kind==='rack'?reward.kind:
-      /\/assets\/rollercoin\/racks\//.test(image)?'rack':
-        /\/assets\/rollercoin\/miners\//.test(image)||power?'miner':null;
-    if(!kind)return null;
-    const bonus=detail.match(/([\d.,]+)\s*%/);
-    const slots=detail.match(/\b(\d+)\s*cells?\b/i);
-    const qty=integer(reward.qty) || 1;
-    return {
-      kind,name:reward.name,
-      power:power?Number(power[1].replace(/\s/g,'')):null,
-      unit:power?power[2].toUpperCase()+'/s':'PH/s',
-      bonus:bonus?Number(bonus[1].replace(',','.')):null,
-      slots:slots?Number(slots[1]):null,qty,keep:true,
-    };
-  }
-  function awardTiers(event,before,after,actual) {
-    if(!event||after<before)return [];
-    const awarded=[];
-    for(const reward of event.tiers) {
-      if(reward.total>after)break;
-      const key=JSON.stringify([event.id,reward.tier]);
-      const earned=state.earned[key];
-      if(earned) {
-        if(actual&&earned==='projected') {
-          state.earned[key]='actual';
-          const row=state.items.find(item=>item.rewardKey===key);
-          if(row)row.rewardState='actual';
-          awarded.push(reward);
-        }
-        continue;
-      }
-      if(reward.total<=before)continue;
-      const fields=rewardInventoryFields(reward);
-      if(!fields)continue;
-      const rewardState=actual?'actual':'projected';
-      state.earned[key]=rewardState;
-      state.items.push(makeItem(fields.kind,{...fields,rewardKey:key,rewardTier:reward.tier,rewardState}));
-      awarded.push(reward);
-    }
-    return awarded;
   }
   const noticeSettings = document.getElementById('notice-push-box');
   const noticeAnchor = document.createComment('Device settings');
@@ -8235,13 +8177,7 @@ const FreonRotation = (() => {
     if (!active() || state.run.paused) return false;
     const run = state.run;
     const initialIndex = run.index;
-    let points=(run.points??0)+run.rounds.slice(0,run.index).reduce((sum,round)=>sum+round.gain,0);
-    const known=state.burnEvents.find(event=>event.id===run.event?.id);
-    for(;run.index<run.schedule.length && run.schedule[run.index]<=now;run.index++){
-      const after=points+run.rounds[run.index].gain;
-      awardTiers(known?.tiers.length?known:run.event,points,after,false);
-      points=after;
-    }
+    while (run.index<run.schedule.length && run.schedule[run.index]<=now) run.index++;
     if (run.index===initialIndex) return false;
     saveState();
     return true;
@@ -8258,7 +8194,7 @@ const FreonRotation = (() => {
     if (needed<=0) { byId('status').textContent = 'Đã đủ Event Coin cho mục tiêu.'; return; }
     const event=selectedBurnEvent(now);
     if(!event) { byId('status').textContent='Chưa có giờ kết thúc của sự kiện Burning để tính.'; return; }
-    const itemCount=state.items.reduce((sum,row)=>sum+(row.keep||row.rewardState==='projected'?0:row.qty),0);
+    const itemCount=state.items.reduce((sum,row)=>sum+(row.keep?0:row.qty),0);
     const slots=datesFor(Math.max(now,event.start),Math.max(1,Math.ceil(itemCount/6)),[],state.daily,event.end);
     if(!slots.length) { byId('status').textContent='Không còn lượt đốt trước khi sự kiện kết thúc.'; return; }
     const plan = buildPlan(state.items,needed,slots.length);
@@ -8270,7 +8206,7 @@ const FreonRotation = (() => {
       byId('status').textContent = 'Tổng Event Coin vượt giới hạn tính toán.';
       return;
     }
-    preview = {...plan,initial:state.current,target:state.target,index:0,event,points:state.current,schedule:slots.slice(0,plan.rounds.length)};
+    preview = {...plan,initial:state.current,target:state.target,index:0,event,schedule:slots.slice(0,plan.rounds.length)};
     paintTimeline();
   }
   function renderState() {
@@ -8338,16 +8274,6 @@ const FreonRotation = (() => {
     showReview([]); byId('import-status').textContent = 'Đã thêm ' + selected.length + ' dòng.';
     invalidate(); saveState(); renderInventory();
   };
-  byId('current').addEventListener('change',()=>{
-    const event=active()&&state.run.event?state.run.event:selectedBurnEvent();
-    const input=byId('current');
-    const value=integer(input.value.replace(/\s/g,''));
-    if(!event||value===null)return;
-    const previous=state.eventPoints[event.id];
-    state.eventPoints[event.id]=value;
-    awardTiers(event,previous??value,value,true);
-    invalidate(); saveState(); renderInventory(); paintBurnEvent();
-  });
   byId('event').addEventListener('change',()=>{
     state.eventId=byId('event').value;
     invalidate();saveState();paintBurnEvent();
@@ -8395,7 +8321,6 @@ const FreonRotation = (() => {
     if(!preview || preview.schedule[0]!==now)return;
     state.run = {...preview,startedAt:now};
     clockRun = now;
-    state.eventPoints[state.run.event.id] = state.run.points;
     preview = null;
     advanceRun(now);
     saveState(); renderInventory(); paintBurnEvent(); paintTimeline();
