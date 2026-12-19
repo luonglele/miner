@@ -358,6 +358,10 @@
 #guild-freon #fr-timer-active{display:block;color:#9cf0bc;font-weight:600;margin:.35rem 0}
 #guild-freon #fr-timer-active:empty{display:none}
 #guild-freon #fr-timer-controls{margin-top:.75rem}
+#guild-freon #fr-timer-choices{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.6rem}
+#guild-freon #fr-timer-choices[hidden],#guild-freon #fr-start-left-box[hidden]{display:none}
+#guild-freon #fr-timer-choices label{display:grid;gap:.25rem;min-width:0}
+#guild-freon #fr-timer-choices select,#guild-freon #fr-timer-choices input{max-width:100%;font:inherit;color:inherit;background:#18263a;border:1px solid #536581;border-radius:.4rem;padding:.5rem}
 #guild-freon #fr-timer-status{font-variant-numeric:tabular-nums;margin-left:.7rem}
 #guild-freon .fr-card .fr-bits label{font-size:.76rem}
 
@@ -1135,6 +1139,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
     <div class="fr-head"><h2>Phương án luân phiên</h2><span id="fr-plan-context"></span></div>
     <div id="fr-options"></div>
     <div id="fr-timer-controls" hidden>
+      <div id="fr-timer-choices">
+        <label>Bắt đầu từ ca<select id="fr-start-shift"><option value="">Đầu lịch (mặc định)</option></select></label>
+        <label id="fr-start-left-box" hidden>Ca này còn (phút)<input id="fr-start-left" type="number" min="1" step="1" inputmode="numeric" placeholder="Để trống nếu vừa bắt đầu"></label>
+      </div>
       <button id="fr-timer-toggle" type="button">Bắt đầu</button>
       <span id="fr-timer-status" role="timer"></span>
       <span id="fr-timer-active" role="status"></span>
@@ -7227,7 +7235,49 @@ const FreonRotation = (() => {
     if(enabled&&ticking===null)ticking=setInterval(tick,1000);
     if(!enabled&&ticking!==null){clearInterval(ticking);ticking=null;}
   }
+  function notificationPlan(plan, offset) {
+    if (!offset) return plan;
+    if (offset < plan.from) return {...plan,from:plan.from-offset,
+      log:plan.log.filter(s=>s.start>=offset).map(s=>({...s,start:s.start-offset}))};
+    const phase=(offset-plan.from)%plan.period;
+    const log=plan.log.filter(s=>s.start>=plan.from).map(s=>({...s,
+      start:(s.start-plan.from-phase+plan.period)%plan.period}));
+    return {...plan,from:0,log};
+  }
+  const startChoice=(s,p)=>JSON.stringify([s.start<p.from,s.start-(s.start<p.from?0:p.from),s.slot,s.id]);
+  let startChoices=new Map();
+  function paintStartTime() {
+    const shift=startChoices.get($('start-shift').value);
+    $('start-left-box').hidden=!shift;
+    $('start-left').disabled=!shift;
+    $('start-left').setCustomValidity('');
+    if(shift)$('start-left').max=shift.end-shift.start;
+  }
+  $('start-shift').addEventListener('change',()=>{
+    $('start-left').value='';
+    paintStartTime();
+  });
+  function paintStartChoices(visible) {
+    $('timer-choices').hidden=!visible||!!run;
+    if(!visible||run)return;
+    const select=$('start-shift'), old=select.value;
+    select.replaceChildren(new Option('Đầu lịch (mặc định)',''));
+    startChoices=new Map();
+    const roster=new Map(cards.map(r=>[r.id,r]));
+    let firstCount=0, repeatCount=0;
+    for(const s of activeCycle.log){
+      const first=s.start<activeCycle.from;
+      const number=first?++firstCount:++repeatCount;
+      const key=startChoice(s,activeCycle);
+      startChoices.set(key,s);
+      select.add(new Option((first?'Đầu lịch · Ca ':'Ca ')+number+' · '+(roster.get(s.id)?.name??'Hamster')+' · Ô '+s.slot,key));
+    }
+    select.value=startChoices.has(old)?old:'';
+    if(select.value!==old)$('start-left').value='';
+    paintStartTime();
+  }
   function timerControls(visible) {
+    paintStartChoices(visible);
     $('timer-controls').hidden=!visible;
     $('timer-active').textContent='';
     $('timer-status').textContent='';
@@ -7245,18 +7295,35 @@ const FreonRotation = (() => {
       setTicking(false);run=null;saveRun();refreshCards();paintPlans();return;
     }
     if(!shown?.log.length)return;
+    const choice=$('start-shift').value, left=$('start-left');
+    if(choice&&!left.reportValidity())return;
+    const minutesLeft=left.value===''?null:Number(left.value);
     // Waiting times are measured at the instant Start is pressed, not at preview time.
     refreshCards();
     const ham=coefficients().ham, cycle=FreonRotation.cycle(cards,shown.slots,shown.duty,ham);
     if(!cycle){paintPlans();return;}
     const roster=new Map(cards.map(r=>[r.id,r]));
     const log=cycle.log.map(({id,slot,start,end,bonus})=>({id,slot,start,end,bonus,name:roster.get(id)?.name??'Hamster',power:!!roster.get(id)?.power}));
-    const proposed={started:Date.now(),ham,plan:{...shown,...cycle,log}};
+    const plan={...shown,...cycle,log};
+    const shift=choice?log.find(s=>startChoice(s,plan)===choice):null;
+    if(choice&&!shift){
+      paintPlans();
+      $('timer-active').textContent='Lịch vừa thay đổi. Chọn lại ca bắt đầu.';
+      return;
+    }
+    if(shift&&minutesLeft!==null&&(!Number.isInteger(minutesLeft)||minutesLeft<1||minutesLeft>shift.end-shift.start)){
+      left.max=shift.end-shift.start;
+      left.reportValidity();
+      return;
+    }
+    const offset=shift?(minutesLeft===null?shift.start:shift.end-minutesLeft):0;
+    const now=Date.now();
+    const proposed={started:now-offset*minute,ham,plan};
     const push=window.rcFreonPush;
     if(push?.ready()){
       const id=push.newRunId();
       $('timer-toggle').disabled=true;
-      try{proposed.remote=await push.start(id,proposed);}
+      try{proposed.remote=await push.start(id,{...proposed,started:now,plan:notificationPlan(plan,offset)});}
       catch(e){
         // Never say it failed for sure after a network error; seek confirmed cancellation.
         try{await push.cancelCandidate(id);}
