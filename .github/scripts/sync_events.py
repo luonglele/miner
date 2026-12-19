@@ -9,7 +9,6 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 from lxml import html as lxml_html
-
 ORIGIN = "https://minaryganar.com"
 HISTORY = ORIGIN + "/rollercoin/event-history"
 CATEGORIES = {
@@ -23,13 +22,11 @@ VI_DATE = re.compile(r"(\d{1,2})\s+tháng\s+(\d{1,2})\s*,?\s*(\d{4})", re.IGNORE
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 STABLE_CATEGORIES = {"progression-event", "puzzle-event", "burning-event"}
 
-
 def event_url(href):
     url = urlsplit(urljoin(ORIGIN, href or ""))
     if url.scheme == "https" and url.netloc == "minaryganar.com" and DETAIL.fullmatch(url.path):
         return urlunsplit(("https", url.netloc, url.path.rstrip("/"), "lang=vi", ""))
     return None
-
 
 def asset_url(image):
     source = image.get("src") or image.get("data-src") or ""
@@ -41,14 +38,12 @@ def asset_url(image):
             return url.geturl()
     return None
 
-
 def image_url(card):
     for image in card.iter("img"):
         url = asset_url(image)
         if url and "/assets/rollercoin/events/" in url:
             return url
     return None
-
 
 def dates_in(card, text):
     values = [time.get("datetime", "") for time in card.iter("time")]
@@ -59,7 +54,6 @@ def dates_in(card, text):
         return None
     return tuple(date(int(year), int(month), int(day)) for day, month, year in matches)
 
-
 def parse_category(html, category):
     label = CATEGORIES[category]
     page = lxml_html.fromstring(html)
@@ -69,7 +63,6 @@ def parse_category(html, category):
         raise ValueError(f"Missing {label} heading")
     for node in list(main.iter("script", "style", "noscript")):
         node.drop_tree()
-
     links = [(link, event_url(link.get("href"))) for link in main.iter("a")]
     links = [(link, url) for link, url in links if url]
     events = {}
@@ -103,7 +96,6 @@ def parse_category(html, category):
         raise ValueError(f"Could not parse {label} cards")
     return list(events.values())
 
-
 def clean(text):
     return " ".join(text.split())
 
@@ -111,7 +103,6 @@ def clean(text):
 def number(text):
     compact = re.sub(r"[\s.,]", "", text)
     return int(compact) if compact.isdecimal() else None
-
 
 def reward_image(card):
     for img in card.iter("img"):
@@ -121,7 +112,6 @@ def reward_image(card):
             if label.casefold() not in {"pts", "points", "xp"}:
                 return url, label
     return None, ""
-
 
 def progression_rewards(main):
     for table in main.iter("table"):
@@ -146,7 +136,6 @@ def progression_rewards(main):
             return rewards
     return []
 
-
 def reward_section(main):
     headings = {"lộ trình phần thưởng", "reward path", "camino de recompensas"}
     elements = list(main.iter())
@@ -158,9 +147,41 @@ def reward_section(main):
         return elements[i + 1:stop]
     return []
 
-
 BURN_LEVEL = re.compile(r"^Lv\.?\s*(\d+)$", re.IGNORECASE)
 BURN_VALUE = re.compile(r"(\d[\d .,]*)\s*\+\s*(\d[\d .,]*)")
+
+def puzzle_path(main):
+    def by_class(node, name):
+        return node.xpath(
+            './/*[contains(concat(" ", normalize-space(@class), " "), $token)]',
+            token=" " + name + " ",
+        )
+
+    def visible(node):
+        if node is None:
+            return ""
+        return clean("".join(node.xpath(
+            './/text()[not(ancestor::*[contains(concat(" ", normalize-space(@class), " "), " sr-only ")])]'
+        )))
+
+    tracks = by_class(main, "rc-puz-rewards")
+    for track in tracks:
+        rows = []
+        steps = [node for node in track if node.tag == "li" and node.get("data-level") is not None]
+        for step in steps:
+            tier = number(step.get("data-level", ""))
+            fields = [next(iter(by_class(step, "rc-puz-reward__" + key)), None)
+                      for key in ("xp", "name", "value", "image")]
+            total = number(visible(fields[0]))
+            name, detail = visible(fields[1]), visible(fields[2])
+            if tier != len(rows) + 1 or not total or (rows and total <= rows[-1]["total"]) or not name:
+                break
+            image = asset_url(fields[3]) if fields[3] is not None else None
+            rows.append({"tier": tier, "total": total, "points": None,
+                         "name": name, "detail": detail, "image": image})
+        if rows and len(rows) == len(steps):
+            return rows
+    return []
 
 
 def card_rewards(main, category):
@@ -199,7 +220,6 @@ def card_rewards(main, category):
             }
     return [rewards[tier] for tier in sorted(rewards)]
 
-
 def parse_detail(html, category, ending=None):
     page = lxml_html.fromstring(html)
     main = next(page.iter("main"), page)
@@ -208,10 +228,11 @@ def parse_detail(html, category, ending=None):
     if category == "Progression Event":
         rewards = progression_rewards(main)
     elif category in {"Burning Event", "Puzzle Event"}:
-        rewards = card_rewards(main, "burning-event" if category == "Burning Event" else "puzzle-event")
+        rewards = (puzzle_path(main) if category == "Puzzle Event" else []) or card_rewards(
+            main, "burning-event" if category == "Burning Event" else "puzzle-event"
+        )
     else:
         rewards = progression_rewards(main) or card_rewards(main, "puzzle-event")
-
     end_time = None
     times = [time.get("datetime", "") for time in main.iter("time")]
     if len(times) >= 2 and "T" in times[1]:
@@ -221,7 +242,6 @@ def parse_detail(html, category, ending=None):
             if local.date().isoformat() == ending:
                 end_time = local.isoformat(timespec="seconds")
     return rewards, end_time
-
 
 def fetch_html(url):
     request = Request(url, headers={
@@ -233,10 +253,8 @@ def fetch_html(url):
             raise ValueError(f"Unexpected response size for {url}")
         return body.decode(reply.headers.get_content_charset() or "utf-8")
 
-
 def retrieve(category):
     return parse_category(fetch_html(f"{HISTORY}/{category}?lang=vi"), category)
-
 
 def attach_rewards(event, previous):
     try:
@@ -244,6 +262,13 @@ def attach_rewards(event, previous):
     except (OSError, ValueError) as error:
         print(f"Cannot update rewards for {event['name']}: {error}")
         fetched, end_time = [], None
+    if not fetched and event["category"] == "Puzzle Event":
+        url = urlsplit(event["url"])._replace(query="lang=en").geturl()
+        try:
+            fetched, alternate_end = parse_detail(fetch_html(url), event["category"], event["end"])
+            end_time = end_time or alternate_end
+        except (OSError, ValueError) as error:
+            print(f"Cannot read English rewards for {event['name']}: {error}")
     if len(fetched) < len(previous.get("rewards", [])):
         fetched = previous["rewards"]
     # Keep verified names and images from the same event when the source only lists a number.
@@ -258,7 +283,6 @@ def attach_rewards(event, previous):
     end_time = end_time or previous.get("endsAt")
     if end_time:
         event["endsAt"] = end_time
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -278,7 +302,6 @@ def main():
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "events": events,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
 
 if __name__ == "__main__":
     main()
