@@ -2523,6 +2523,23 @@
           }
         ]
       }
+    },
+    {
+      "name": "Krampus",
+      "generation": 2,
+      "base_stats": {
+        "health": 75,
+        "strength": 55,
+        "luck": 90,
+        "sum": 220
+      },
+      "id": "krampus",
+      "abilities": [],
+      "ultimate": null,
+      "record_status": "automatic_public_base_stats",
+      "base_stats_verified_source_ids": [
+        "minaryganar-hamsters"
+      ]
     }
   ],
   "sets": [
