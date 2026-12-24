@@ -9195,7 +9195,7 @@ const MiningEstimate = (() => {
   const refreshButton = el('refresh'), feedStatus = el('feed-status'), profileStatus = el('profile-status');
   const amounts = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 7});
   const unitFactors = {'PH/s': 1e6, 'EH/s': 1e9, 'ZH/s': 1e12, 'YH/s': 1e15};
-  const withdrawal = {BTC: .00085, LTC: 5, BNB: .06, POL: 300, XRP: 40, DOGE: 220, ETH: .014, TRX: 300, SOL: .6};
+  const withdrawal = {BTC: .00085, LTC: 3, BNB: .06, POL: 300, XRP: 40, DOGE: 220, ETH: .014, TRX: 300, SOL: .6};
   const internal = new Set(['RLT', 'RST', 'HMT']);
   const disabledWithdrawal = new Set(['ALGO', 'USDT']);
   let snapshot = null, profile = null, profileRequest = null;
