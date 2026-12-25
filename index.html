@@ -524,6 +524,7 @@
     <nav class="guild-nav" aria-label="Công cụ RollerCoin">
       <a href="?page=trang-chu" data-guild-route="trang-chu" aria-controls="guild-trang-chu" aria-current="page"><span class="guild-icon" aria-hidden="true">⌂</span>Trang chủ</a>
       <a href="?page=toi-uu-phong" data-guild-route="toi-uu-phong" aria-controls="guild-toi-uu-phong"><span class="guild-icon" aria-hidden="true">▦</span>Tối ưu phòng</a>
+      <a href="?page=quet-anh" data-guild-route="quet-anh" aria-controls="guild-quet-anh"><span class="guild-icon" aria-hidden="true">▣</span>Quét ảnh Miner / Rack</a>
       <a href="?page=hamsters" data-guild-route="hamsters" aria-controls="guild-hamsters"><span class="guild-icon" aria-hidden="true">🐾</span>Hamsters</a>
       <a href="?page=expeditions" data-guild-route="expeditions" aria-controls="guild-expeditions"><span class="guild-icon" aria-hidden="true">⚑</span>Expeditions</a>
       <a href="?page=event" data-guild-route="event" aria-controls="guild-event"><span class="guild-icon" aria-hidden="true">▦</span>Event</a>
@@ -682,6 +683,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 </div>
 <button type="button" id="rc-video-reopen" aria-label="Mở lại video">▶ Mở video</button>
     </div>
+    <section id="guild-quet-anh" class="guild-content" data-guild-page aria-labelledby="rc-scan-route-title" hidden><h1 id="rc-scan-route-title" tabindex="-1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Quét ảnh Miner / Rack</h1><iframe id="rc-scan-frame" src="./quet-anh.html" title="Quét ảnh Miner / Rack" referrerpolicy="no-referrer" loading="lazy" style="display:block;border:0;width:100%;height:82dvh;min-height:550px;border-radius:14px"></iframe></section>
     <section id="guild-hamsters" class="guild-content" data-guild-page aria-labelledby="guild-hamsters-title" hidden>
       <header class="hc-intro">
         <h1 id="guild-hamsters-title" tabindex="-1">Hamsters</h1>
@@ -1250,6 +1252,36 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
   </main>
 </div>
 
+<script id="rc-scan-bridge">(function installBridge(){
+ 'use strict';
+ const okCaller=caller=>caller&&caller===document.getElementById('rc-scan-frame')?.contentWindow;
+ function check(caller){if(!okCaller(caller))throw Error('Không nhận diện được trang quét.');}
+ if(Object.hasOwn(window,'rcScanInventory'))return;
+ document.addEventListener('paste',event=>{
+  const route=document.getElementById('guild-quet-anh'),frame=document.getElementById('rc-scan-frame');
+  if(!route||route.hidden||!frame)return;
+  const files=[...(event.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);
+  if(!files.length)return;
+  try{if(frame.contentWindow.rcScanReceiveImages?.(files))event.preventDefault();}catch{}
+ });
+ Object.defineProperty(window,'rcScanInventory',{value:Object.freeze({
+  read(caller){check(caller);
+   return [...miners.map(r=>({type:'miner',name:r.name,power:r.power,unit:r.unit,bonus:r.bonus,slots:r.slots})),...racks.map(r=>({type:'rack',name:r.name,bonus:r.bonus,slots:r.slots}))];},
+  append(caller,rows){check(caller);
+   const num=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+   const int=(v,min,max)=>Number.isInteger(v)&&num(v,min,max);
+   if(!Array.isArray(rows)||!rows.length||rows.length>400||rows.some(x=>!x||!['miner','rack'].includes(x.type)||typeof x.name!=='string'||!x.name.trim()||x.name.length>205||
+    !num(x.bonus,0,1e6)||!int(x.slots,1,1000)||!int(x.qty,1,1000)||(x.type==='miner'&&(!num(x.power,Number.MIN_VALUE,1e18)||!Object.hasOwn(FACTOR,x.unit)))))
+    throw Error('Có dòng hoặc số lượng chưa hợp lệ; chưa thêm dữ liệu.');
+   if(rows.reduce((n,x)=>n+x.qty,0)>1000)throw Error('Mỗi lượt chỉ thêm tối đa 1.000 thiết bị.');
+   const ms=rows.filter(x=>x.type==='miner').map(x=>newMiner(x)),rs=rows.filter(x=>x.type==='rack').map(x=>newRack(x));
+   const m0=miners.length,r0=racks.length;
+   try{miners.push(...ms);racks.push(...rs);render();}
+   catch(e){miners.length=m0;racks.length=r0;try{render()}catch{}throw Error('Không cập nhật được danh sách; dữ liệu cũ được giữ nguyên.');}
+   return ms.length+rs.length;
+  }
+ })});
+})();</script>
 <script id="guild-navigation">
 (() => {
   const pages = new Map(Array.from(document.querySelectorAll('[data-guild-page]'),
