@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "progression": [
+    {
+      "event": "Home Alone",
+      "start": "2026-12-27",
+      "coin": "ALGO",
+      "discount": 30,
+      "observedAt": "2026-12-27T23:14:47+07:00",
+      "endsAt": "2026-12-29T22:00:00+07:00",
+      "source": "https://rollercoincalculator.app/en/event/home-alone"
+    }
+  ],
+  "burning": []
+}

@@ -829,6 +829,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       </section>
       <section class="panel">
         <h2>Burning Shop</h2>
+        <p id="burn-shop-data-status" class="help" role="status"></p>
         <div class="scroll"><table class="burn-table"><thead><tr><th>Vật phẩm</th><th>Giá mỗi món</th><th>Số lượng</th></tr></thead><tbody id="burn-shop"></tbody></table></div>
         <div class="actions"><button type="button" id="burn-use-shop" class="secondary">Dùng tổng giá làm mục tiêu</button><strong id="burn-shop-total"></strong></div>
         <details>
@@ -7727,6 +7728,74 @@ const FreonRotation = (() => {
   window.setInterval(sync,30000);
 })();
 </script>
+<script id="event-manual-data-loader">
+(() => {
+  const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+  const clock = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d\d:\d\d)$/;
+  const time = value => typeof value === 'string' && clock.test(value) ? Date.parse(value) : NaN;
+  const norm = value => String(value ?? '').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+  const whole = (value,min=0,max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(value) && value>=min && value<=max;
+  const name = value => typeof value==='string' && value.trim().length>0 && value.length<=160;
+  const kinds = new Set(['miner','rack','hamster','other']);
+  const validEvent = e => name(e?.event) && typeof e.start === 'string' && isoDay.test(e.start);
+  let snapshot={progression:[],burning:[]}, pending=null, retry=0;
+  function validate(file) {
+    if(file?.version!==1 || !Array.isArray(file.progression) || !Array.isArray(file.burning) ||
+      file.progression.length>150 || file.burning.length>80) throw Error('Invalid manual event data');
+    return {
+      progression:file.progression.filter(e=>validEvent(e) && /^[A-Z0-9]{2,8}$/.test(e.coin) &&
+        whole(e.discount,1,99) && time(e.observedAt)<time(e.endsAt)),
+      burning:file.burning.filter(validEvent).map(e=>({
+        event:e.event, start:e.start,
+        items:(Array.isArray(e.items)?e.items:[]).slice(0,300).filter(x=>name(x?.name) && ['miner','rack'].includes(x.kind) &&
+          whole(x.coins) && (x.powerGh==null || (Number.isFinite(x.powerGh) && x.powerGh>0)) &&
+          (x.slots==null || whole(x.slots,1,1000))),
+        shop:(Array.isArray(e.shop)?e.shop:[]).slice(0,150).filter(x=>name(x?.name) &&
+          /^[a-z0-9][a-z0-9-]{0,95}$/.test(x.id) && kinds.has(x.kind) && whole(x.price,1) &&
+          (x.limit==null || whole(x.limit,0,999999)) && (x.detail==null || typeof x.detail==='string' && x.detail.length<=180)),
+      })),
+    };
+  }
+  function select(file, name, start) {
+    return file.burning.find(e=>e.start===start && norm(e.event)===norm(name));
+  }
+  function offers(file,event,start,now) {
+    const matches=file.progression.filter(e=>e.start===start && norm(e.event)===norm(event) &&
+      time(e.observedAt)<=now && now<time(e.endsAt)).sort((a,b)=>time(b.observedAt)-time(a.observedAt));
+    const seen=new Set();
+    return matches.filter(x=>{if(seen.has(x.coin))return false;seen.add(x.coin);return true;});
+  }
+  function burnCoins(group,row,powerGh) {
+    const items=(group?.items??[]).filter(x=>x.kind===row.kind && norm(x.name)===norm(row.name) &&
+      (x.slots==null||x.slots===row.slots) && (x.powerGh==null||Math.abs(x.powerGh-powerGh)<=Math.max(1e-7,Math.abs(x.powerGh)*1e-12)));
+    const specificity=x=>Number(x.slots!=null)+Number(x.powerGh!=null);
+    items.sort((a,b)=>specificity(b)-specificity(a));
+    if(!items.length || items.some(x=>specificity(x)===specificity(items[0])&&x.coins!==items[0].coins))return null;
+    return items[0].coins;
+  }
+  function refresh() {
+    if(pending)return pending;
+    if(Date.now()<retry)return Promise.resolve(false);
+    retry=Date.now()+60000;
+    pending=(async()=>{
+      const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),5000);
+      try {
+        const response=await fetch(new URL('./event-manual-data.json',window.location.href),{cache:'no-store',credentials:'omit',signal:ctrl.signal});
+        if(!response.ok)throw Error('Manual data unavailable');
+        const body=await response.text();
+        if(body.length>248000)throw Error('Manual data too large');
+        const next=validate(JSON.parse(body)), changed=JSON.stringify(next)!==JSON.stringify(snapshot);
+        snapshot=next;
+        return changed;
+      } catch { return false; }
+      finally {clearTimeout(timer);}
+    })().finally(()=>{pending=null;});
+    return pending;
+  }
+  window.rcEventNotes={refresh,validate,select,offers,burnCoins,
+    forBurn:(name,start)=>select(snapshot,name,start),forProgression:(name,start,now)=>offers(snapshot,name,start,now)};
+})();
+</script>
 <script id="burn-page-script">
 (() => {
   const page = document.getElementById('guild-noi-lua-len-em');
@@ -7750,13 +7819,15 @@ const FreonRotation = (() => {
     ['Epic Dragon Visage',6500000,'3.000 EH/s · +30%'],
     ['Epic Boogeyminer',7500000,'3.800 EH/s · +28%'],
   ].map(([name,price,detail],id) => ({id:'shop-' + id,name,price,detail,kind:'miner',qty:0}));
-  const defaults = () => ({current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],run:null,burnEvents:[]});
+  const defaults = () => ({eventNotesVersion:1,current:0,target:0,daily:1,shop:shopDefaults.map(row=>({...row})),items:[],run:null,burnEvents:[]});
   function readState() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (!saved || !Array.isArray(saved.items) || !Array.isArray(saved.shop)) return defaults();
-      const restored = {...defaults(),...saved,items:saved.items.filter(row=>!row.rewardKey)};
-      if (restored.items.length!==saved.items.length || 'eventPoints' in saved || 'earned' in saved) {
+      const restored = {...defaults(),...saved,items:saved.items.filter(row=>!row.rewardKey).map(row=>
+        row.override!=null&&row.overrideEventId==null ? {...row,overrideEventId:!saved.eventNotesVersion&&saved.eventId || '__unscoped__'}:row)};
+      restored.eventNotesVersion=1;
+      if (!saved.eventNotesVersion || restored.items.length!==saved.items.length || 'eventPoints' in saved || 'earned' in saved) {
         delete restored.eventPoints;
         delete restored.earned;
         try { localStorage.setItem(storageKey,JSON.stringify(restored)); } catch {}
@@ -7793,8 +7864,24 @@ const FreonRotation = (() => {
     }
     return dates;
   }
+  const burnEventDay = event => event && new Date(event.start+vietnamOffset).toISOString().slice(0,10);
+  const isLegacyBurn = event => event?.name?.trim().toLowerCase()==='burn it all' && burnEventDay(event)==='2026-12-15';
+  function currentBurnData() {
+    const event=active()&&state.run.event ? state.run.event : selectedBurnEvent();
+    return {event,data:event&&window.rcEventNotes.forBurn(event.name,burnEventDay(event))};
+  }
+  function currentOverride(row,event=currentBurnData().event) {
+    const eventId=row.overrideEventId;
+    return eventId ? (eventId===event?.id ? row.override : null)
+      : isLegacyBurn(event)||!event ? row.override : null;
+  }
   function estimatedCoins(row) {
-    if (row.override !== null && row.override !== undefined) return integer(row.override);
+    const {event,data}=currentBurnData();
+    const override=currentOverride(row,event);
+    if (override !== null && override !== undefined) return integer(override);
+    const verified=window.rcEventNotes.burnCoins(data,row,row.power*FACTOR[row.unit]);
+    if (verified!==null) return verified;
+    if (!isLegacyBurn(event)) return null;
     if (row.kind === 'rack') {
       const name = row.name.trim().toLowerCase();
       if (name === 'regular rack 6' && row.slots === 6) return 30;
@@ -7927,8 +8014,27 @@ const FreonRotation = (() => {
       paintTimeline();
     }
   }
+  const maxShopQty = row => Math.min(row.limit??(row.kind==='hamster'?1:999999),Math.floor(Number.MAX_SAFE_INTEGER/row.price));
+  function currentShop() {
+    const {event,data}=currentBurnData();
+    const manual=state.shop.filter(row=>row.eventId ? row.eventId===event?.id : isLegacyBurn(event) || (!event && !String(row.id).match(/^shop-\d+$/)));
+    const shared=Array.from(new Map((data?.shop??[]).map(row=>[row.id,row])).values(),row=>{
+      const key=event.id+'|'+row.id;
+      const saved=state.sharedShopQty && Object.hasOwn(state.sharedShopQty,key) ? state.sharedShopQty[key] : 0;
+      return {...row,qty:Math.min(maxShopQty(row),integer(saved)??0),sharedKey:key};
+    });
+    return [...shared,...manual];
+  }
   function shopPrice() {
-    return state.shop.reduce((sum,row)=>sum+row.price*row.qty,0);
+    return currentShop().reduce((sum,row)=>sum+row.price*row.qty,0);
+  }
+  function syncLinkedShop() {
+    if (active() || !state.shopLinked) return;
+    const total=shopPrice();
+    if (!Number.isSafeInteger(total) || !total) return;
+    state.target=total;
+    byId('target').value=spaced(total);
+    byId('target').setCustomValidity('');
   }
   function updateShopTotal() {
     const total = shopPrice();
@@ -7938,13 +8044,20 @@ const FreonRotation = (() => {
   function renderShop() {
     const body = byId('shop');
     body.replaceChildren();
-    for (const row of state.shop) {
+    const rows=currentShop(), {event,data}=currentBurnData();
+    byId('shop-data-status').textContent=data?.shop?.length?'Bảng giá từ dữ liệu sự kiện.'
+      : event&&!isLegacyBurn(event)?'Chưa có bảng giá xác nhận cho sự kiện này.':'';
+    for (const row of rows) {
       const tr = body.insertRow();
       addCell(tr,row.name + (row.detail ? ' · ' + row.detail : ' · ' + {miner:'Miner',rack:'Rack',hamster:'Hamster',other:'Khác'}[row.kind]));
-      addCell(tr,spaced(row.price));
-      const max = row.kind === 'hamster' ? 1 : Math.floor(Number.MAX_SAFE_INTEGER / row.price);
+      addCell(tr,spaced(row.price) + (row.limit==null?'':' · tối đa '+spaced(row.limit)));
+      const max = maxShopQty(row);
       const qty = field('number','Số lượng ' + row.name,row.qty,input=>{
         row.qty = Math.min(max,integer(input.value) ?? 0);
+        if (row.sharedKey) {
+          if (!state.sharedShopQty || typeof state.sharedShopQty!=='object') state.sharedShopQty={};
+          state.sharedShopQty[row.sharedKey]=row.qty;
+        }
         input.value = row.qty;
         if (byId('use-shop').dataset.linked === 'true' && Number.isSafeInteger(shopPrice())) {
           state.target = shopPrice(); byId('target').value = spaced(state.target); byId('target').setCustomValidity(''); invalidate();
@@ -7992,10 +8105,12 @@ const FreonRotation = (() => {
       addCell(tr,numberEdit('Cells ' + base,row.slots,v=>update('slots',v),{min:1}));
       addCell(tr,numberEdit('Số lượng ' + base,row.qty,v=>update('qty',v),{max:9999}));
       const value = estimatedCoins(row);
-      const override = field('text','Coin đốt mỗi món ' + base,row.override===null?'':spaced(row.override),input=>{
+      const savedOverride=currentOverride(row);
+      const override = field('text','Coin đốt mỗi món ' + base,savedOverride==null?'':spaced(savedOverride),input=>{
         const digits = input.value.replace(/\s/g,'');
         const amount = integer(digits);
-        if (digits && amount === null) { input.value = row.override ?? ''; return; }
+        if (digits && amount === null) { input.value = currentOverride(row) ?? ''; return; }
+        row.overrideEventId=currentBurnData().event?.id??null;
         update('override',digits ? amount : null);
       },{placeholder:value===null?'Nhập số game':spaced(value)});
       override.className = 'burn-value'; override.inputMode = 'numeric';
@@ -8118,15 +8233,24 @@ const FreonRotation = (() => {
     eventLoading=true;
     paintBurnEvent();
     try {
-      const file=await window.rcReadEventFeed();
+      const [file,changed]=await Promise.all([window.rcReadEventFeed(),window.rcEventNotes.refresh()]);
       const events=normalizeBurnEvents(file.events,Date.now());
+      const oldEventId=selectedBurnEvent()?.id;
+      let eventChanged=false;
       if(!file.staleCategories?.includes('burning-event') || events.length) {
         if(JSON.stringify(events)!==JSON.stringify(state.burnEvents)) {
           state.burnEvents=events;
-          if(!active())invalidate();
-          saveState();
+          eventChanged=true;
         }
       }
+      if (!active() && (changed || eventChanged)) {
+        if (oldEventId && oldEventId!==selectedBurnEvent()?.id) {
+          state.shopLinked=false;
+          byId('use-shop').dataset.linked='false';
+        }
+        invalidate();syncLinkedShop();renderShop();renderInventory();paintTimeline();
+      }
+      if (changed || eventChanged) saveState();
     } catch {
       // Use the last verified event until its original closing time.
     } finally {
@@ -8359,7 +8483,7 @@ const FreonRotation = (() => {
     event.preventDefault();
     const name = shop.elements.name.value.trim(), price = integer(shop.elements.price.value.replace(/\s/g,''));
     if (!name || !price) { byId('shop-status').textContent = 'Nhập tên vật phẩm và giá lớn hơn 0.'; return; }
-    state.shop.push({id:makeItem('miner').id,name,price,kind:shop.elements.kind.value,qty:0});
+    state.shop.push({id:makeItem('miner').id,name,price,kind:shop.elements.kind.value,qty:0,eventId:selectedBurnEvent()?.id});
     shop.reset(); byId('shop-status').textContent = ''; saveState(); renderShop(); lockInputs();
   });
   for (const kind of ['miner','rack']) mountFilter(kind);
@@ -8437,7 +8561,8 @@ const FreonRotation = (() => {
   byId('room-replace').onclick = () => importInventory(true);
   byId('event').addEventListener('change',()=>{
     state.eventId=byId('event').value;
-    invalidate();saveState();paintBurnEvent();
+    state.shopLinked=false;byId('use-shop').dataset.linked='false';
+    invalidate();saveState();paintBurnEvent();renderShop();renderInventory();
   });
   byId('plan').onclick = () => calculate();
   byId('download').onclick = downloadBurnLayout;
@@ -8816,6 +8941,20 @@ const FreonRotation = (() => {
   return {discount, coins:coins.join(' / ')};
  }
 
+ function activeEventOffers(event,now) {
+  if (now>=eventEnd(event)) return [];
+  const valid=entry=>/^[A-Z0-9]{2,8}$/.test(entry?.coin) && Number.isInteger(entry.discount) && entry.discount>0 && entry.discount<100;
+  const live=discountOffers.filter(x=>valid(x)&&Date.parse(x.endsAt)>now);
+  const manual=window.rcEventNotes.forProgression(event.name,event.start,now);
+  const dated=(Array.isArray(event.exchangeOffers)?event.exchangeOffers:[]).filter(x=>valid(x)&&Date.parse(x.endsAt)>now);
+  const legacy=(Array.isArray(event.exchangeOffers)?event.exchangeOffers:[]).filter(x=>valid(x)&&x.endsAt==null);
+  const map=new Map();
+  for (const row of [...dated,...live,...manual,...legacy,...eventExchangeAnnouncements(event,now)]) {
+   if (!map.has(row.coin)) map.set(row.coin,row);
+  }
+  return [...map.values()];
+ }
+
  function recordedEventOffers(event, now) {
   const key = event.start + ':' + event.name;
   const endsAt = eventEnd(event);
@@ -8912,9 +9051,11 @@ const FreonRotation = (() => {
   const [goal, small, large, wins] = fields;
   const now = Date.now();
   const displayed = recordedEventOffers(event, now);
-  const estimate = bestExchangeOffer(displayed);
+  const active = activeEventOffers(event,now);
+  const estimate = bestExchangeOffer(active);
   const offerOutput = section.querySelector('[data-exchange-offer]');
-  const lines = new Map(displayed.map(entry => [entry.coin, entry.coin + ': -' + entry.discount + '%']));
+  const lines = new Map(displayed.map(entry => [entry.coin, entry.coin + ': -' + entry.discount + '% (đã ghi nhận)']));
+  for (const row of active) lines.set(row.coin,row.coin+': -'+row.discount+'%');
   offerOutput.textContent = lines.size ? [...lines.values()].join('\n')
    : !discountReady ? 'Đang kiểm tra…'
    : trackerAvailable ? 'Chưa thấy ưu đãi còn hiệu lực' : 'Chưa kết nối được nguồn ưu đãi';
@@ -9111,7 +9252,7 @@ const FreonRotation = (() => {
   retryAt = now + refreshInterval;
   pending = true;
   try {
-   const file = await readEventFeed();
+   const [file] = await Promise.all([readEventFeed(),window.rcEventNotes.refresh()]);
    const wasNewer = data && eventFeedTime(data) > eventFeedTime(file);
    if (!wasNewer) data = file;
    failed = false;
