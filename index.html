@@ -822,6 +822,9 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <label>Điểm đang có trong cấp
                   <input data-input="progress" type="text" inputmode="numeric" pattern="[0-9]*" value="0">
                 </label>
+                <label>Hệ số điểm đang có (×)
+                  <input data-input="current-multiplier" type="text" inputmode="numeric" pattern="[0-9]*" value="1">
+                </label>
                 <label class="event-plan-goal">Mốc muốn đạt
                   <select data-input="goal"><option value="">Chọn mốc</option></select>
                 </label>
@@ -836,7 +839,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
               <dl class="event-plan-output" hidden>
                 <div><dt>Điểm còn thiếu trước khi cày</dt><dd data-output="remaining"></dd></div>
                 <div><dt>Điểm dự kiến kiếm thêm</dt><dd data-output="future"></dd></div>
-                <div class="event-exchange-result"><dt>RLT tối thiểu để đạt mốc</dt><dd data-output="rlt"></dd></div>
+                <div class="event-exchange-result"><dt>RLT cần đổi thêm</dt><dd data-output="rlt"></dd></div>
                 <div class="event-exchange-result event-plan-coin"><dt>Giá trị coin cần đổi</dt><dd data-output="coin"></dd></div>
                 <div><dt>Hệ số điểm</dt><dd data-output="multiplier"></dd></div>
                 <div><dt>Điểm mỗi hộp 1,99 RLT</dt><dd data-output="small"></dd></div>
@@ -9093,9 +9096,9 @@ const FreonRotation = (() => {
   if (!rows.length) return;
 
   const section = card.querySelector(grind ? '.event-grind' : '.event-optimizer:not(.event-grind)');
-  const names = ['goal','small','large','wins', ...(grind ? ['current','progress'] : [])];
+  const names = ['goal','small','large','wins', ...(grind ? ['current','progress','current-multiplier'] : [])];
   const fields = names.map(name => section.querySelector('[data-input="' + name + '"]'));
-  const [goal, small, large, wins, current, progress] = fields;
+  const [goal, small, large, wins, current, progress, currentMultiplier] = fields;
   const levels = grind ? grindLevels(rows) : null;
   const now = Date.now();
   const displayed = recordedEventOffers(event, now);
@@ -9132,7 +9135,7 @@ const FreonRotation = (() => {
   const output = section.querySelector('.event-plan-output');
   const message = section.querySelector('.event-plan-message');
   const put = (key, value) => { output.querySelector('[data-output="' + key + '"]').textContent = value; };
-  const integerFields = [small,large,wins, ...(grind ? [progress] : [])];
+  const integerFields = [small,large,wins, ...(grind ? [progress,currentMultiplier] : [])];
   for (const field of integerFields) {
    field.addEventListener('beforeinput', event => {
     if (event.inputType === 'insertText' && event.data && !/^[0-9]+$/.test(event.data)) event.preventDefault();
@@ -9141,7 +9144,7 @@ const FreonRotation = (() => {
 
   function calculate() {
    const values = integerFields.map(readWhole);
-   const [smallCount,largeCount,winCount,stagePoints] = values;
+   const [smallCount,largeCount,winCount,stagePoints,startingMultiplier = 1n] = values;
    const target = rows.find(reward => String(reward.tier) === goal.value);
    output.hidden = true;
    if (grind && !levels.size) {
@@ -9150,6 +9153,11 @@ const FreonRotation = (() => {
    }
    if (values.includes(null)) {
     message.textContent = 'Nhập số nguyên không âm.';
+    return;
+   }
+   if (grind && (startingMultiplier < 1n || startingMultiplier > progressionCap)) {
+    currentMultiplier.setAttribute('aria-invalid','true');
+    message.textContent = 'Nhập hệ số điểm đang có từ ×1 đến ×1.000.';
     return;
    }
    if (!target) {
@@ -9175,7 +9183,7 @@ const FreonRotation = (() => {
    const goalPoints = targetTotal > currentTotal ? targetTotal - currentTotal : 0n;
    const plan = progressionPlan(goalPoints,smallCount,largeCount,winCount);
    const alreadyReached = grind && goalPoints === 0n;
-   const multiplier = alreadyReached ? 1n : plan.multiplier;
+   const multiplier = alreadyReached || plan.multiplier < startingMultiplier ? startingMultiplier : plan.multiplier;
    output.hidden = false;
    const total = plan.base * multiplier;
    put('multiplier','×' + pointsFormat.format(multiplier));
@@ -9190,7 +9198,7 @@ const FreonRotation = (() => {
    }
    for (const line of output.querySelectorAll('.event-exchange-result')) line.hidden = !plan.reachable;
    if (plan.reachable) {
-    const exchange = multiplier - 1n;
+    const exchange = multiplier - startingMultiplier;
     put('rlt',pointsFormat.format(exchange) + ' RLT');
     const coinLabel = output.querySelector('.event-plan-coin dt');
     coinLabel.textContent = estimate ? 'Giá trị coin ' + estimate.coins + ' cần đổi:' : 'Giá trị coin cần đổi (giá gốc):';
@@ -9203,8 +9211,8 @@ const FreonRotation = (() => {
      : 'Còn thiếu ' + pointsFormat.format(goalPoints - total) + ' điểm ngay cả ở hệ số ×1.000.')
     : grind
      ? (alreadyReached ? 'Bạn đã đạt mốc này. Không cần đổi coin.'
-      : multiplier === 1n ? 'Cày đủ điểm. Không cần đổi coin.'
-      : 'Ước tính từ hệ số ×1. Đổi trước khi chơi và mở các hộp dự kiến để áp dụng hệ số mới.')
+      : multiplier === startingMultiplier ? 'Cày đủ điểm với hệ số đang có. Không cần đổi coin.'
+      : 'Đổi trước khi chơi và mở hộp. Kết quả giả định hệ số mới còn hiệu lực khi bạn thực hiện các lượt dự kiến.')
      : '';
   }
 
