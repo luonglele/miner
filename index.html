@@ -812,6 +812,40 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <div><dt>Tổng giá hộp</dt><dd data-output="box-cost"></dd></div>
               </dl>
             </details>
+            <details class="event-optimizer event-grind" hidden>
+              <summary>Cày chay khổ quá</summary>
+              <p class="event-plan-message">Chọn cấp đang cày và nhập điểm trên thanh của cấp đó. Chỉ nhập trận thắng và hộp sẽ mở thêm.</p>
+              <div class="event-plan-fields">
+                <label>Cấp hiện tại
+                  <select data-input="current"><option value="">Chọn cấp đang cày</option></select>
+                </label>
+                <label>Điểm đang có trong cấp
+                  <input data-input="progress" type="text" inputmode="numeric" pattern="[0-9]*" value="0">
+                </label>
+                <label class="event-plan-goal">Mốc muốn đạt
+                  <select data-input="goal"><option value="">Chọn mốc</option></select>
+                </label>
+                <label>Hộp 1,99 RLT<input data-input="small" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
+                <label>Hộp 3,99 RLT<input data-input="large" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
+                <label>Trận thắng dự kiến<input data-input="wins" type="text" inputmode="numeric" pattern="[0-9]*" value="0"></label>
+                <label class="event-offer">Ưu đãi đổi coin
+                  <output data-exchange-offer>Đang kiểm tra…</output>
+                </label>
+              </div>
+              <p class="event-plan-message" role="status"></p>
+              <dl class="event-plan-output" hidden>
+                <div><dt>Điểm còn thiếu trước khi cày</dt><dd data-output="remaining"></dd></div>
+                <div><dt>Điểm dự kiến kiếm thêm</dt><dd data-output="future"></dd></div>
+                <div class="event-exchange-result"><dt>RLT tối thiểu để đạt mốc</dt><dd data-output="rlt"></dd></div>
+                <div class="event-exchange-result event-plan-coin"><dt>Giá trị coin cần đổi</dt><dd data-output="coin"></dd></div>
+                <div><dt>Hệ số điểm</dt><dd data-output="multiplier"></dd></div>
+                <div><dt>Điểm mỗi hộp 1,99 RLT</dt><dd data-output="small"></dd></div>
+                <div><dt>Điểm mỗi hộp 3,99 RLT</dt><dd data-output="large"></dd></div>
+                <div><dt>Điểm từ game</dt><dd data-output="wins"></dd></div>
+                <div><dt>Tổng điểm / Mục tiêu</dt><dd data-output="points"></dd></div>
+                <div><dt>Tổng giá hộp</dt><dd data-output="box-cost"></dd></div>
+              </dl>
+            </details>
           </div>
         </article>
       </template>
@@ -9041,14 +9075,28 @@ const FreonRotation = (() => {
   return {boxCost, gamePoints, base, multiplier, reachable: multiplier * base >= goal};
  }
 
- function setupProgressionOptimizer(card, event, initial) {
+ function grindLevels(rows) {
+  const levels = new Map();
+  let previous = 0, lastTier = 0;
+  for (const row of [...rows].sort((a,b) => a.tier - b.tier)) {
+   if (row.tier !== lastTier + 1 || row.total <= previous || levels.has(row.tier)) return new Map();
+   levels.set(row.tier, {previous:BigInt(previous), required:BigInt(row.total - previous)});
+   previous = row.total;
+   lastTier = row.tier;
+  }
+  return levels;
+ }
+
+ function setupProgressionOptimizer(card, event, initial, grind = false) {
   if (event.category !== 'Progression Event') return;
   const rows = selectedRewardRows(event);
   if (!rows.length) return;
 
-  const section = card.querySelector('.event-optimizer');
-  const fields = ['goal','small','large','wins'].map(name => section.querySelector('[data-input="' + name + '"]'));
-  const [goal, small, large, wins] = fields;
+  const section = card.querySelector(grind ? '.event-grind' : '.event-optimizer:not(.event-grind)');
+  const names = ['goal','small','large','wins', ...(grind ? ['current','progress'] : [])];
+  const fields = names.map(name => section.querySelector('[data-input="' + name + '"]'));
+  const [goal, small, large, wins, current, progress] = fields;
+  const levels = grind ? grindLevels(rows) : null;
   const now = Date.now();
   const displayed = recordedEventOffers(event, now);
   const active = activeEventOffers(event,now);
@@ -9065,19 +9113,26 @@ const FreonRotation = (() => {
    option.value = String(reward.tier);
    option.textContent = 'Mốc ' + reward.tier + ' · ' + reward.name + ' · ' + pointsFormat.format(reward.total) + ' điểm';
    goal.append(option);
+   if (grind && levels.has(reward.tier)) {
+    const levelOption = document.createElement('option');
+    levelOption.value = String(reward.tier);
+    levelOption.textContent = 'Cấp ' + reward.tier + ' · ' + pointsFormat.format(levels.get(reward.tier).required) + ' điểm';
+    current.append(levelOption);
+   }
   }
   section.hidden = false;
   if (initial) {
    section.open = initial.open;
    for (const [index, field] of fields.entries()) {
-    if (field !== goal || rows.some(row => String(row.tier) === initial.values[index])) field.value = initial.values[index];
+    const saved = initial.values[names[index]];
+    if (typeof saved === 'string' && (field.tagName !== 'SELECT' || Array.from(field.options).some(option => option.value === saved))) field.value = saved;
    }
   }
 
   const output = section.querySelector('.event-plan-output');
   const message = section.querySelector('.event-plan-message');
   const put = (key, value) => { output.querySelector('[data-output="' + key + '"]').textContent = value; };
-  const integerFields = [small,large,wins];
+  const integerFields = [small,large,wins, ...(grind ? [progress] : [])];
   for (const field of integerFields) {
    field.addEventListener('beforeinput', event => {
     if (event.inputType === 'insertText' && event.data && !/^[0-9]+$/.test(event.data)) event.preventDefault();
@@ -9086,9 +9141,13 @@ const FreonRotation = (() => {
 
   function calculate() {
    const values = integerFields.map(readWhole);
-   const [smallCount,largeCount,winCount] = values;
+   const [smallCount,largeCount,winCount,stagePoints] = values;
    const target = rows.find(reward => String(reward.tier) === goal.value);
-   output.hidden = !target || values.includes(null);
+   output.hidden = true;
+   if (grind && !levels.size) {
+    message.textContent = 'Chưa có đủ bảng điểm từng cấp từ Minary để tính.';
+    return;
+   }
    if (values.includes(null)) {
     message.textContent = 'Nhập số nguyên không âm.';
     return;
@@ -9098,16 +9157,37 @@ const FreonRotation = (() => {
     return;
    }
 
-   const goalPoints = BigInt(target.total);
+   let currentTotal = 0n;
+   if (grind) {
+    const level = levels.get(Number(current.value));
+    if (!level) {
+     message.textContent = 'Chọn cấp bạn đang cày.';
+     return;
+    }
+    progress.setAttribute('aria-invalid', String(stagePoints > level.required));
+    if (stagePoints > level.required) {
+     message.textContent = 'Cấp này cần ' + pointsFormat.format(level.required) + ' điểm. Kiểm tra lại điểm đang có trong cấp.';
+     return;
+    }
+    currentTotal = level.previous + stagePoints;
+   }
+   const targetTotal = BigInt(target.total);
+   const goalPoints = targetTotal > currentTotal ? targetTotal - currentTotal : 0n;
    const plan = progressionPlan(goalPoints,smallCount,largeCount,winCount);
-   const {multiplier} = plan;
+   const alreadyReached = grind && goalPoints === 0n;
+   const multiplier = alreadyReached ? 1n : plan.multiplier;
+   output.hidden = false;
    const total = plan.base * multiplier;
    put('multiplier','×' + pointsFormat.format(multiplier));
    put('small',pointsFormat.format(progressionBoxPoints.small * multiplier));
    put('large',pointsFormat.format(progressionBoxPoints.large * multiplier));
    put('wins',pointsFormat.format(plan.gamePoints * multiplier));
-   put('points',pointsFormat.format(total) + ' / ' + pointsFormat.format(goalPoints) + ' điểm');
+   put('points',pointsFormat.format(currentTotal + total) + ' / ' + pointsFormat.format(targetTotal) + ' điểm');
    put('box-cost',rltPrice(plan.boxCost));
+   if (grind) {
+    put('remaining',pointsFormat.format(goalPoints));
+    put('future',pointsFormat.format(total));
+   }
    for (const line of output.querySelectorAll('.event-exchange-result')) line.hidden = !plan.reachable;
    if (plan.reachable) {
     const exchange = multiplier - 1n;
@@ -9118,12 +9198,19 @@ const FreonRotation = (() => {
     put('coin',coinValueFormat.format(Number(cents) / 100) + ' USD$');
    }
 
-   message.textContent = plan.reachable ? '' :
-    'Còn thiếu ' + pointsFormat.format(goalPoints - total) + ' điểm ngay cả ở hệ số ×1.000.';
+   message.textContent = !plan.reachable
+    ? (grind && plan.base === 0n ? 'Chưa có điểm từ trận thắng hoặc hộp dự kiến. Đổi RLT chỉ tăng hệ số, không tự tạo điểm.'
+     : 'Còn thiếu ' + pointsFormat.format(goalPoints - total) + ' điểm ngay cả ở hệ số ×1.000.')
+    : grind
+     ? (alreadyReached ? 'Bạn đã đạt mốc này. Không cần đổi coin.'
+      : multiplier === 1n ? 'Cày đủ điểm. Không cần đổi coin.'
+      : 'Ước tính từ hệ số ×1. Đổi trước khi chơi và mở các hộp dự kiến để áp dụng hệ số mới.')
+     : '';
   }
 
   section.addEventListener('input', calculate);
   goal.addEventListener('change', calculate);
+  if (current) current.addEventListener('change', calculate);
   calculate();
  }
 
@@ -9164,7 +9251,7 @@ const FreonRotation = (() => {
   }
  }
 
- function eventCard(event, open, plans) {
+ function eventCard(event, open, plans, grinds) {
   const card = template.content.firstElementChild.cloneNode(true);
   const key = event.start + ':' + event.name;
   card.dataset.eventKey = key;
@@ -9186,6 +9273,7 @@ const FreonRotation = (() => {
   }
   rewardTable(card, event);
   setupProgressionOptimizer(card, event, plans.get(key));
+  setupProgressionOptimizer(card, event, grinds.get(key), true);
   if (open.has(key)) card.querySelector('.event-rewards').open = true;
   return card;
  }
@@ -9196,11 +9284,25 @@ const FreonRotation = (() => {
   const current = data.events.filter(event => startsAt(event.start) <= now && now < eventEnd(event));
   nextEnd = Math.min(Infinity, ...current.map(eventEnd));
   const open = new Set(Array.from(list.querySelectorAll('.event-rewards[open]'), details => details.closest('.event-card').dataset.eventKey));
-  const plans = new Map(Array.from(list.querySelectorAll('.event-optimizer:not([hidden])'), section => [
+  const planState = selector => new Map(Array.from(list.querySelectorAll(selector), section => [
    section.closest('.event-card').dataset.eventKey,
-   {open:section.open,values:Array.from(section.querySelectorAll('[data-input]'),field => field.value)},
+   {open:section.open,values:Object.fromEntries(Array.from(section.querySelectorAll('[data-input]'),field => [field.dataset.input,field.value]))},
   ]));
-  list.replaceChildren(...current.map(event => eventCard(event,open,plans)));
+  const plans = planState('.event-optimizer:not(.event-grind):not([hidden])');
+  const grinds = planState('.event-grind:not([hidden])');
+  const active = document.activeElement;
+  const activeGrind = active?.dataset.input && active.closest('.event-grind');
+  const focusKey = activeGrind && activeGrind.closest('.event-card').dataset.eventKey;
+  const caret = focusKey && active.tagName === 'INPUT' ? [active.selectionStart,active.selectionEnd] : null;
+  list.replaceChildren(...current.map(event => eventCard(event,open,plans,grinds)));
+  if (focusKey) {
+   const focusedCard = Array.from(list.children).find(card => card.dataset.eventKey === focusKey);
+   const field = focusedCard?.querySelector('.event-grind [data-input="' + active.dataset.input + '"]');
+   if (field) {
+    field.focus({preventScroll:true});
+    if (caret) field.setSelectionRange(...caret);
+   }
+  }
   status.textContent = (current.length ? current.length + ' sự kiện theo lịch Việt Nam.' : 'Chưa có sự kiện theo lịch Việt Nam hôm nay.') +
    (eventFeedTime(data) ? '' : ' Đang dùng dữ liệu có sẵn.') +
    (failed || data.staleCategories?.length || (eventFeedTime(data) && now-eventFeedTime(data)>=15*60*1000)
