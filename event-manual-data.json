@@ -38,5 +38,14 @@
       "endsAt": "2026-12-29T22:00:00+07:00"
     }
   ],
-  "burning": []
+  "burning": [],
+  "events": [
+    {
+      "name": "Party Like Hero",
+      "category": "Progression Event",
+      "start": "2026-12-28",
+      "end": "2026-12-30",
+      "endsAt": "2026-12-30T22:00:00+07:00"
+    }
+  ]
 }

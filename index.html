@@ -786,6 +786,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 </table>
               </div>
             </details>
+            <p class="event-pending-offers" hidden></p>
             <p class="event-rewards-empty" hidden>Chưa có dữ liệu mốc thưởng.</p>
             <details class="event-optimizer" hidden>
               <summary>Tối ưu đổi coin sang RLT</summary>
@@ -7777,11 +7778,28 @@ const FreonRotation = (() => {
   const name = value => typeof value==='string' && value.trim().length>0 && value.length<=160;
   const kinds = new Set(['miner','rack','hamster','other']);
   const validEvent = e => name(e?.event) && typeof e.start === 'string' && isoDay.test(e.start);
-  let snapshot={progression:[],burning:[]}, pending=null, retry=0;
+  const eventKey=e=>e.start+':'+norm(e.name);
+  const allowedCategories=new Set(['Progression Event','Puzzle Event','Burning Event']);
+  let snapshot={progression:[],burning:[],events:[]}, pending=null, retry=0;
+  function mergeEvents(remote, manual) {
+    const known=new Map(remote.map(event=>[eventKey(event),event]));
+    for (const confirmed of manual) {
+      const key=eventKey(confirmed), existing=known.get(key);
+      if (!existing) known.set(key,confirmed);
+      else if (!Number.isFinite(time(existing.endsAt))) known.set(key,{...existing,end:confirmed.end,endsAt:confirmed.endsAt});
+    }
+    return [...known.values()];
+  }
   function validate(file) {
     if(file?.version!==1 || !Array.isArray(file.progression) || !Array.isArray(file.burning) ||
       file.progression.length>150 || file.burning.length>80) throw Error('Invalid manual event data');
     return {
+      events:(Array.isArray(file.events)?file.events:[]).slice(0,80).filter(e=>
+        name(e?.name) && validEvent({event:e.name,start:e.start}) &&
+        allowedCategories.has(e.category) && typeof e.end==='string' && isoDay.test(e.end) &&
+        time(e.endsAt)>time(e.start+'T22:00:00+07:00') &&
+        new Date(time(e.endsAt)+7*3600000).toISOString().slice(0,10)===e.end
+      ).map(({name,category,start,end,endsAt})=>({name,category,start,end,endsAt,rewards:[]})),
       progression:file.progression.filter(e=>validEvent(e) && /^[A-Z0-9]{2,8}$/.test(e.coin) &&
         whole(e.discount,1,99) && time(e.observedAt)<time(e.endsAt)),
       burning:file.burning.filter(validEvent).map(e=>({
@@ -7831,7 +7849,8 @@ const FreonRotation = (() => {
     })().finally(()=>{pending=null;});
     return pending;
   }
-  window.rcEventNotes={refresh,validate,select,offers,burnCoins,
+  window.rcEventNotes={refresh,validate,select,offers,burnCoins,mergeEvents,
+    eventsFor:remote=>mergeEvents(remote,snapshot.events),
     forBurn:(name,start)=>select(snapshot,name,start),forProgression:(name,start,now)=>offers(snapshot,name,start,now)};
 })();
 </script>
@@ -9298,6 +9317,14 @@ const FreonRotation = (() => {
    img.src = image;
   }
   rewardTable(card, event);
+  if (event.category==='Progression Event' && !selectedRewardRows(event).length) {
+   const offers=activeEventOffers(event,Date.now());
+   const summary=card.querySelector('.event-pending-offers');
+   if (offers.length) {
+    summary.textContent='Ưu đãi đổi coin: '+offers.map(row=>row.coin+' −'+row.discount+'%').join(' · ');
+    summary.hidden=false;
+   }
+  }
   setupProgressionOptimizer(card, event, plans.get(key));
   setupProgressionOptimizer(card, event, grinds.get(key), true);
   if (open.has(key)) card.querySelector('.event-rewards').open = true;
@@ -9307,7 +9334,7 @@ const FreonRotation = (() => {
  function render() {
   const now = Date.now(), today = vietnamDay(now);
   lastPeriod = dayPeriod(now, today);
-  const current = data.events.filter(event => startsAt(event.start) <= now && now < eventEnd(event));
+  const current = window.rcEventNotes.eventsFor(data.events).filter(event => startsAt(event.start) <= now && now < eventEnd(event));
   nextEnd = Math.min(Infinity, ...current.map(eventEnd));
   const open = new Set(Array.from(list.querySelectorAll('.event-rewards[open]'), details => details.closest('.event-card').dataset.eventKey));
   const planState = selector => new Map(Array.from(list.querySelectorAll(selector), section => [
@@ -9374,13 +9401,15 @@ const FreonRotation = (() => {
   if (page.hidden || document.hidden) return;
   const now = Date.now();
   if (data && (now >= nextEnd || dayPeriod(now, vietnamDay(now)) !== lastPeriod)) render();
-  if (data?.events.some(event => event.category === 'Progression Event' &&
+  if (data && window.rcEventNotes.eventsFor(data.events).some(event => event.category === 'Progression Event' &&
    startsAt(event.start) <= now && now < eventEnd(event))) refreshExchangeOffers(now);
   if (pending || now < retryAt) return;
   retryAt = now + refreshInterval;
   pending = true;
   try {
-   const [file] = await Promise.all([readEventFeed(),window.rcEventNotes.refresh()]);
+   const [remote] = await Promise.allSettled([readEventFeed(),window.rcEventNotes.refresh()]);
+   if (remote.status!=='fulfilled') throw remote.reason;
+   const file=remote.value;
    const wasNewer = data && eventFeedTime(data) > eventFeedTime(file);
    if (!wasNewer) data = file;
    failed = false;
@@ -9388,6 +9417,7 @@ const FreonRotation = (() => {
   } catch {
    failed = true;
    if (data) render();
+   else if (window.rcEventNotes.eventsFor([]).length) { data={events:[]}; render(); }
    else status.textContent = 'Chưa tải được dữ liệu sự kiện.';
   } finally {
    pending = false;
