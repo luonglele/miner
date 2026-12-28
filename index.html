@@ -808,6 +808,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <div><dt>Điểm mỗi hộp 1,99 RLT</dt><dd data-output="small"></dd></div>
                 <div><dt>Điểm mỗi hộp 3,99 RLT</dt><dd data-output="large"></dd></div>
                 <div><dt>Điểm từ game</dt><dd data-output="wins"></dd></div>
+                <div data-purchase-points hidden><dt>Điểm mua RLT (đổi từng 1 RLT)</dt><dd data-output="purchase"></dd></div>
                 <div><dt>Tổng điểm / Mục tiêu</dt><dd data-output="points"></dd></div>
                 <div><dt>Tổng giá hộp</dt><dd data-output="box-cost"></dd></div>
               </dl>
@@ -845,6 +846,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
                 <div><dt>Điểm mỗi hộp 1,99 RLT</dt><dd data-output="small"></dd></div>
                 <div><dt>Điểm mỗi hộp 3,99 RLT</dt><dd data-output="large"></dd></div>
                 <div><dt>Điểm từ game</dt><dd data-output="wins"></dd></div>
+                <div data-purchase-points hidden><dt>Điểm mua RLT (đổi từng 1 RLT)</dt><dd data-output="purchase"></dd></div>
                 <div><dt>Tổng điểm / Mục tiêu</dt><dd data-output="points"></dd></div>
                 <div><dt>Tổng giá hộp</dt><dd data-output="box-cost"></dd></div>
               </dl>
@@ -9069,13 +9071,28 @@ const FreonRotation = (() => {
   return pointsFormat.format(minor / 100n) + ',' + String(minor % 100n).padStart(2,'0') + ' RLT';
  }
 
- function progressionPlan(goal, small, large, wins) {
+ function progressionPurchaseBase(event) {
+  // In-game Home Alone quest and verified prior-multiplier credit.
+  // Do not assume the purchase quest exists for another event.
+  return event.name === 'Home Alone' && event.start === '2026-12-27' ? 500n : 0n;
+ }
+
+ function progressionPlan(goal, small, large, wins, startingMultiplier = 1n, purchaseBase = 0n) {
   const boxCost = small * progressionCosts.small + large * progressionCosts.large;
   const gamePoints = wins / 3n * 500n;
   const base = small * progressionBoxPoints.small + large * progressionBoxPoints.large + gamePoints;
-  const needed = base ? (goal + base - 1n) / base : progressionCap + 1n;
-  const multiplier = needed < 1n ? 1n : needed > progressionCap ? progressionCap : needed;
-  return {boxCost, gamePoints, base, multiplier, reachable: multiplier * base >= goal};
+  const purchasePoints = count => purchaseBase * count * (2n * startingMultiplier + count - 1n) / 2n;
+  const projected = count => base * (startingMultiplier + count) + purchasePoints(count);
+  let low = 0n, high = progressionCap - startingMultiplier;
+  while (low < high) {
+   const middle = (low + high) / 2n;
+   if (projected(middle) >= goal) high = middle;
+   else low = middle + 1n;
+  }
+  const exchange = low;
+  const multiplier = startingMultiplier + exchange;
+  const total = projected(exchange);
+  return {boxCost, gamePoints, base, multiplier, exchange, total, purchasePoints:purchasePoints(exchange), reachable:total >= goal};
  }
 
  function grindLevels(rows) {
@@ -9100,6 +9117,7 @@ const FreonRotation = (() => {
   const fields = names.map(name => section.querySelector('[data-input="' + name + '"]'));
   const [goal, small, large, wins, current, progress, currentMultiplier] = fields;
   const levels = grind ? grindLevels(rows) : null;
+  const purchaseBase = progressionPurchaseBase(event);
   const now = Date.now();
   const displayed = recordedEventOffers(event, now);
   const active = activeEventOffers(event,now);
@@ -9133,6 +9151,7 @@ const FreonRotation = (() => {
   }
 
   const output = section.querySelector('.event-plan-output');
+  output.querySelector('[data-purchase-points]').hidden = purchaseBase === 0n;
   const message = section.querySelector('.event-plan-message');
   const put = (key, value) => { output.querySelector('[data-output="' + key + '"]').textContent = value; };
   const integerFields = [small,large,wins, ...(grind ? [progress,currentMultiplier] : [])];
@@ -9181,15 +9200,15 @@ const FreonRotation = (() => {
    }
    const targetTotal = BigInt(target.total);
    const goalPoints = targetTotal > currentTotal ? targetTotal - currentTotal : 0n;
-   const plan = progressionPlan(goalPoints,smallCount,largeCount,winCount);
+   const plan = progressionPlan(goalPoints,smallCount,largeCount,winCount,startingMultiplier,purchaseBase);
    const alreadyReached = grind && goalPoints === 0n;
-   const multiplier = alreadyReached || plan.multiplier < startingMultiplier ? startingMultiplier : plan.multiplier;
+   const {multiplier,exchange,total} = plan;
    output.hidden = false;
-   const total = plan.base * multiplier;
    put('multiplier','×' + pointsFormat.format(multiplier));
    put('small',pointsFormat.format(progressionBoxPoints.small * multiplier));
    put('large',pointsFormat.format(progressionBoxPoints.large * multiplier));
    put('wins',pointsFormat.format(plan.gamePoints * multiplier));
+   if (purchaseBase) put('purchase',pointsFormat.format(plan.purchasePoints));
    put('points',pointsFormat.format(currentTotal + total) + ' / ' + pointsFormat.format(targetTotal) + ' điểm');
    put('box-cost',rltPrice(plan.boxCost));
    if (grind) {
@@ -9198,8 +9217,7 @@ const FreonRotation = (() => {
    }
    for (const line of output.querySelectorAll('.event-exchange-result')) line.hidden = !plan.reachable;
    if (plan.reachable) {
-    const exchange = multiplier - startingMultiplier;
-    put('rlt',pointsFormat.format(exchange) + ' RLT');
+    put('rlt',pointsFormat.format(exchange) + ' RLT' + (exchange > 0n && purchaseBase ? ' (đổi từng 1 RLT)' : ''));
     const coinLabel = output.querySelector('.event-plan-coin dt');
     coinLabel.textContent = estimate ? 'Giá trị coin ' + estimate.coins + ' cần đổi:' : 'Giá trị coin cần đổi (giá gốc):';
     const cents = exchange * BigInt(100 - (estimate?.discount ?? 0));
@@ -9207,8 +9225,8 @@ const FreonRotation = (() => {
    }
 
    message.textContent = !plan.reachable
-    ? (grind && plan.base === 0n ? 'Chưa có điểm từ trận thắng hoặc hộp dự kiến. Đổi RLT chỉ tăng hệ số, không tự tạo điểm.'
-     : 'Còn thiếu ' + pointsFormat.format(goalPoints - total) + ' điểm ngay cả ở hệ số ×1.000.')
+    ? (grind && plan.base === 0n && !purchaseBase ? 'Chưa có điểm từ trận thắng hoặc hộp dự kiến. Đổi RLT chỉ tăng hệ số, không tự tạo điểm.'
+     : 'Còn thiếu ' + pointsFormat.format(goalPoints - total) + ' điểm nếu chỉ đổi đến hệ số ×1.000.')
     : grind
      ? (alreadyReached ? 'Bạn đã đạt mốc này. Không cần đổi coin.'
       : multiplier === startingMultiplier ? 'Cày đủ điểm với hệ số đang có. Không cần đổi coin.'
