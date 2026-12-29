@@ -1187,8 +1187,10 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
         <label id="fr-start-left-box" hidden>Ca này còn (phút)<input id="fr-start-left" type="number" min="1" step="1" inputmode="numeric" placeholder="Để trống nếu vừa bắt đầu"></label>
       </div>
       <button id="fr-timer-toggle" type="button">Bắt đầu</button>
+      <button id="fr-timer-pause" type="button" class="secondary" hidden>Tạm dừng</button>
       <span id="fr-timer-status" role="timer"></span>
       <span id="fr-timer-active" role="status"></span>
+      <div id="fr-timer-message" class="fr-note" role="status"></div>
     </div>
     <div id="fr-timeline"></div>
   </div>
@@ -7039,7 +7041,7 @@ const FreonRotation = (() => {
       log: cards.filter(row => picked.has(row.id) && Number.isFinite(row.total))
         .map(row => ({start: 0, end: c.duty * 60, bonus: row.total * c.ham})),
     };
-    const elapsed = run ? Math.max(0, (now - run.started) / 60000) : 0;
+    const elapsed = run ? runElapsed(now) : 0;
     const gain = FreonIncome.project({roomEh: room.rankPower, ...metrics, reward, minutes,
       cycle, elapsed, usage: usage / 100, held, filled, leak: c.leak, period: c.period});
     const amount = value => gainFormat.format(value) + ' ' + coin;
@@ -7243,7 +7245,10 @@ const FreonRotation = (() => {
     return [days?days+' ngày':'',h?h+' giờ':'',m?m+' phút':''].filter(Boolean).join(' ')||'0 giờ';
   };
   const timerKey='rc_freon_shift_timer_v2', minute=60000;
-  let run=null,shown=null,ticking=null,lastActive=null;
+  let run=null,shown=null,ticking=null,lastActive=null,timerBusy=false;
+  function runElapsed(now) {
+    return Math.max(0,Math.min(now,run.pauseAt??Infinity)-run.started)/minute;
+  }
   function readRun() {
     try {
       const data=JSON.parse(localStorage.getItem(timerKey)||'null'), p=data?.plan;
@@ -7253,6 +7258,8 @@ const FreonRotation = (() => {
         ||!Number.isInteger(p.period)||p.period<1||!Array.isArray(p.log)||!p.log.length
         ||!p.log.every(s=>s&&Number.isInteger(s.slot)&&s.slot>=1&&s.slot<=p.slots&&Number.isFinite(s.start)&&s.start>=0&&s.start<p.from+p.period
           &&Number.isFinite(s.end)&&s.end>s.start&&Number.isFinite(s.bonus)&&typeof s.name==='string'))return null;
+      if(!Number.isFinite(data.pauseAt)||data.pauseAt<data.started)delete data.pauseAt;
+      if(typeof data.pendingPushId!=='string'||!data.pendingPushId)delete data.pendingPushId;
       return data;
     } catch {return null;}
   }
@@ -7289,8 +7296,9 @@ const FreonRotation = (() => {
   }
   function tick() {
     if(!run||page.hidden)return;
-    const elapsed=Math.max(0,Date.now()-run.started)/minute;
-    const {active,delay}=cycleAt(run.plan,elapsed), key=active.map(shiftKey).join(',');
+    const now=Date.now(), elapsed=runElapsed(now);
+    const paused=run.pauseAt!=null&&now>=run.pauseAt;
+    const {active,delay}=paused?{active:[],delay:0}:cycleAt(run.plan,elapsed), key=active.map(shiftKey).join(',');
     if(lastActive!==key){
       lastActive=key;
       const activeKeys=new Set(active.map(shiftKey));
@@ -7302,7 +7310,9 @@ const FreonRotation = (() => {
       }
       $('timer-active').textContent=active.length?'Đang trực: '+active.map(s=>'Ô '+s.slot+' · '+s.name).join(' | '):'';
     }
-    $('timer-status').textContent=(active.length?'Đổi ca sau ':'Ca tiếp theo sau ')+remaining(delay*minute);
+    $('timer-status').textContent=paused?'Đang tạm dừng · Chờ ca tiếp theo'
+      :run.pauseAt!=null?'Tạm dừng sau '+remaining(run.pauseAt-now)
+      :(active.length?'Đổi ca sau ':'Ca tiếp theo sau ')+remaining(delay*minute);
   }
   function setTicking(enabled) {
     if(enabled&&ticking===null)ticking=setInterval(tick,1000);
@@ -7354,16 +7364,77 @@ const FreonRotation = (() => {
     $('timer-controls').hidden=!visible;
     $('timer-active').textContent='';
     $('timer-status').textContent='';
-    $('timer-toggle').textContent=run?'Dừng':'Bắt đầu';
+    $('timer-toggle').textContent=run?'Dừng hoàn toàn':'Bắt đầu';
+    $('timer-pause').hidden=!visible||!run;
+    $('timer-pause').textContent=run?.pauseAt!=null?'Tiếp tục':'Tạm dừng';
   }
+  const timerMessage=text=>{$('timer-message').textContent=text;};
+  function lockTimer(locked) {
+    timerBusy=locked;
+    $('timer-toggle').disabled=$('timer-pause').disabled=locked;
+  }
+  async function cancelRunPush(current) {
+    if(current.remote){
+      await window.rcFreonPush.stop(current.remote);
+      delete current.remote;saveRun();
+    }
+    if(current.pendingPushId){
+      await window.rcFreonPush.cancelCandidate(current.pendingPushId);
+      delete current.pendingPushId;saveRun();
+    }
+  }
+  $('timer-pause').addEventListener('click',async()=>{
+    if(!run||timerBusy)return;
+    const current=run, now=Date.now(), elapsed=runElapsed(now);
+    timerMessage('');
+    if(current.pauseAt==null){
+      const {delay}=cycleAt(current.plan,elapsed);
+      if(!Number.isFinite(delay))return;
+      current.pauseAt=current.started+Math.round(elapsed+delay)*minute;
+      saveRun();
+      $('timer-pause').textContent='Tiếp tục';
+      tick();
+      if(!current.remote&&!current.pendingPushId)return;
+      lockTimer(true);
+      try{await cancelRunPush(current);}
+      catch{timerMessage('Bộ đếm sẽ dừng đúng giờ, nhưng chưa hủy được thông báo. Kết nối mạng rồi thử lại bằng Tiếp tục hoặc Dừng hoàn toàn.');}
+      finally{lockTimer(false);}
+      return;
+    }
+    lockTimer(true);
+    try{
+      await cancelRunPush(current);
+      const resumedAt=Date.now();
+      const started=current.started+Math.max(0,resumedAt-current.pauseAt);
+      const push=window.rcFreonPush;
+      if(push?.ready()){
+        const offset=Math.max(0,Math.ceil((resumedAt-started)/minute-1e-9));
+        const id=push.newRunId();
+        current.pendingPushId=id;saveRun();
+        try{current.remote=await push.start(id,{started:started+offset*minute,plan:notificationPlan(current.plan,offset)});}
+        catch(e){
+          try{await cancelRunPush(current);}
+          catch{timerMessage('Chưa xác nhận được thông báo. Lịch vẫn tạm dừng; kết nối mạng rồi thử lại.');return;}
+          if(!confirm(e.message+' Bạn có muốn chỉ tiếp tục bộ đếm mà không báo?'))return;
+        }
+        delete current.pendingPushId;
+      }
+      current.started=started;
+      delete current.pauseAt;
+      saveRun();paintPlans();
+    }catch(e){
+      timerMessage('Chưa hủy được lịch báo cũ. Lịch vẫn tạm dừng. '+e.message);
+    }finally{lockTimer(false);}
+  });
   $('timer-toggle').addEventListener('click',async()=>{
-    if($('timer-toggle').disabled)return;
+    if(timerBusy)return;
+    timerMessage('');
     if(run){
-      if(run.remote){
-        $('timer-toggle').disabled=true;
-        try{await window.rcFreonPush.stop(run.remote);}
-        catch(e){$('timer-active').textContent='Chưa hủy được thông báo. Kết nối mạng rồi bấm Dừng lại. '+e.message;return;}
-        finally{$('timer-toggle').disabled=false;}
+      if(run.remote||run.pendingPushId){
+        lockTimer(true);
+        try{await cancelRunPush(run);}
+        catch(e){timerMessage('Chưa hủy được thông báo. Kết nối mạng rồi bấm Dừng hoàn toàn lại. '+e.message);return;}
+        finally{lockTimer(false);}
       }
       setTicking(false);run=null;saveRun();refreshCards();paintPlans();return;
     }
@@ -7395,7 +7466,7 @@ const FreonRotation = (() => {
     const push=window.rcFreonPush;
     if(push?.ready()){
       const id=push.newRunId();
-      $('timer-toggle').disabled=true;
+      lockTimer(true);
       try{proposed.remote=await push.start(id,{...proposed,started:now,plan:notificationPlan(plan,offset)});}
       catch(e){
         // Never say it failed for sure after a network error; seek confirmed cancellation.
@@ -7403,7 +7474,7 @@ const FreonRotation = (() => {
         catch{$('timer-active').textContent='Chưa xác nhận được trạng thái báo. Kiểm tra mạng rồi dùng Dừng lịch báo trên mọi máy đã ghép.';return;}
         if(!confirm(e.message+' Bạn có muốn chỉ chạy bộ đếm mà không báo?'))return;
       }
-      finally{$('timer-toggle').disabled=false;}
+      finally{lockTimer(false);}
     }
     run=proposed;
     saveRun();
@@ -7423,7 +7494,7 @@ const FreonRotation = (() => {
     }).join('')+'</ol>';
     lastActive=null;
     const first=p.log.filter(s=>s.start<p.from), repeating=p.log.filter(s=>s.start>=p.from);
-    $('timeline').innerHTML=(p.from?'<details'+(!run||Date.now()-run.started<p.from*minute?' open':'')+'><summary>Giai đoạn đầu ('+clock(p.from)+', chỉ chạy một lần)</summary>'
+    $('timeline').innerHTML=(p.from?'<details'+(!run||runElapsed(Date.now())<p.from?' open':'')+'><summary>Giai đoạn đầu ('+clock(p.from)+', chỉ chạy một lần)</summary>'
       +(first.length?list(first,0):'<p class="fr-note">Chờ hamster sẵn sàng.</p>')+'</details>':'')
       +'<h3>Chu trình Freon · '+clock(p.period)+'</h3>'+list(repeating,p.from);
   }
