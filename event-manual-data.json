@@ -36,6 +36,24 @@
       "coin": "ALGO",
       "discount": 30,
       "endsAt": "2026-12-29T22:00:00+07:00"
+    },
+    {
+      "event": "The Final Braincell",
+      "start": "2026-12-30",
+      "observedAt": "2026-12-30T22:10:34+07:00",
+      "source": "RollerCoin in-game screenshot (2026-12-30)",
+      "coin": "DOGE",
+      "discount": 50,
+      "endsAt": "2027-01-02T22:00:00+07:00"
+    },
+    {
+      "event": "The Final Braincell",
+      "start": "2026-12-30",
+      "observedAt": "2026-12-30T22:10:34+07:00",
+      "source": "RollerCoin in-game screenshot (2026-12-30)",
+      "coin": "XRP",
+      "discount": 50,
+      "endsAt": "2027-01-02T22:00:00+07:00"
     }
   ],
   "burning": [],
@@ -46,6 +64,13 @@
       "start": "2026-12-28",
       "end": "2026-12-30",
       "endsAt": "2026-12-30T22:00:00+07:00"
+    },
+    {
+      "name": "The Final Braincell",
+      "category": "Progression Event",
+      "start": "2026-12-30",
+      "end": "2027-01-02",
+      "endsAt": "2027-01-02T22:00:00+07:00"
     }
   ]
 }
