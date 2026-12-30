@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "catalog_version": "2026-12-30-public-and-official",
+  "catalog_version": "2026-12-30-cryptogametools-crosscheck",
   "source_policy": "public_web_catalogs_only",
   "hamsters": [
     {
@@ -27,7 +27,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=cowham&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=cowham&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "guile",
@@ -53,7 +54,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=guile&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=guile&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "big_daddy",
@@ -79,7 +81,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=big-daddy&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=big-daddy&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "the_dracula",
@@ -105,7 +108,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=the-dracula&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=the-dracula&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "the_hamster",
@@ -126,7 +130,8 @@
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=the-hamster&lang=en",
-      "skills_source_status": "no_abilities"
+      "skills_source_status": "no_abilities",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "naughty_claus",
@@ -152,7 +157,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=naughty-claus&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=naughty-claus&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "uncle",
@@ -178,7 +184,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=uncle&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=uncle&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "birthday_bob",
@@ -204,7 +211,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=birthday-bob&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=birthday-bob&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "valkirita",
@@ -230,7 +238,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=valkirita&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=valkirita&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "banjo_walker",
@@ -256,7 +265,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=banjo-walker&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=banjo-walker&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "dusty_mcuncle",
@@ -287,7 +297,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=dusty-mcuncle&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=dusty-mcuncle&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "mamita",
@@ -305,7 +316,11 @@
         {
           "type": "influencer",
           "value": 20,
-          "unit": "percent"
+          "unit": "percent",
+          "description": "Nội tại Influencer: tăng 150% XP cho bản thân và 20% XP cho các Hamster khác.",
+          "self_xp_bonus_percent": 150,
+          "peer_xp_bonus_percent": 20,
+          "source_id": "cryptogametools-hamsters"
         }
       ],
       "ultimate": null,
@@ -323,11 +338,19 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=mamita&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=mamita&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "mr_jack",
-      "abilities": [],
+      "abilities": [
+        {
+          "type": "return_to_work",
+          "value": 5,
+          "unit": "percent",
+          "source_id": "cryptogametools-hamsters"
+        }
+      ],
       "ultimate": null,
       "record_status": "automatic_public_base_stats",
       "name": "Mr. Jack",
@@ -342,9 +365,10 @@
         "minaryganar-hamsters",
         "rollercoin-calculator"
       ],
-      "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=mr-jack&lang=en",
-      "skills_source_status": "no_abilities"
+      "skills_source_id": "cryptogametools-hamsters",
+      "skills_source_url": "https://cryptogametools.com/hamsters/",
+      "skills_source_status": "no_abilities",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "lucky_red",
@@ -355,14 +379,13 @@
           "unit": "percent"
         },
         {
-          "type": "experience",
-          "value": 50,
-          "unit": "percent"
-        },
-        {
           "type": "influencer",
           "value": 5,
-          "unit": "percent"
+          "unit": "percent",
+          "description": "Nội tại Influencer: tăng 150% XP cho bản thân và 5% XP cho các Hamster khác.",
+          "self_xp_bonus_percent": 150,
+          "peer_xp_bonus_percent": 5,
+          "source_id": "cryptogametools-hamsters"
         }
       ],
       "ultimate": {
@@ -383,7 +406,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=lucky-red&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=lucky-red&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "sir_catch_a_lot",
@@ -419,7 +443,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=sir-catch-a-lot&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=sir-catch-a-lot&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "kitsumi",
@@ -458,7 +483,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=kitsumi&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=kitsumi&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "plague_dancer",
@@ -494,7 +520,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=plague-dancer&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=plague-dancer&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "anomaly",
@@ -528,7 +555,9 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=anomaly&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=anomaly&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters",
+      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
     },
     {
       "id": "lord_hexron",
@@ -562,7 +591,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=lord-hexron&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=lord-hexron&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "partello",
@@ -591,7 +621,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=partello&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=partello&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "hammy_hooks",
@@ -630,7 +661,9 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=hammy-hooks&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=hammy-hooks&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters",
+      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
     },
     {
       "id": "goodncle",
@@ -644,6 +677,12 @@
           "type": "buyback_discount",
           "value": -50,
           "unit": "percent"
+        },
+        {
+          "type": "experience",
+          "value": 30,
+          "unit": "percent",
+          "source_id": "cryptogametools-hamsters"
         }
       ],
       "ultimate": {
@@ -665,8 +704,9 @@
         "minaryganar-hamsters",
         "rollercoin-calculator"
       ],
-      "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=goodncle&lang=en"
+      "skills_source_id": "cryptogametools-hamsters",
+      "skills_source_url": "https://cryptogametools.com/hamsters/",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "badncle",
@@ -702,7 +742,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=badncle&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=badncle&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "joga_bonito",
@@ -741,7 +782,9 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=joga-bonito&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=joga-bonito&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters",
+      "skills_verification_note": "CryptoGameTools ghi giảm 15% thời gian nghỉ; bài giới thiệu của RollerCoin ghi giảm 15% thời gian thám hiểm. Tạm giữ thông tin của RollerCoin."
     },
     {
       "id": "eliza_bit",
@@ -780,7 +823,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=eliza-bit&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=eliza-bit&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "davy_coins",
@@ -818,7 +862,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=davy-coins&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=davy-coins&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "uncle_azoth",
@@ -1085,7 +1130,8 @@
             ]
           }
         ]
-      }
+      },
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "captain_jack_pot",
@@ -1352,7 +1398,8 @@
             ]
           }
         ]
-      }
+      },
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "gordon_hamzy",
@@ -1391,7 +1438,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=gordon-hamzy&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=gordon-hamzy&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "solaire",
@@ -1447,7 +1495,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=solaire&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=solaire&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "lady_minerra",
@@ -1502,7 +1551,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=lady_minerra&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=lady_minerra&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "jack_o_mine",
@@ -1557,7 +1607,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=jack_omine&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=jack_omine&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "chillz",
@@ -1595,7 +1646,9 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=chillz&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=chillz&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters",
+      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
     },
     {
       "id": "bb_smoke",
@@ -1650,7 +1703,8 @@
         "rollercoin-calculator"
       ],
       "skills_source_id": "minaryganar-hamsters",
-      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=bb_smoke&lang=en"
+      "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=bb_smoke&lang=en",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "cuscuz",
@@ -1807,7 +1861,8 @@
         ]
       },
       "starting_level": 50,
-      "official_source_id": "rollercoin-meet-cuscuz"
+      "official_source_id": "rollercoin-meet-cuscuz",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "gfeast",
@@ -1964,7 +2019,8 @@
         ]
       },
       "starting_level": 50,
-      "official_source_id": "rollercoin-meet-gfeast"
+      "official_source_id": "rollercoin-meet-gfeast",
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "homie_hamtana",
@@ -2248,7 +2304,8 @@
             ]
           }
         ]
-      }
+      },
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "live_frosty",
@@ -2952,6 +3009,13 @@
       "kind": "official_announcement",
       "title": "RollerCoin: Meet Cuscuz",
       "url": "https://rollercoin.com/blog/meet-cuscuz-hero-hamster"
+    },
+    {
+      "id": "cryptogametools-hamsters",
+      "kind": "community_hamster_catalog",
+      "title": "CryptoGameTools — Hamsters",
+      "url": "https://cryptogametools.com/hamsters/",
+      "coverage_note": "Bản công khai lập chỉ mục đọc được gồm 37 thẻ; 4 thẻ mới còn lại có nguồn chính thức riêng."
     }
   ],
   "catalog_revision": 5
