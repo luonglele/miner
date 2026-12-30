@@ -1388,7 +1388,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="hamster-catalog-fallback">{
   "schema_version": 3,
-  "catalog_version": "2026-12-15-public-web-with-skills",
+  "catalog_version": "2026-12-30-public-and-official",
   "source_policy": "public_web_catalogs_only",
   "hamsters": [
     {
@@ -3059,7 +3059,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       },
       "base_stats_verified_source_ids": [
         "minaryganar-hamsters",
-        "rollercoin-calculator"
+        "rollercoin-calculator",
+        "rollercoin-meet-cuscuz"
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=cuscuz&lang=en",
@@ -3192,7 +3193,9 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             ]
           }
         ]
-      }
+      },
+      "starting_level": 50,
+      "official_source_id": "rollercoin-meet-cuscuz"
     },
     {
       "id": "gfeast",
@@ -3213,7 +3216,8 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       },
       "base_stats_verified_source_ids": [
         "minaryganar-hamsters",
-        "rollercoin-calculator"
+        "rollercoin-calculator",
+        "rollercoin-meet-gfeast"
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=gfeast&lang=en",
@@ -3346,7 +3350,9 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
             ]
           }
         ]
-      }
+      },
+      "starting_level": 50,
+      "official_source_id": "rollercoin-meet-gfeast"
     },
     {
       "id": "homie_hamtana",
@@ -3911,6 +3917,66 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
           }
         ]
       }
+    },
+    {
+      "name": "Krampus",
+      "generation": 2,
+      "base_stats": {
+        "health": 75,
+        "strength": 55,
+        "luck": 90,
+        "sum": 220
+      },
+      "id": "krampus",
+      "abilities": [
+        {
+          "type": "remote_bonus",
+          "value": 2,
+          "unit": "percent_per_stat_point"
+        },
+        {
+          "type": "lucky_charge",
+          "value": 15,
+          "unit": "percent",
+          "description": "Sau chuyến thám hiểm thành công hoặc thất bại, có 15% cơ hội sạc đầy Ultimate đến bậc III. Không áp dụng khi tập Gym."
+        },
+        {
+          "type": "influencer",
+          "value": 25,
+          "unit": "percent"
+        }
+      ],
+      "ultimate": {
+        "type": "fast_track",
+        "charge_points": null,
+        "description": "Giảm thời gian chuyến thám hiểm tiếp theo; điểm sạc tính theo thời gian gốc của ải. Không đổi phần thưởng, XP, tỷ lệ sống sót hay thời gian nghỉ.",
+        "tiers": [
+          {
+            "tier": 1,
+            "charge_points": 18,
+            "expedition_time_reduction_percent": 50
+          },
+          {
+            "tier": 2,
+            "charge_points": 24,
+            "expedition_time_reduction_percent": 75
+          },
+          {
+            "tier": 3,
+            "charge_points": 30,
+            "expedition_time_reduction_percent": 90
+          }
+        ]
+      },
+      "record_status": "verified_from_official_announcement",
+      "base_stats_verified_source_ids": [
+        "rollercoin-calculator",
+        "minaryganar-hamsters",
+        "rollercoin-meet-krampus"
+      ],
+      "source_id": "rollercoin-meet-krampus",
+      "skills_source_id": "rollercoin-meet-krampus",
+      "skills_source_url": "https://rollercoin.com/blog/meet-krampus-hamster"
     }
   ],
   "sets": [
@@ -4256,11 +4322,28 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       "title": "RollerHouse of Horrors",
       "url": "https://rollercoin.com/blog/new-season-rollerhouse-of-horrors",
       "checked_on": "2026-12-15"
+    },
+    {
+      "id": "rollercoin-meet-krampus",
+      "kind": "official_announcement",
+      "title": "RollerCoin: Meet Krampus",
+      "url": "https://rollercoin.com/blog/meet-krampus-hamster"
+    },
+    {
+      "id": "rollercoin-meet-gfeast",
+      "kind": "official_announcement",
+      "title": "RollerCoin: Meet GFeast",
+      "url": "https://rollercoin.com/blog/meet-gfeast-hero-hamster"
+    },
+    {
+      "id": "rollercoin-meet-cuscuz",
+      "kind": "official_announcement",
+      "title": "RollerCoin: Meet Cuscuz",
+      "url": "https://rollercoin.com/blog/meet-cuscuz-hero-hamster"
     }
   ],
-  "catalog_revision": 4
-}
-</script>
+  "catalog_revision": 5
+}</script>
 <script id="solver-src">
 'use strict';
 /* ===== Bộ tối ưu (chạy trong Web Worker, trình duyệt và Node) =====
@@ -4906,7 +4989,7 @@ function initInventoryFilters(){
   }
 }
 /* Catalog-driven hamster selection. Pure functions are shared by UI and tests. */
-const HAMSTER_LABELS={lucky_haul:'Lucky Haul',rest_skipper:'Bỏ qua thời gian nghỉ',local_expert:'Chuyên gia địa phương',overtime_duty:'Overtime Duty',rest_restore:'Hồi thời gian nghỉ',extra_loot:'Phần thưởng bổ sung',extra_rewards:'Phần thưởng thêm',rest_time:'Thời gian nghỉ',expedition_time:'Thời gian thám hiểm',buyback_discount:'Chi phí chuộc thưởng',buyback_cost:'Chi phí chuộc thưởng',survival:'Tỷ lệ sống sót',games_boost:'Tăng sức mạnh từ trò chơi',remote_bonus:'Thưởng từ xa',remote_power:'Sức mạnh từ xa',rest_relay:'Hồi thời gian nghỉ',charge_relay:'Hồi thời gian sạc',rlt_walk:'Nhận RLT theo giờ',speed_up_walk:'Nhận vật phẩm tăng tốc',experience:'Kinh nghiệm (XP)',earned_xp:'Kinh nghiệm nhận được',expedition_xp:'Kinh nghiệm thám hiểm',return_to_work:'Trở lại làm việc',influencer:'Sức ảnh hưởng',rlt_chest:'Rương RLT',season_xp_chest:'Rương kinh nghiệm mùa',keep_it_going:'Tiếp tục hành trình',skip_rest_chest:'Rương giảm thời gian nghỉ',chests_multiplier:'Nhân phần thưởng rương',loot_conversion:'Đổi phần thưởng sang RLT',boost_mode:'Chế độ tăng cường',smart_study:'Học tập thông minh',crypto_reward:'Thưởng tiền mã hóa',common_parts_reward:'Thưởng linh kiện thường',guaranteed_survival:'Đảm bảo sống sót',speed_ups_chests:'Rương vật phẩm tăng tốc',high_risk_high_reward:'Mạo hiểm cao, phần thưởng lớn',pirate_luck:'Vận may hải tặc',hamsters_chest:'Rương hamster'};
+const HAMSTER_LABELS={lucky_charge:'Sạc may mắn',fast_track:'Tăng tốc thám hiểm',lucky_haul:'Lucky Haul',rest_skipper:'Bỏ qua thời gian nghỉ',local_expert:'Chuyên gia địa phương',overtime_duty:'Overtime Duty',rest_restore:'Hồi thời gian nghỉ',extra_loot:'Phần thưởng bổ sung',extra_rewards:'Phần thưởng thêm',rest_time:'Thời gian nghỉ',expedition_time:'Thời gian thám hiểm',buyback_discount:'Chi phí chuộc thưởng',buyback_cost:'Chi phí chuộc thưởng',survival:'Tỷ lệ sống sót',games_boost:'Tăng sức mạnh từ trò chơi',remote_bonus:'Thưởng từ xa',remote_power:'Sức mạnh từ xa',rest_relay:'Hồi thời gian nghỉ',charge_relay:'Hồi thời gian sạc',rlt_walk:'Nhận RLT theo giờ',speed_up_walk:'Nhận vật phẩm tăng tốc',experience:'Kinh nghiệm (XP)',earned_xp:'Kinh nghiệm nhận được',expedition_xp:'Kinh nghiệm thám hiểm',return_to_work:'Trở lại làm việc',influencer:'Sức ảnh hưởng',rlt_chest:'Rương RLT',season_xp_chest:'Rương kinh nghiệm mùa',keep_it_going:'Tiếp tục hành trình',skip_rest_chest:'Rương giảm thời gian nghỉ',chests_multiplier:'Nhân phần thưởng rương',loot_conversion:'Đổi phần thưởng sang RLT',boost_mode:'Chế độ tăng cường',smart_study:'Học tập thông minh',crypto_reward:'Thưởng tiền mã hóa',common_parts_reward:'Thưởng linh kiện thường',guaranteed_survival:'Đảm bảo sống sót',speed_ups_chests:'Rương vật phẩm tăng tốc',high_risk_high_reward:'Mạo hiểm cao, phần thưởng lớn',pirate_luck:'Vận may hải tặc',hamsters_chest:'Rương hamster'};
 function hamsterOptionName(option){return option.name.startsWith('Build')?'Lựa chọn '+option.name.replace('Build','').trim():(HAMSTER_LABELS[option.id]||option.name)}
 function hamsterAbilityDescription(e){
  if(e.description)return e.description;
@@ -5037,6 +5120,7 @@ function hamsterLookupHtml(p,catalog,previewLevel){
   if(u.tiers?.length){
    const effects=u.tiers.map(t=>{
     if(t.miners_raw_power_multiplier!==undefined)return 'Power gốc miner ×'+t.miners_raw_power_multiplier;
+    if(t.expedition_time_reduction_percent!==undefined)return 'Giảm '+t.expedition_time_reduction_percent+'% thời gian thám hiểm';
     if(t.rest_skip_hamsters!==undefined)return 'Bỏ qua thời gian nghỉ của tối đa '+t.rest_skip_hamsters+' hamster';
     if(t.reward_count!==undefined)return t.reward_count+' phần thưởng'+(u.multiplier?' ×'+u.multiplier:'');
     if(t.reward_count_to_convert!==undefined)return 'Đổi '+t.reward_count_to_convert+' phần thưởng sang RLT';
