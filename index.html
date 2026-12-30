@@ -1927,7 +1927,14 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       ],
       "ultimate": {
         "type": "boost_mode",
-        "charge_points": 12
+        "charge_points": 12,
+        "active_stats": {
+          "health": 150,
+          "strength": 150,
+          "luck": 150,
+          "sum": 450
+        },
+        "effect_source_id": "cryptogametools-hamsters"
       },
       "record_status": "automatic_public_base_stats",
       "name": "Anomaly",
@@ -1944,8 +1951,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=anomaly&lang=en",
-      "skills_crosscheck_source_id": "cryptogametools-hamsters",
-      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "lord_hexron",
@@ -2033,7 +2039,14 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       ],
       "ultimate": {
         "type": "boost_mode",
-        "charge_points": 12
+        "charge_points": 12,
+        "active_stats": {
+          "health": 150,
+          "strength": 150,
+          "luck": 150,
+          "sum": 450
+        },
+        "effect_source_id": "cryptogametools-hamsters"
       },
       "record_status": "automatic_public_base_stats",
       "name": "Hammy Hooks",
@@ -2050,8 +2063,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=hammy-hooks&lang=en",
-      "skills_crosscheck_source_id": "cryptogametools-hamsters",
-      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "goodncle",
@@ -3018,7 +3030,14 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       ],
       "ultimate": {
         "type": "boost_mode",
-        "charge_points": 24
+        "charge_points": 24,
+        "active_stats": {
+          "health": 150,
+          "strength": 150,
+          "luck": 150,
+          "sum": 450
+        },
+        "effect_source_id": "cryptogametools-hamsters"
       },
       "record_status": "automatic_public_base_stats",
       "name": "Chillz",
@@ -3035,8 +3054,7 @@ Quantity: 4"></textarea><div class="actions"><button id="rc-parse-text" type="bu
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=chillz&lang=en",
-      "skills_crosscheck_source_id": "cryptogametools-hamsters",
-      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "bb_smoke",
@@ -5078,7 +5096,7 @@ function hamsterAbilityDescription(e){
 function hamsterUltimateDescription(u){
  if(!u)return '';
  if(u.description)return u.description;
- const text={chests_multiplier:u.chest_count?'Nếu sống sót, nhân phần thưởng của '+u.chest_count+' rương lên '+(u.multiplier||3)+' lần.':(u.multiplier?'Nhân '+u.multiplier+' phần thưởng rương.':''),boost_mode:'Khi kích hoạt, cả ba chỉ số Máu, Sức mạnh và May mắn đều trở thành 100.',smart_study:'Không cần chờ hồi; được thêm 1 điểm chỉ số nếu sống sót sau chuyến thám hiểm.',crypto_reward:'Nhận thưởng tiền mã hóa nếu sống sót.',common_parts_reward:'Mang về thêm linh kiện thường nếu sống sót.',guaranteed_survival:'Đảm bảo sống sót trong chuyến thám hiểm.',speed_ups_chests:'Nhận rương vật phẩm tăng tốc.',high_risk_high_reward:'Phần thưởng và kinh nghiệm ×2; thời gian thám hiểm ×1,5; không nghỉ sau chuyến đi. Khi thất bại, vẫn giữ mức thu hồi phần thưởng đã tăng và hồi phục ×2.',pirate_luck:'Chọn các phần thưởng thám hiểm: mỗi phần thưởng có 50% cơ hội được nhân 3, nếu không sẽ biến mất. Không nghỉ sau khi sử dụng.',loot_conversion:'Chuyển một phần phần thưởng thám hiểm thành RLT.',hamsters_chest:'Thêm rương vào chuyến thám hiểm thành công kế tiếp. Rương có thể cho len phép thuật hoặc hamster; nếu chuyến đi thất bại, rương sẽ mất.',extra_loot:'',rest_relay:'Mỗi giờ thám hiểm trọn vẹn giúp giảm thời gian nghỉ của tất cả hamster trong kho.'};
+ const text={chests_multiplier:u.chest_count?'Nếu sống sót, nhân phần thưởng của '+u.chest_count+' rương lên '+(u.multiplier||3)+' lần.':(u.multiplier?'Nhân '+u.multiplier+' phần thưởng rương.':''),boost_mode:'Khi kích hoạt, cả ba chỉ số Máu, Sức mạnh và May mắn đều trở thành 150 (tổng 450).',smart_study:'Không cần chờ hồi; được thêm 1 điểm chỉ số nếu sống sót sau chuyến thám hiểm.',crypto_reward:'Nhận thưởng tiền mã hóa nếu sống sót.',common_parts_reward:'Mang về thêm linh kiện thường nếu sống sót.',guaranteed_survival:'Đảm bảo sống sót trong chuyến thám hiểm.',speed_ups_chests:'Nhận rương vật phẩm tăng tốc.',high_risk_high_reward:'Phần thưởng và kinh nghiệm ×2; thời gian thám hiểm ×1,5; không nghỉ sau chuyến đi. Khi thất bại, vẫn giữ mức thu hồi phần thưởng đã tăng và hồi phục ×2.',pirate_luck:'Chọn các phần thưởng thám hiểm: mỗi phần thưởng có 50% cơ hội được nhân 3, nếu không sẽ biến mất. Không nghỉ sau khi sử dụng.',loot_conversion:'Chuyển một phần phần thưởng thám hiểm thành RLT.',hamsters_chest:'Thêm rương vào chuyến thám hiểm thành công kế tiếp. Rương có thể cho len phép thuật hoặc hamster; nếu chuyến đi thất bại, rương sẽ mất.',extra_loot:'',rest_relay:'Mỗi giờ thám hiểm trọn vẹn giúp giảm thời gian nghỉ của tất cả hamster trong kho.'};
  if(u.type==='remote_power')return u.miners_raw_power_multiplier!==undefined?'Khi hamster còn sống trong chuyến thám hiểm, tạm thời cộng thêm power gốc miner × '+u.miners_raw_power_multiplier+' vào phòng.':'Khi hamster còn sống, cộng thêm power gốc miner vào phòng.';
  if(u.type==='remote_bonus')return 'Khi kỹ năng có hiệu lực, nhận thêm thưởng tạm thời bằng tổng Máu + Sức mạnh + May mắn hiện tại × '+u.percent_per_stat_point+'%.';
  return text[u.type]??u.raw_text??'';
@@ -5587,7 +5605,7 @@ function renderExpeditionResults() {
   return;
  }
 
- const stats = boost && ultimate.checked ? (hamsterBaseTotal(hamster.ultimate.active_stats) ?? 300) :
+ const stats = boost && ultimate.checked ? (hamsterBaseTotal(hamster.ultimate.active_stats) ?? 450) :
   totalStats;
  const passive = (hamster.abilities || []).reduce((sum, effect) =>
   sum + (effect.type === 'survival' ? Number(levelValue(effect, level)) || 0 : 0), 0);
@@ -5723,9 +5741,9 @@ function expeditionOwnedPlan(rows, catalog, maps) {
   const consistent = !sample || maps.every(map =>
    Math.abs(expeditionChance(sample.stats,map.difficulty,passive(sample.level),false,hamster) - sample.rates[map.name]) <= 0.06);
   const guaranteed = row.ultimate && hamster.ultimate?.type === 'guaranteed_survival';
-  const boosted = hamsterBaseTotal(hamster.ultimate?.active_stats) ?? 300;
-  const effective = row.ultimate && hamster.ultimate?.type === 'boost_mode' && Number.isFinite(stats)
-   ? Math.max(stats,boosted) : stats;
+  const boosted = hamsterBaseTotal(hamster.ultimate?.active_stats) ?? 450;
+  const effective = row.ultimate && hamster.ultimate?.type === 'boost_mode'
+   ? boosted : stats;
   const useBaseline = baseline && effective === stats;
   const results = maps.map(map => {
    const rate = useBaseline ? sample.rates[map.name] : null;
