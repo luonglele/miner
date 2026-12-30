@@ -539,7 +539,14 @@
       ],
       "ultimate": {
         "type": "boost_mode",
-        "charge_points": 12
+        "charge_points": 12,
+        "active_stats": {
+          "health": 150,
+          "strength": 150,
+          "luck": 150,
+          "sum": 450
+        },
+        "effect_source_id": "cryptogametools-hamsters"
       },
       "record_status": "automatic_public_base_stats",
       "name": "Anomaly",
@@ -556,8 +563,7 @@
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=anomaly&lang=en",
-      "skills_crosscheck_source_id": "cryptogametools-hamsters",
-      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "lord_hexron",
@@ -645,7 +651,14 @@
       ],
       "ultimate": {
         "type": "boost_mode",
-        "charge_points": 12
+        "charge_points": 12,
+        "active_stats": {
+          "health": 150,
+          "strength": 150,
+          "luck": 150,
+          "sum": 450
+        },
+        "effect_source_id": "cryptogametools-hamsters"
       },
       "record_status": "automatic_public_base_stats",
       "name": "Hammy Hooks",
@@ -662,8 +675,7 @@
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=hammy-hooks&lang=en",
-      "skills_crosscheck_source_id": "cryptogametools-hamsters",
-      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "goodncle",
@@ -1630,7 +1642,14 @@
       ],
       "ultimate": {
         "type": "boost_mode",
-        "charge_points": 24
+        "charge_points": 24,
+        "active_stats": {
+          "health": 150,
+          "strength": 150,
+          "luck": 150,
+          "sum": 450
+        },
+        "effect_source_id": "cryptogametools-hamsters"
       },
       "record_status": "automatic_public_base_stats",
       "name": "Chillz",
@@ -1647,8 +1666,7 @@
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=chillz&lang=en",
-      "skills_crosscheck_source_id": "cryptogametools-hamsters",
-      "skills_verification_note": "CryptoGameTools ghi Boost Mode đặt mỗi chỉ số lên 150, trong khi bài giới thiệu của RollerCoin ghi 100. Chưa xác nhận trong game; bộ tính hiện giữ mốc 100."
+      "skills_crosscheck_source_id": "cryptogametools-hamsters"
     },
     {
       "id": "bb_smoke",
