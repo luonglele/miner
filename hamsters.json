@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "catalog_version": "2026-12-15-public-web-with-skills",
+  "catalog_version": "2026-12-30-public-and-official",
   "source_policy": "public_web_catalogs_only",
   "hamsters": [
     {
@@ -1671,7 +1671,8 @@
       },
       "base_stats_verified_source_ids": [
         "minaryganar-hamsters",
-        "rollercoin-calculator"
+        "rollercoin-calculator",
+        "rollercoin-meet-cuscuz"
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=cuscuz&lang=en",
@@ -1804,7 +1805,9 @@
             ]
           }
         ]
-      }
+      },
+      "starting_level": 50,
+      "official_source_id": "rollercoin-meet-cuscuz"
     },
     {
       "id": "gfeast",
@@ -1825,7 +1828,8 @@
       },
       "base_stats_verified_source_ids": [
         "minaryganar-hamsters",
-        "rollercoin-calculator"
+        "rollercoin-calculator",
+        "rollercoin-meet-gfeast"
       ],
       "skills_source_id": "minaryganar-hamsters",
       "skills_source_url": "https://minaryganar.com/rollercoin/hamsters?hamster=gfeast&lang=en",
@@ -1958,7 +1962,9 @@
             ]
           }
         ]
-      }
+      },
+      "starting_level": 50,
+      "official_source_id": "rollercoin-meet-gfeast"
     },
     {
       "id": "homie_hamtana",
@@ -2534,12 +2540,55 @@
         "sum": 220
       },
       "id": "krampus",
-      "abilities": [],
-      "ultimate": null,
-      "record_status": "automatic_public_base_stats",
+      "abilities": [
+        {
+          "type": "remote_bonus",
+          "value": 2,
+          "unit": "percent_per_stat_point"
+        },
+        {
+          "type": "lucky_charge",
+          "value": 15,
+          "unit": "percent",
+          "description": "Sau chuyến thám hiểm thành công hoặc thất bại, có 15% cơ hội sạc đầy Ultimate đến bậc III. Không áp dụng khi tập Gym."
+        },
+        {
+          "type": "influencer",
+          "value": 25,
+          "unit": "percent"
+        }
+      ],
+      "ultimate": {
+        "type": "fast_track",
+        "charge_points": null,
+        "description": "Giảm thời gian chuyến thám hiểm tiếp theo; điểm sạc tính theo thời gian gốc của ải. Không đổi phần thưởng, XP, tỷ lệ sống sót hay thời gian nghỉ.",
+        "tiers": [
+          {
+            "tier": 1,
+            "charge_points": 18,
+            "expedition_time_reduction_percent": 50
+          },
+          {
+            "tier": 2,
+            "charge_points": 24,
+            "expedition_time_reduction_percent": 75
+          },
+          {
+            "tier": 3,
+            "charge_points": 30,
+            "expedition_time_reduction_percent": 90
+          }
+        ]
+      },
+      "record_status": "verified_from_official_announcement",
       "base_stats_verified_source_ids": [
-        "minaryganar-hamsters"
-      ]
+        "rollercoin-calculator",
+        "minaryganar-hamsters",
+        "rollercoin-meet-krampus"
+      ],
+      "source_id": "rollercoin-meet-krampus",
+      "skills_source_id": "rollercoin-meet-krampus",
+      "skills_source_url": "https://rollercoin.com/blog/meet-krampus-hamster"
     }
   ],
   "sets": [
@@ -2885,7 +2934,25 @@
       "title": "RollerHouse of Horrors",
       "url": "https://rollercoin.com/blog/new-season-rollerhouse-of-horrors",
       "checked_on": "2026-12-15"
+    },
+    {
+      "id": "rollercoin-meet-krampus",
+      "kind": "official_announcement",
+      "title": "RollerCoin: Meet Krampus",
+      "url": "https://rollercoin.com/blog/meet-krampus-hamster"
+    },
+    {
+      "id": "rollercoin-meet-gfeast",
+      "kind": "official_announcement",
+      "title": "RollerCoin: Meet GFeast",
+      "url": "https://rollercoin.com/blog/meet-gfeast-hero-hamster"
+    },
+    {
+      "id": "rollercoin-meet-cuscuz",
+      "kind": "official_announcement",
+      "title": "RollerCoin: Meet Cuscuz",
+      "url": "https://rollercoin.com/blog/meet-cuscuz-hero-hamster"
     }
   ],
-  "catalog_revision": 4
+  "catalog_revision": 5
 }
