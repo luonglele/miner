@@ -2,15 +2,15 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6f8;color:#142838;font:15px/1.5 system-ui}main{max-width:1170px;margin:auto;padding:22px 14px}header{background:#123b3c;padding:26px;color:white;border-radius:19px}h1,h2,p{margin:0}h1{font-size:clamp(32px,7vw,50px);letter-spacing:-.045em}h2{font-size:20px}header p{color:#c7e5de}.eyebrow{letter-spacing:.12em;font-size:12px;font-weight:700}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin:14px 0}.box,.tiles div{background:white;border:1px solid #dbe4ea;border-radius:12px;padding:13px}.tiles b{display:block;font-size:23px}.section{margin-top:17px}.bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:7px}.grow{flex:1}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #bccbd5;border-radius:8px;padding:7px 10px}button{cursor:pointer;font-weight:650}button:hover{border-color:#06766a}.primary{background:#087568;border-color:#087568;color:white}small,.muted{color:#4f6877}.scroll{overflow:auto;border:1px solid #dbe4ea;border-radius:12px}table{width:100%;min-width:760px;border-collapse:collapse;background:white}th,td{text-align:left;padding:10px;border-bottom:1px solid #dbe4ea;vertical-align:top}th{background:#e8f0f5}td small{display:block}.tag{display:inline-block;padding:2px 6px;background:#e9f0f5;border-radius:8px}.freon,.charge{background:#d5f4e9}.exp,.ulti{background:#eee7ff}.off{background:#ffedb5}#warning{color:#9a3611}dialog{width:min(660px,calc(100% - 18px));border:1px solid #c6d3dc;border-radius:14px}dialog::backdrop{background:#18323b88}fieldset{border:1px solid #dbe4ea;border-radius:9px;margin:9px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid input,.grid select{width:100%;min-width:0}.wide{grid-column:1/-1}@media(max-width:515px){.grid{grid-template-columns:minmax(0,1fr)}}ol,ul{margin:6px 0;padding-left:23px}
 </style>
-<main><header><div class="eyebrow">ROLLERCOIN · BẢNG RIÊNG</div><h1>Điều phối đào</h1><p>Đang ở đâu, còn bao nhiêu điểm sạc và lượt sau nên làm gì.</p></header>
+<main><header><div class="eyebrow">ROLLERCOIN</div><h1>Điều phối đào</h1><p>Đang ở đâu, còn bao nhiêu điểm sạc và lượt sau nên làm gì.</p></header>
 <div class="tiles" id="totals"></div>
-<section class="box"><b>Freon và Ultimate</b><p>Trực Freon có thể sạc Ultimate nhưng chỉ tính tổng chỉ số, không dùng kỹ năng. On Duty = đang trực Freon. Nút Active Ultimate nền vàng = chưa bật, không dùng màu nút để đoán điểm sạc.</p><small>Giờ Việt Nam (UTC+7). Trang chỉ lên lịch, không tự thao tác trong game.</small></section>
+<section class="box" id="plan" hidden></section>
 <section class="section"><h2>Lượt tiếp theo</h2><div class="box" id="queue"></div><div id="warning" aria-live="polite"></div></section>
 <section class="section"><div class="bar"><h2 class="grow">Đội Hamster</h2><button id="demo">Xem dữ liệu mẫu</button><button id="add" class="primary">+ Hamster</button></div>
 <div class="bar"><input id="search" type="search" placeholder="Tìm tên hoặc biệt danh" aria-label="Tìm Hamster"><select id="filter" aria-label="Lọc trạng thái"></select><button id="import">Nhập lịch</button><button id="export">Xuất lịch</button><input id="file" type="file" accept=".json,application/json" hidden></div>
 <p class="muted" id="message" role="status"></p>
 <div class="scroll"><table><thead><tr><th>Hamster</th><th>Việc hiện tại</th><th>Điểm sạc</th><th>Lượt tiếp theo</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-<small>Lịch thật chỉ lưu trong trình duyệt. Xuất lịch để sao lưu hoặc gửi kèm video.</small></section>
+</section>
 </main>
 <dialog id="edit"><form id="form"><div class="bar"><h2 class="grow">Thông tin Hamster</h2><button type="button" id="close">Đóng</button></div>
 <fieldset class="grid"><legend>Chỉ số và điểm sạc</legend><label class="wide">Tên / biệt danh<input name="name" maxlength="70" required></label><label>Cấp<input name="level" type="number" min="1" max="100"></label><label>Tổng chỉ số<input name="stats" type="number" min="0" max="999"></label><label>Điểm hiện tại<input name="charge" type="number" min="0" max="999"></label><label>Mốc Ultimate<input name="target" type="number" min="1" max="999"></label></fieldset>
@@ -54,13 +54,33 @@ function warnings(r){
  }
  return out;
 }
-let rows=[],real=null,id='',problem=false;
+let rows=[],plan=null,real=null,id='',problem=false;
 const msg=s=>$('message').textContent=s;
-try{const x=localStorage.getItem(K);if(x)rows=unpack(JSON.parse(x));}catch{problem=true;}
+try{const x=localStorage.getItem(K);if(x){const saved=JSON.parse(x);rows=unpack(saved);plan=cleanPlan(saved.plan);}}catch{problem=true;}
 const opt=(o)=>Object.entries(o).map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
 $('state').innerHTML=opt(S);$('next').innerHTML=opt(A);$('filter').innerHTML=opt({'':'Mọi trạng thái',...S});
 const tag=(label,cls)=>'<span class="tag '+cls+'">'+esc(label)+'</span>';
+function cleanPlan(p){
+ if(!p||typeof p!=='object')return null;
+ const clean=(x,max)=>typeof x==='string'?x.trim().slice(0,max):'';
+ return {title:clean(p.title,100),expeditions:clean(p.expeditions,1500),charge:clean(p.charge,1500),fallback:clean(p.fallback,100)};
+}
+function renderPlan(){
+ const box=$('plan'),shifts=new Map(),meta=real?null:plan;
+ for(const x of rows){if(kind(x.next)!=='freon'||!Number.isFinite(date(x.start)))continue;
+  const slot=Number(norm(x.dest).replace(/^o /,''));
+  if(!Number.isInteger(slot)||slot<1||slot>3)continue;
+  if(!shifts.has(x.start))shifts.set(x.start,[[],[],[]]);
+  let title=x.name+(x.next==='charge'?' • Sạc Ultimate':'');
+  if(meta?.fallback&&/thay bằng/i.test(x.note))title+=' nếu đã rảnh; nếu chưa, dùng '+meta.fallback;
+  shifts.get(x.start)[slot-1].push(title);
+ }
+ box.hidden=!shifts.size&&!meta?.expeditions&&!meta?.charge;
+ const table=shifts.size?'<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Ca Freon</th><th>Ô 1</th><th>Ô 2</th><th>Ô 3</th></tr></thead><tbody>'+[...shifts].sort((a,b)=>a[0].localeCompare(b[0])).map(([time,slots])=>'<tr><td>'+fmt(time)+'</td>'+slots.map(xs=>'<td>'+esc(xs.join(' / ')||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
+ box.innerHTML='<h2>'+esc(meta?.title||'Phương án trực Freon')+'</h2>'+table+(meta?.expeditions?'<p style="margin-top:8px"><b>Ải tiếp:</b> '+esc(meta.expeditions)+'</p>':'')+(meta?.charge?'<p style="margin-top:8px"><b>Sạc an toàn:</b> '+esc(meta.charge)+'</p>':'');
+}
 function render(){
+ renderPlan();
  $('totals').innerHTML=[['Hamster',rows.length],...Object.entries(S).map(([k,v])=>[v,rows.filter(x=>x.state===k).length])].map(([v,n])=>'<div>'+v+'<b>'+n+'</b></div>').join('');
  const found=rows.filter(x=>(!$('filter').value||x.state===$('filter').value)&&norm(x.name).includes(norm($('search').value)));
  $('rows').innerHTML=found.map(x=>'<tr><td><b>'+esc(x.name)+'</b><small>'+esc([x.level&&'Cấp '+x.level,x.stats!==null&&x.stats+' chỉ số'].filter(Boolean).join(' · '))+'</small></td><td>'+tag(S[x.state],x.state)+'<small>'+esc(x.place)+(x.until?' · đến '+fmt(x.until):'')+'</small>'+(x.ult?tag(x.ult==='on'?'Đã bật Ultimate':'Chưa bật Ultimate',x.ult==='on'?'ulti':'off'):'')+'</td><td>'+esc(x.charge??'—')+' / '+esc(x.target??'—')+'</td><td>'+tag(A[x.next],x.next)+'<small>'+esc(x.dest)+(x.start?' · '+fmt(x.start):'')+'</small><small>'+esc(x.note)+'</small></td><td><button data-edit="'+esc(x.id)+'">Sửa</button></td></tr>').join('')||'<tr><td colspan="5">Chưa có Hamster phù hợp. Bấm Xem dữ liệu mẫu để xem cách trình bày.</td></tr>';
@@ -69,7 +89,7 @@ function render(){
  const w=warnings(rows);$('warning').innerHTML=w.length?'<ul>'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
  $('demo').textContent=real?'Thoát dữ liệu mẫu':'Xem dữ liệu mẫu';
 }
-function persist(s){render();if(real)return;try{localStorage.setItem(K,JSON.stringify({version:1,rows}));msg(s);}catch{msg(s+' Chưa lưu được trong trình duyệt; hãy Xuất lịch.');}}
+function persist(s){render();if(real)return;try{localStorage.setItem(K,JSON.stringify({version:1,rows,plan}));msg(s);}catch{msg(s+' Chưa lưu được trong trình duyệt; hãy Xuất lịch.');}}
 function editor(x){const form=$('form');form.reset();id=x?.id??'';$('del').hidden=!id;if(x)for(const e of form.elements){if(e.name&&x[e.name]!=null)e.value=x[e.name];}$('edit').showModal();}
 $('add').onclick=()=>editor();$('close').onclick=()=>$('edit').close();
 $('rows').onclick=e=>{const b=e.target.closest('[data-edit]');if(b)editor(rows.find(x=>x.id===b.dataset.edit));};
@@ -78,7 +98,7 @@ $('del').onclick=()=>{if(!confirm('Xóa dòng này?'))return;rows=rows.filter(x=
 $('search').oninput=$('filter').onchange=render;
 $('demo').onclick=()=>{if(real){rows=real;real=null;msg('Đã quay lại lịch thật.');}else{real=rows;rows=[{name:'GFeast mẫu',state:'exp',ult:'on',place:'Tousland',target:24,next:'rest',note:'Giữ lượt đang chạy.'},{name:'Hammy Hooks mẫu',state:'exp',ult:'off',place:'Dark Valleys',charge:8,target:12,next:'charge',dest:'Ô 1',note:'Sau lượt hiện tại, trực Freon nếu còn thiếu sạc.'},{name:'Hamster trực mẫu',state:'freon',place:'Ô 1'}].map(clean);msg('Dữ liệu minh họa, không ghi đè lịch thật.');}render();};
 $('import').onclick=()=>real?msg('Thoát dữ liệu mẫu trước khi nhập.'):$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>300000)throw Error('Tệp quá lớn.');const next=unpack(JSON.parse(await f.text()));if(rows.length&&!confirm('Thay lịch hiện tại bằng '+next.length+' dòng?'))return;rows=next;persist('Đã nhập '+rows.length+' Hamster.');}catch(err){msg(err.message);}};
-$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,rows},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=u;link.download=real?'dieu-phoi-dao-mau.json':'dieu-phoi-dao.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),1500);};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>300000)throw Error('Tệp quá lớn.');const payload=JSON.parse(await f.text()),next=unpack(payload);if(rows.length&&!confirm('Thay lịch hiện tại bằng '+next.length+' dòng?'))return;rows=next;plan=cleanPlan(payload.plan);persist('Đã nhập '+rows.length+' Hamster.');}catch(err){msg(err.message);}};
+$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,rows,plan:real?null:plan},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=u;link.download=real?'dieu-phoi-dao-mau.json':'dieu-phoi-dao.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),1500);};
 render();if(problem)msg('Không đọc được lịch đã lưu. Có thể nhập tệp sao lưu.');
 </script></html>
