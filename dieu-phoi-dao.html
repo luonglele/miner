@@ -102,18 +102,21 @@ $('import').onclick=()=>real?msg('Thoát dữ liệu mẫu trước khi nhập.'
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>300000)throw Error('Tệp quá lớn.');const payload=JSON.parse(await f.text()),next=unpack(payload);if(rows.length&&!confirm('Thay lịch hiện tại bằng '+next.length+' dòng?'))return;rows=next;plan=cleanPlan(payload.plan);persist('Đã nhập '+rows.length+' Hamster.');}catch(err){msg(err.message);}};
 $('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,rows,plan:real?null:plan},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=u;link.download=real?'dieu-phoi-dao-mau.json':'dieu-phoi-dao.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),1500);};
 
+let privateHost=window;
+try{if(window.parent!==window&&window.parent.location.origin===location.origin)privateHost=window.parent;}catch{}
+let syncingPrivate=false, syncAgain=false;
 async function syncPrivatePlan(){
+ if(syncingPrivate){syncAgain=true;return;}
+ syncingPrivate=true;
  const keyName=K+'-sync-key', backupName=K+'-previous';
- let host=window, url, token='', supplied='';
+ let token='', supplied='';
  try{
-  if(window.parent!==window&&window.parent.location.origin===location.origin)host=window.parent;
-  url=new URL(host.location.href);
+  const url=new URL(privateHost.location.href);
   const fragment=new URLSearchParams(url.hash.slice(1));
   supplied=fragment.get('dieuDao')||'';
   token=supplied||localStorage.getItem(keyName)||'';
-  if(!token)return;
+  if(!token){if(!rows.length&&!real)msg('Chưa có lịch riêng. Mở liên kết mình gửi trong chat hoặc bấm Nhập lịch.');return;}
   if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error();
-  if(supplied){fragment.delete('dieuDao');url.hash=fragment.toString();host.history.replaceState(host.history.state,'',url);}
   const envelope=JSON.parse($('dieu-dao-sync-data').textContent);
   const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
   const k=await crypto.subtle.importKey('raw',decode(token),'AES-GCM',false,['decrypt']);
@@ -121,13 +124,26 @@ async function syncPrivatePlan(){
   const p=JSON.parse(new TextDecoder().decode(plain)), next=unpack(p), nextPlan=cleanPlan(p.plan);
   if(p.revision!==envelope.revision||!Number.isFinite(Date.parse(p.revision)))throw Error();
   localStorage.setItem(keyName,token);
-  if(revision>=p.revision)return;
+  if(supplied){
+   const current=new URL(privateHost.location.href), fragment=new URLSearchParams(current.hash.slice(1));
+   if(fragment.get('dieuDao')===supplied){
+    fragment.delete('dieuDao');current.hash=fragment.toString();
+    try{privateHost.history.replaceState(privateHost.history.state,'',current);}catch{}
+   }
+  }
+  if(rows.length&&revision>=p.revision)return;
   if(real||$('edit').open){msg('Đóng bản mẫu hoặc cửa sổ sửa rồi tải lại để nhận lịch mới.');return;}
   const old=localStorage.getItem(K);
   if(old)localStorage.setItem(backupName,old);
   localStorage.setItem(K,JSON.stringify({version:1,rows:next,plan:nextPlan,revision:p.revision}));
   rows=next;plan=nextPlan;revision=p.revision;render();msg('Đã đồng bộ lịch mới: '+rows.length+' Hamster.');
  }catch{msg('Chưa đồng bộ được lịch riêng. Hãy mở lại liên kết riêng hoặc dùng Nhập lịch.');}
+ finally{syncingPrivate=false;if(syncAgain){syncAgain=false;void syncPrivatePlan();}}
+}
+const syncOnLink=()=>{void syncPrivatePlan();};
+if(typeof privateHost.addEventListener==='function'){
+ privateHost.addEventListener('hashchange',syncOnLink);
+ window.addEventListener('pagehide',()=>privateHost.removeEventListener('hashchange',syncOnLink),{once:true});
 }
 
 render();if(problem)msg('Không đọc được lịch đã lưu. Có thể nhập tệp sao lưu.');
