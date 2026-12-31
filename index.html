@@ -9202,7 +9202,7 @@ const FreonRotation = (() => {
  const progressionCosts = {small:199n,large:399n};
  const progressionBoxPoints = {small:1990n,large:3990n};
  const progressionCap = 1000n;
- const coinValueFormat = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:2});
+ const coinValueFormat = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:4});
  const rltDiscountUrl = 'https://rollercoin-block-reward.buluududu.workers.dev/rlt-discounts.json';
  let discountOffers = [], discountPending = false, discountRetryAt = 0;
  let discountReady = false, trackerAvailable = false, discountExpiresAt = Infinity;
@@ -9336,7 +9336,14 @@ const FreonRotation = (() => {
   return event.name === 'Home Alone' && event.start === '2026-12-27' ? 500n : 0n;
  }
 
- function progressionPlan(goal, small, large, wins, startingMultiplier = 1n, purchaseBase = 0n) {
+ function progressionStepPrice(event, now) {
+  // RollerCoin announcement 4175: half-price multiplier for this event only.
+  const finalBraincellSale = event.name === 'The Final Braincell' && event.start === '2026-12-30' &&
+   now >= Date.parse('2026-12-30T22:00:00+07:00') && now < Date.parse('2027-01-02T22:00:00+07:00');
+  return finalBraincellSale ? 50n : 100n;
+ }
+
+ function progressionPlan(goal, small, large, wins, startingMultiplier = 1n, purchaseBase = 0n, stepPrice = 100n) {
   const boxCost = small * progressionCosts.small + large * progressionCosts.large;
   const gamePoints = wins / 3n * 500n;
   const base = small * progressionBoxPoints.small + large * progressionBoxPoints.large + gamePoints;
@@ -9351,7 +9358,7 @@ const FreonRotation = (() => {
   const exchange = low;
   const multiplier = startingMultiplier + exchange;
   const total = projected(exchange);
-  return {boxCost, gamePoints, base, multiplier, exchange, total, purchasePoints:purchasePoints(exchange), reachable:total >= goal};
+  return {boxCost, gamePoints, base, multiplier, exchange, exchangeCost:exchange * stepPrice, total, purchasePoints:purchasePoints(exchange), reachable:total >= goal};
  }
 
  function grindLevels(rows) {
@@ -9378,6 +9385,7 @@ const FreonRotation = (() => {
   const levels = grind ? grindLevels(rows) : null;
   const purchaseBase = progressionPurchaseBase(event);
   const now = Date.now();
+  const stepPrice = progressionStepPrice(event, now);
   const displayed = recordedEventOffers(event, now);
   const active = activeEventOffers(event,now);
   const estimate = bestExchangeOffer(active);
@@ -9459,7 +9467,7 @@ const FreonRotation = (() => {
    }
    const targetTotal = BigInt(target.total);
    const goalPoints = targetTotal > currentTotal ? targetTotal - currentTotal : 0n;
-   const plan = progressionPlan(goalPoints,smallCount,largeCount,winCount,startingMultiplier,purchaseBase);
+   const plan = progressionPlan(goalPoints,smallCount,largeCount,winCount,startingMultiplier,purchaseBase,stepPrice);
    const alreadyReached = grind && goalPoints === 0n;
    const {multiplier,exchange,total} = plan;
    output.hidden = false;
@@ -9476,15 +9484,18 @@ const FreonRotation = (() => {
    }
    for (const line of output.querySelectorAll('.event-exchange-result')) line.hidden = !plan.reachable;
    if (plan.reachable) {
-    put('rlt',pointsFormat.format(exchange) + ' RLT' + (exchange > 0n && purchaseBase ? ' (đổi từng 1 RLT)' : ''));
+    const exchangePrice = stepPrice === 100n ? pointsFormat.format(exchange) + ' RLT' : rltPrice(plan.exchangeCost);
+    put('rlt',exchangePrice + (exchange > 0n && purchaseBase ? ' (đổi từng 1 RLT)' : '')
+     + (exchange > 0n && stepPrice === 50n ? ' (ước tính: 0,50 RLT / +1×)' : ''));
     const coinLabel = output.querySelector('.event-plan-coin dt');
-    coinLabel.textContent = estimate ? 'Giá trị coin ' + estimate.coins + ' cần đổi:' : 'Giá trị coin cần đổi (giá gốc):';
-    const cents = exchange * BigInt(100 - (estimate?.discount ?? 0));
-    put('coin',coinValueFormat.format(Number(cents) / 100) + ' USD$');
+    const suffix = exchange > 0n && stepPrice === 50n ? ' (ước tính)' : '';
+    coinLabel.textContent = estimate ? 'Giá trị coin ' + estimate.coins + ' cần đổi' + suffix + ':' : 'Giá trị coin cần đổi (giá gốc)' + suffix + ':';
+    const coinCost = plan.exchangeCost * BigInt(100 - (estimate?.discount ?? 0));
+    put('coin',coinValueFormat.format(Number(coinCost) / 10000) + ' USD$');
    }
 
    message.textContent = !plan.reachable
-    ? (grind && plan.base === 0n && !purchaseBase ? 'Chưa có điểm từ trận thắng hoặc hộp dự kiến. Đổi RLT chỉ tăng hệ số, không tự tạo điểm.'
+    ? (grind && plan.base === 0n && !purchaseBase ? (stepPrice === 50n ? 'Chưa có điểm từ trận thắng hoặc hộp dự kiến. Ước tính này chưa tính điểm nhiệm vụ đổi RLT.' : 'Chưa có điểm từ trận thắng hoặc hộp dự kiến. Đổi RLT chỉ tăng hệ số, không tự tạo điểm.')
      : 'Còn thiếu ' + pointsFormat.format(goalPoints - total) + ' điểm nếu chỉ đổi đến hệ số ×1.000.')
     : grind
      ? (alreadyReached ? 'Bạn đã đạt mốc này. Không cần đổi coin.'
